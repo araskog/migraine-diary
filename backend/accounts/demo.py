@@ -12,34 +12,63 @@ from .models import User
 DEMO_EMAIL_DOMAIN = "demo.session.example.test"
 
 # Offsets are days before the reference "today" supplied when seeding.
+# Migraines cluster every 7 days so weekday insights are stable; optional fields
+# support three ranked narrate facts (weekday, sleep duration, medication).
 SAMPLE_ENTRY_SPECS = [
-    {"days_ago": 28, "status": DiaryEntry.Status.MIGRAINE_FREE},
-    {"days_ago": 26, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 7},
-    {"days_ago": 25, "status": DiaryEntry.Status.MIGRAINE_FREE},
-    {"days_ago": 23, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 5},
-    {"days_ago": 21, "status": DiaryEntry.Status.MIGRAINE_FREE},
+    {"days_ago": 29, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {
-        "days_ago": 19,
+        "days_ago": 28,
         "status": DiaryEntry.Status.MIGRAINE,
         "pain_severity": 6,
+        "medication_taken": False,
+    },
+    {"days_ago": 26, "status": DiaryEntry.Status.MIGRAINE_FREE},
+    {
+        "days_ago": 21,
+        "status": DiaryEntry.Status.MIGRAINE,
+        "pain_severity": 5,
+        "medication_taken": False,
+    },
+    {"days_ago": 18, "status": DiaryEntry.Status.MIGRAINE_FREE},
+    {
+        "days_ago": 14,
+        "status": DiaryEntry.Status.MIGRAINE,
+        "pain_severity": 7,
+        "sleep_duration": DiaryEntry.SleepDuration.USUAL,
         "medication_taken": True,
         "medication_name": "Sample reliever",
-        "sleep": DiaryEntry.Sleep.POOR,
-        "sleep_duration": DiaryEntry.SleepDuration.LESS,
     },
-    {"days_ago": 17, "status": DiaryEntry.Status.MIGRAINE_FREE},
-    {"days_ago": 14, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 4},
-    {"days_ago": 12, "status": DiaryEntry.Status.MIGRAINE_FREE},
-    {"days_ago": 10, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 8},
+    {"days_ago": 11, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {
-        "days_ago": 8,
-        "status": DiaryEntry.Status.MIGRAINE_FREE,
-        "sleep": DiaryEntry.Sleep.GOOD,
+        "days_ago": 10,
+        "status": DiaryEntry.Status.MIGRAINE,
+        "pain_severity": 4,
         "sleep_duration": DiaryEntry.SleepDuration.USUAL,
+        "medication_taken": False,
     },
-    {"days_ago": 5, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 3},
-    {"days_ago": 3, "status": DiaryEntry.Status.MIGRAINE_FREE},
-    {"days_ago": 1, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 5},
+    {"days_ago": 8, "status": DiaryEntry.Status.MIGRAINE_FREE},
+    {
+        "days_ago": 7,
+        "status": DiaryEntry.Status.MIGRAINE,
+        "pain_severity": 5,
+        "medication_taken": False,
+    },
+    {"days_ago": 5, "status": DiaryEntry.Status.MIGRAINE_FREE},
+    {
+        "days_ago": 4,
+        "status": DiaryEntry.Status.MIGRAINE,
+        "pain_severity": 3,
+        "sleep_duration": DiaryEntry.SleepDuration.USUAL,
+        "medication_taken": False,
+    },
+    {"days_ago": 2, "status": DiaryEntry.Status.MIGRAINE_FREE},
+    {
+        "days_ago": 1,
+        "status": DiaryEntry.Status.MIGRAINE,
+        "pain_severity": 5,
+        "sleep_duration": DiaryEntry.SleepDuration.USUAL,
+        "medication_taken": False,
+    },
 ]
 
 

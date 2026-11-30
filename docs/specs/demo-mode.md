@@ -21,6 +21,7 @@ Password recovery is out of scope for this feature. Hosting and performance work
 | DM5 | Create account in the demo opens the normal registration form after sign-out. The new account starts with an empty diary; demo edits are not copied. |
 | DM6 | Demo sessions cannot be reopened with email and password sign-in; visitors who sign out of a demo must start a new demo or create an account. |
 | DM7 | Demo start and diary use enforce the same backend validation, ownership, and CSRF rules as existing account and diary endpoints. Another user cannot access a demo user's entries. |
+| DM8 | Sample entries include enough migraine-day patterns for calendar **Insights** (template cards and optional AI summary) under the same rules as real accounts ([diary-insights](diary-insights.md) **DI8**). |
 
 ## Verification
 

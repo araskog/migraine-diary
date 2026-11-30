@@ -52,7 +52,7 @@ Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medica
 | DI5 | When narrate succeeds in production, the summary reflects only supplied facts (no new clinical claims); narrate failure omits the summary block without breaking the page or hiding templates. |
 | DI6 | Narrate requests include no personal notes or medication names; only structured fact objects. |
 | DI7 | Insights update after diary saves without a full page reload. |
-| DI8 | Demo sessions see insights from sample data under the same rules. |
+| DI8 | Demo sessions see insights from sample data under the same rules, including optional AI summary when narrate succeeds in production. |
 
 ## Delivery and Verification
 
