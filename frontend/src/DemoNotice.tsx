@@ -1,27 +1,31 @@
-import { Button, Group, Paper, Text } from '@mantine/core'
-import { DEMO_NOTICE_LABEL } from './demo'
+import { Button, Text } from '@mantine/core'
 
-type DemoNoticeProps = {
+type DemoCreateAccountProps = {
   busy?: boolean
   onCreateAccount: () => void
 }
 
-export default function DemoNotice({ busy, onCreateAccount }: DemoNoticeProps) {
+export function DemoOnlyLabel() {
   return (
-    <Paper radius="md" px="sm" py={6} className="demo-notice-banner">
-      <Group justify="space-between" align="center" gap="sm" wrap="nowrap">
-        <Text size="sm" className="demo-notice-banner-text">
-          {DEMO_NOTICE_LABEL}
-        </Text>
-        <Button
-          size="compact-sm"
-          color="pink"
-          disabled={busy}
-          onClick={onCreateAccount}
-        >
-          Create account
-        </Button>
-      </Group>
-    </Paper>
+    <Text component="span" className="demo-header-label">
+      Demo only
+    </Text>
+  )
+}
+
+export function DemoCreateAccountButton({
+  busy,
+  onCreateAccount,
+}: DemoCreateAccountProps) {
+  return (
+    <Button
+      size="compact-sm"
+      color="pink"
+      className="demo-header-create-account"
+      disabled={busy}
+      onClick={onCreateAccount}
+    >
+      Create account
+    </Button>
   )
 }
