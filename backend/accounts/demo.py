@@ -78,7 +78,7 @@ PRIOR_MONTH_MIGRAINE_SPECS = [
     ),
     (
         1,
-        20,
+        16,
         {
             "pain_severity": 3,
             "sleep": DiaryEntry.Sleep.POOR,

@@ -120,7 +120,7 @@ class DemoModeTests(TestCase):
             date(2026, 1, 11),
             date(2026, 1, 24),
             date(2026, 2, 6),
-            date(2026, 2, 20),
+            date(2026, 2, 16),
         ]
         migraines = {
             entry.date: entry
