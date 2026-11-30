@@ -183,14 +183,14 @@ export default function InsightsPanel({
                     {analysis.facts.length === 1 ? 'pattern' : 'patterns'}
                   </Badge>
                 ) : null}
-                {hasAiSummary && isOpen ? (
+                {hasAiSummary ? (
                   <Badge
                     size="sm"
                     variant="light"
                     color="sage"
                     leftSection={<IconSparkles size={12} stroke={1.75} />}
                   >
-                    AI summary
+                    AI SUMMARY
                   </Badge>
                 ) : null}
               </Group>
@@ -223,7 +223,7 @@ export default function InsightsPanel({
                           size="sm"
                           c="light-dark(var(--mantine-color-sage-9), var(--mantine-color-sage-2))"
                         >
-                          AI assisted summary*
+                          AI assisted summary
                         </Text>
                       </Group>
                       {wordingBusy && !aiSummary ? (
