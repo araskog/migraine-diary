@@ -105,22 +105,6 @@
   }
 }
 
-.app .demo-header-brand {
-  flex-shrink: 1;
-  min-width: 0;
-  margin-inline-start: clamp(0.35rem, 1.5vw, 0.75rem);
-}
-
-.app .demo-header-label {
-  flex-shrink: 0;
-  font-size: clamp(0.78rem, 2.6vw, 0.95rem);
-  font-weight: 400;
-  font-style: italic;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-4));
-}
-
 .app .page-loading {
   position: fixed;
   inset: 0;
