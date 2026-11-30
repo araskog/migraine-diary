@@ -1,31 +1,29 @@
-import { Button, Text } from '@mantine/core'
+import { Button, Group, Text } from '@mantine/core'
 
-type DemoCreateAccountProps = {
+type DemoHeaderBrandProps = {
   busy?: boolean
   onCreateAccount: () => void
 }
 
-export function DemoOnlyLabel() {
-  return (
-    <Text component="span" className="demo-header-label">
-      Demo only
-    </Text>
-  )
-}
-
-export function DemoCreateAccountButton({
+export function DemoHeaderBrand({
   busy,
   onCreateAccount,
-}: DemoCreateAccountProps) {
+}: DemoHeaderBrandProps) {
   return (
-    <Button
-      size="compact-sm"
-      color="pink"
-      className="demo-header-create-account"
-      disabled={busy}
-      onClick={onCreateAccount}
-    >
-      Create account
-    </Button>
+    <Group gap="sm" wrap="nowrap" className="demo-header-brand">
+      <Text component="span" className="demo-header-label">
+        Demo only
+      </Text>
+      <Button
+        className="app-brand-demo"
+        color="pink"
+        radius="xl"
+        variant="light"
+        disabled={busy}
+        onClick={onCreateAccount}
+      >
+        Create account
+      </Button>
+    </Group>
   )
 }

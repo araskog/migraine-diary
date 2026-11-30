@@ -19,7 +19,7 @@ import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
 import DiaryInsights from './DiaryInsights'
 import ConfirmDialog from './ConfirmDialog'
-import { DemoCreateAccountButton, DemoOnlyLabel } from './DemoNotice'
+import { DemoHeaderBrand } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
 import { getSession, isSession } from './session'
 import type { Session } from './session'
@@ -178,13 +178,16 @@ export default function DiaryPage({
           </Button>
         </Stack>
       </Modal>
-      <AppHeader brandExtra={isDemo ? <DemoOnlyLabel /> : undefined}>
-        {isDemo && (
-          <DemoCreateAccountButton
-            busy={busy || saving || statusSaving}
-            onCreateAccount={() => requestLeave('create-account')}
-          />
-        )}
+      <AppHeader
+        brandExtra={
+          isDemo ? (
+            <DemoHeaderBrand
+              busy={busy || saving || statusSaving}
+              onCreateAccount={() => requestLeave('create-account')}
+            />
+          ) : undefined
+        }
+      >
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
             <ActionIcon aria-label="Account menu">
