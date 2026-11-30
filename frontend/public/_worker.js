@@ -2,7 +2,7 @@ export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
 const MAX_FACTS = 3
 const MAX_LINES = 3
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
-const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct'
+const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 
 const narrationCounts = new Map()
 

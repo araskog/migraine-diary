@@ -35,7 +35,7 @@ Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medica
 
 | Item | Rule |
 |---|---|
-| Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) |
+| Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.1-8b-instruct-fast`) |
 | Auth | Valid session cookie; CSRF header on POST |
 | Budget | Free tier only; per-session daily cap in the worker; client fingerprint cache |
 | Fallback | Mandatory template sentences from the same facts |
