@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   ActionIcon,
   Anchor,
-  Box,
   Group,
   Button,
   Menu,
@@ -20,7 +19,7 @@ import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
 import DiaryInsights from './DiaryInsights'
 import ConfirmDialog from './ConfirmDialog'
-import DemoNotice from './DemoNotice'
+import { DemoHeaderBrand } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
 import { getSession, isSession } from './session'
 import type { Session } from './session'
@@ -179,7 +178,16 @@ export default function DiaryPage({
           </Button>
         </Stack>
       </Modal>
-      <AppHeader>
+      <AppHeader
+        brandExtra={
+          isDemo ? (
+            <DemoHeaderBrand
+              busy={busy || saving || statusSaving}
+              onCreateAccount={() => requestLeave('create-account')}
+            />
+          ) : undefined
+        }
+      >
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
             <ActionIcon aria-label="Account menu">
@@ -207,19 +215,7 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
-      {isDemo && (
-        <Box mt="lg" mb="lg">
-          <DemoNotice
-            busy={busy || saving || statusSaving}
-            onCreateAccount={() => requestLeave('create-account')}
-          />
-        </Box>
-      )}
-      <Stack
-        component="section"
-        gap="lg"
-        className={`page diary-page${isDemo ? ' diary-page--demo' : ''}`}
-      >
+      <Stack component="section" gap="lg" className="page diary-page">
         <SegmentedControl
           className="diary-section-toggle"
           value={section}

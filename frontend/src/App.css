@@ -10,10 +10,11 @@
 
 .app .diary-page {
   max-width: 58.75rem;
+  margin-top: var(--mantine-spacing-lg);
 }
 
-.app .diary-page--demo {
-  margin-top: 0;
+.app .app-header:has(+ .diary-page) {
+  padding-bottom: var(--mantine-spacing-md);
 }
 
 @media (max-width: 47.99em) {
@@ -25,6 +26,10 @@
 @media (max-width: 33.75em) {
   .app .page {
     margin-top: var(--mantine-spacing-xl);
+  }
+
+  .app .diary-page {
+    margin-top: var(--mantine-spacing-md);
   }
 }
 
@@ -98,22 +103,6 @@
   .app .account-intro h2 {
     font-size: 1.65rem;
   }
-}
-
-.app .demo-notice-banner {
-  width: 100%;
-  background: light-dark(
-    var(--mantine-color-pink-0),
-    color-mix(
-      in srgb,
-      var(--mantine-color-pink-4) 14%,
-      var(--mantine-color-body)
-    )
-  );
-}
-
-.app .demo-notice-banner-text {
-  color: light-dark(var(--mantine-color-pink-9), var(--mantine-color-pink-2));
 }
 
 .app .page-loading {
