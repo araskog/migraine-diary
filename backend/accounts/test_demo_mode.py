@@ -50,6 +50,19 @@ class DemoModeTests(TestCase):
         )
         self.assertIn((date(2026, 3, 14), DiaryEntry.Status.MIGRAINE), entries)
 
+        migraines = DiaryEntry.objects.filter(
+            user=user, status=DiaryEntry.Status.MIGRAINE
+        )
+        self.assertGreaterEqual(migraines.count(), 5)
+        self.assertGreaterEqual(
+            migraines.exclude(sleep_duration="").count(),
+            3,
+        )
+        self.assertGreaterEqual(
+            migraines.filter(medication_taken__isnull=False).count(),
+            3,
+        )
+
         other = Client(enforce_csrf_checks=True)
         other_token = other.get("/api/session/").json()["csrfToken"]
         other_response = other.post(

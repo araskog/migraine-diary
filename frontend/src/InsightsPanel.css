@@ -57,6 +57,15 @@
   padding: var(--mantine-spacing-md);
 }
 
+.insights-panel-ai-summary {
+  border: 1px solid var(--app-insights-border);
+  background: light-dark(
+    var(--mantine-color-sage-0),
+    color-mix(in srgb, var(--mantine-color-sage-9) 28%, transparent)
+  );
+  box-shadow: var(--app-insights-line-shadow);
+}
+
 .insights-panel-line {
   border: 1px solid var(--app-insights-border);
   border-inline-start-width: 3px;
