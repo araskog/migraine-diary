@@ -82,10 +82,11 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
 }
 
 function narratePrompt(facts) {
-  return `Rephrase the following migraine diary statistics as ${MAX_LINES} short, friendly sentences.
+  return `Write one short, friendly paragraph summarizing these migraine diary statistics.
 Use only the facts provided. Do not diagnose, predict, or invent numbers.
 When total counts are small, use cautious wording (for example "so far" or "in your logs") without claiming strong trends.
-One fact may become one sentence. Facts as JSON:
+Weave the facts together in plain language (for example starting with "Based on your logs," when it fits).
+Return only the paragraph, no bullets or numbering. Facts as JSON:
 ${JSON.stringify(facts)}`
 }
 

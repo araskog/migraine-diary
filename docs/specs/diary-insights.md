@@ -9,8 +9,8 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 **v1 delivers:**
 
 - Deterministic **ranked facts** computed in the browser from diary entries already loaded for the calendar.
-- Optional **AI phrasing** via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows).
-- **Template wording** whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
+- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI summary paragraph** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows).
+- Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
 The existing **Pattern insights** statistics view ([pattern-insights-mvp.md](pattern-insights-mvp.md)) remains available as a separate tab; this spec covers the calendar-panel assistant wording.
 
@@ -47,9 +47,9 @@ Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medica
 |---|---|
 | DI1 | On the calendar view, a collapsible Insights panel is available while signed in. |
 | DI2 | With no migraine days recorded, the panel asks the user to log migraine days; no narrate request is sent. With one or more migraine days and at least one ranked fact, narrate may run (subject to fallback rules). |
-| DI3 | With enough data, the user sees up to three observations with a non-medical disclaimer. |
-| DI4 | Template wording works without Workers AI (local Vite dev and narrate failures). |
-| DI5 | When narrate succeeds in production, lines reflect only supplied facts (no new clinical claims); failure falls back to templates without breaking the page. |
+| DI3 | With enough data, the user always sees up to three numbered pattern observations (template wording) and a non-medical disclaimer. When narrate succeeds, an **AI assisted summary** paragraph appears above those observations. |
+| DI4 | Template wording works without Workers AI (local Vite dev and narrate failures); numbered observations stay visible. |
+| DI5 | When narrate succeeds in production, the summary reflects only supplied facts (no new clinical claims); narrate failure omits the summary block without breaking the page or hiding templates. |
 | DI6 | Narrate requests include no personal notes or medication names; only structured fact objects. |
 | DI7 | Insights update after diary saves without a full page reload. |
 | DI8 | Demo sessions see insights from sample data under the same rules. |

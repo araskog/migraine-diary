@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Accordion,
-  Alert,
   Badge,
   Box,
   Group,
@@ -28,6 +27,10 @@ type InsightsPanelProps = {
   entries: DiaryEntry[]
   loading: boolean
   csrfToken: string
+}
+
+function formatAiSummary(lines: string[]): string {
+  return lines.join(' ').replace(/\s+/g, ' ').trim()
 }
 
 function InsightLineCards({ lines }: { lines: string[] }) {
@@ -74,9 +77,9 @@ export default function InsightsPanel({
   csrfToken,
 }: InsightsPanelProps) {
   const [opened, setOpened] = useState<string | null>(null)
-  const [lines, setLines] = useState<string[] | null>(null)
+  const [aiSummary, setAiSummary] = useState<string | null>(null)
   const [wordingBusy, setWordingBusy] = useState(false)
-  const [aiWorded, setAiWorded] = useState(false)
+  const [hasAiSummary, setHasAiSummary] = useState(false)
 
   const analysis = useMemo(() => analyzeInsightFacts(entries), [entries])
   const templateLines = useMemo(
@@ -93,21 +96,23 @@ export default function InsightsPanel({
   useEffect(() => {
     if (!isOpen || loading) return
     if (analysis.facts.length === 0) {
-      setLines(templateLines)
-      setAiWorded(false)
+      setAiSummary(null)
+      setHasAiSummary(false)
       return
     }
 
     const cached = readNarrateCache(fingerprint)
     if (cached) {
-      setLines(cached)
-      setAiWorded(true)
+      setAiSummary(formatAiSummary(cached))
+      setHasAiSummary(true)
       return
     }
 
     const controller = new AbortController()
     async function narrate() {
       setWordingBusy(true)
+      setAiSummary(null)
+      setHasAiSummary(false)
       const digest = await hashInsightsFingerprint(fingerprint)
       const aiLines = await fetchNarratedInsightLines(
         digest,
@@ -118,19 +123,16 @@ export default function InsightsPanel({
       if (controller.signal.aborted) return
       if (aiLines && aiLines.length > 0) {
         writeNarrateCache(fingerprint, aiLines)
-        setLines(aiLines)
-        setAiWorded(true)
-      } else {
-        setLines(templateLines)
-        setAiWorded(false)
+        setAiSummary(formatAiSummary(aiLines))
+        setHasAiSummary(true)
       }
       setWordingBusy(false)
     }
     void narrate()
     return () => controller.abort()
-  }, [isOpen, loading, analysis, templateLines, fingerprint, csrfToken])
+  }, [isOpen, loading, analysis, fingerprint, csrfToken])
 
-  const displayLines = lines ?? templateLines
+  const showAiSummarySlot = hasFactInsights && (wordingBusy || hasAiSummary)
 
   return (
     <Box component="section" aria-label="Insights" className="insights-panel">
@@ -181,14 +183,14 @@ export default function InsightsPanel({
                     {analysis.facts.length === 1 ? 'pattern' : 'patterns'}
                   </Badge>
                 ) : null}
-                {aiWorded && isOpen ? (
+                {hasAiSummary && isOpen ? (
                   <Badge
                     size="sm"
                     variant="light"
                     color="sage"
                     leftSection={<IconSparkles size={12} stroke={1.75} />}
                   >
-                    AI wording
+                    AI summary
                   </Badge>
                 ) : null}
               </Group>
@@ -198,24 +200,42 @@ export default function InsightsPanel({
             <Stack gap="md" className="insights-panel-body">
               {loading ? (
                 <LoadingIndicator label="Loading diary" />
-              ) : wordingBusy && lines === null ? (
-                <LoadingIndicator label="Preparing insights" />
               ) : (
                 <>
-                  {aiWorded ? (
-                    <Alert
-                      variant="light"
-                      color="sage"
+                  {showAiSummarySlot ? (
+                    <Paper
                       radius="md"
-                      icon={<IconSparkles size={18} stroke={1.75} />}
-                      title="AI-assisted wording"
+                      p="md"
+                      className="insights-panel-ai-summary"
                     >
-                      Cloudflare Workers AI rephrased these observations from
-                      aggregated statistics only. The underlying facts match
-                      your diary; nothing new was invented.
-                    </Alert>
+                      <Group gap="sm" wrap="nowrap" align="flex-start" mb="xs">
+                        <ThemeIcon
+                          size={28}
+                          radius="md"
+                          variant="light"
+                          color="sage"
+                          aria-hidden
+                        >
+                          <IconSparkles size={16} stroke={1.75} />
+                        </ThemeIcon>
+                        <Text
+                          fw={600}
+                          size="sm"
+                          c="light-dark(var(--mantine-color-sage-9), var(--mantine-color-sage-2))"
+                        >
+                          AI assisted summary*
+                        </Text>
+                      </Group>
+                      {wordingBusy && !aiSummary ? (
+                        <LoadingIndicator label="Preparing AI summary" />
+                      ) : aiSummary ? (
+                        <Text size="sm" lh={1.6}>
+                          {aiSummary}
+                        </Text>
+                      ) : null}
+                    </Paper>
                   ) : null}
-                  <InsightLineCards lines={displayLines} />
+                  <InsightLineCards lines={templateLines} />
                   <Box className="insights-panel-disclaimer">
                     <Text size="xs" c="dimmed" lh={1.55}>
                       These observations reflect what you logged. They are not
