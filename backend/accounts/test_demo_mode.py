@@ -113,6 +113,26 @@ class DemoModeTests(TestCase):
         self.token = response.json()["csrfToken"]
         self.assertEqual(self.start_demo().status_code, 400)
 
+    def test_demo_seeds_prior_month_migraine_days(self):
+        self.start_demo()
+        user = User.objects.get(is_demo=True)
+        expected = [
+            date(2026, 1, 11),
+            date(2026, 1, 24),
+            date(2026, 2, 6),
+            date(2026, 2, 20),
+        ]
+        migraines = {
+            entry.date: entry
+            for entry in DiaryEntry.objects.filter(
+                user=user, status=DiaryEntry.Status.MIGRAINE
+            )
+        }
+        for day in expected:
+            with self.subTest(day=day):
+                self.assertIn(day, migraines)
+                self.assertIsNotNone(migraines[day].pain_severity)
+
     def test_demo_start_uses_client_timezone_for_sample_dates(self):
         response = self.post(
             "/api/demo/start/",

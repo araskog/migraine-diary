@@ -1,6 +1,7 @@
+import calendar
 import secrets
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
@@ -42,27 +43,96 @@ SAMPLE_ENTRY_SPECS = [
     {"days_ago": 1, "status": DiaryEntry.Status.MIGRAINE, "pain_severity": 5},
 ]
 
+# (months_before_reference_month, day_of_month, entry fields)
+PRIOR_MONTH_MIGRAINE_SPECS = [
+    (
+        2,
+        11,
+        {
+            "pain_severity": 8,
+            "sleep": DiaryEntry.Sleep.POOR,
+            "sleep_duration": DiaryEntry.SleepDuration.LESS,
+            "symptoms": ["nausea", "light_sensitivity"],
+        },
+    ),
+    (
+        2,
+        24,
+        {
+            "pain_severity": 4,
+            "sleep": DiaryEntry.Sleep.GOOD,
+            "sleep_duration": DiaryEntry.SleepDuration.MORE,
+        },
+    ),
+    (
+        1,
+        6,
+        {
+            "pain_severity": 6,
+            "medication_taken": True,
+            "medication_name": "Sample reliever",
+            "sleep": DiaryEntry.Sleep.OKAY,
+            "sleep_duration": DiaryEntry.SleepDuration.USUAL,
+            "symptoms": ["fatigue"],
+        },
+    ),
+    (
+        1,
+        20,
+        {
+            "pain_severity": 3,
+            "sleep": DiaryEntry.Sleep.POOR,
+            "sleep_duration": DiaryEntry.SleepDuration.LESS,
+            "symptoms": ["neck_pain"],
+        },
+    ),
+]
+
 
 def demo_email():
     return f"demo-{uuid.uuid4().hex}@{DEMO_EMAIL_DOMAIN}"
+
+
+def _date_in_months_before(reference_date: date, months_before: int, day: int) -> date:
+    year = reference_date.year
+    month = reference_date.month - months_before
+    while month < 1:
+        month += 12
+        year -= 1
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day, last_day))
+
+
+def _diary_entry_from_spec(user, entry_date: date, spec: dict) -> DiaryEntry:
+    return DiaryEntry(
+        user=user,
+        date=entry_date,
+        status=spec["status"],
+        pain_severity=spec.get("pain_severity"),
+        medication_taken=spec.get("medication_taken"),
+        medication_name=spec.get("medication_name", ""),
+        sleep=spec.get("sleep", ""),
+        sleep_duration=spec.get("sleep_duration", ""),
+        symptoms=spec.get("symptoms", []),
+    )
+
+
+def prior_month_migraine_specs(reference_date: date) -> list[tuple[date, dict]]:
+    specs = []
+    for months_before, day, fields in PRIOR_MONTH_MIGRAINE_SPECS:
+        entry_date = _date_in_months_before(reference_date, months_before, day)
+        spec = {**fields, "status": DiaryEntry.Status.MIGRAINE}
+        specs.append((entry_date, spec))
+    return specs
 
 
 def seed_sample_entries(user, *, reference_date):
     entries = []
     for spec in SAMPLE_ENTRY_SPECS:
         entry_date = reference_date - timedelta(days=spec["days_ago"])
-        entries.append(
-            DiaryEntry(
-                user=user,
-                date=entry_date,
-                status=spec["status"],
-                pain_severity=spec.get("pain_severity"),
-                medication_taken=spec.get("medication_taken"),
-                medication_name=spec.get("medication_name", ""),
-                sleep=spec.get("sleep", ""),
-                sleep_duration=spec.get("sleep_duration", ""),
-            )
-        )
+        entries.append(_diary_entry_from_spec(user, entry_date, spec))
+    for entry_date, spec in prior_month_migraine_specs(reference_date):
+        entries.append(_diary_entry_from_spec(user, entry_date, spec))
     DiaryEntry.objects.bulk_create(entries)
 
 
