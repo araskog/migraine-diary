@@ -127,13 +127,13 @@ def prior_month_migraine_specs(reference_date: date) -> list[tuple[date, dict]]:
 
 
 def seed_sample_entries(user, *, reference_date):
-    entries = []
+    by_date: dict[date, DiaryEntry] = {}
     for spec in SAMPLE_ENTRY_SPECS:
         entry_date = reference_date - timedelta(days=spec["days_ago"])
-        entries.append(_diary_entry_from_spec(user, entry_date, spec))
+        by_date[entry_date] = _diary_entry_from_spec(user, entry_date, spec)
     for entry_date, spec in prior_month_migraine_specs(reference_date):
-        entries.append(_diary_entry_from_spec(user, entry_date, spec))
-    DiaryEntry.objects.bulk_create(entries)
+        by_date[entry_date] = _diary_entry_from_spec(user, entry_date, spec)
+    DiaryEntry.objects.bulk_create(by_date.values())
 
 
 @transaction.atomic
