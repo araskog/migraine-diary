@@ -13,10 +13,13 @@ test('diary analysis period spans inclusive calendar days', () => {
   assert.equal(period.calendarSpanDays, 10)
 })
 
-test('analysis time frame note names recorded day count and dates', () => {
-  const period = diaryAnalysisPeriod(['2026-01-06', '2026-01-20'])
-  const note = buildAnalysisTimeFrameNote(period)
-  assert.match(note, /2 diary days/)
-  assert.match(note, /2026-01-06/)
-  assert.match(note, /2026-01-20/)
+test('analysis time frame note describes the rolling three-month window', () => {
+  const note = buildAnalysisTimeFrameNote({
+    windowDays: 90,
+    windowStart: '2026-01-01',
+    windowEnd: '2026-03-31',
+    recordedDays: 12,
+  })
+  assert.match(note, /last three months/)
+  assert.match(note, /12 diary days/)
 })

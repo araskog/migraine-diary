@@ -36,6 +36,20 @@ export function isInsightFact(value) {
   )
 }
 
+function isEarlierMonth(value) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof value.month === 'string' &&
+    typeof value.label === 'string' &&
+    typeof value.recordedDays === 'number' &&
+    typeof value.migraineDays === 'number' &&
+    typeof value.migraineFreeDays === 'number'
+  )
+}
+
+const MAX_EARLIER_MONTHS = 36
+
 function isSymptomOverview(value) {
   if (typeof value !== 'object' || value === null) return false
   if (
@@ -117,6 +131,25 @@ export function isDiaryContext(value) {
     !('analysisTimeFrame' in value) ||
     typeof value.analysisTimeFrame !== 'string' ||
     value.analysisTimeFrame.length > 512
+  ) {
+    return false
+  }
+  if (
+    !('analysisWindowDays' in value) ||
+    typeof value.analysisWindowDays !== 'number'
+  ) {
+    return false
+  }
+  if (
+    typeof value.windowStart !== 'string' ||
+    typeof value.windowEnd !== 'string'
+  ) {
+    return false
+  }
+  if (!Array.isArray(value.earlierMonths)) return false
+  if (
+    value.earlierMonths.length > MAX_EARLIER_MONTHS ||
+    !value.earlierMonths.every(isEarlierMonth)
   ) {
     return false
   }
@@ -208,9 +241,13 @@ export function narratePrompt(facts, options = {}) {
     allFacts != null && allFacts.length > facts.length
       ? `\nAdditional ranked pattern facts (same kinds, not shown on cards) as JSON:\n${JSON.stringify(allFacts)}`
       : ''
+  const comparisonBlock =
+    diaryContext?.earlierMonths != null && diaryContext.earlierMonths.length > 0
+      ? `\nComparison data: earlierMonths lists monthly migraine totals before the rolling window. You may add one brief contrast only when it is clearly supported (for example more migraine days this quarter than in January–March). Do not invent month names or counts beyond earlierMonths and the recent diary rows.`
+      : ''
   const timeFrameBlock =
     diaryContext?.analysisTimeFrame != null
-      ? `\nTime scope: All counts and pattern facts refer only to ${diaryContext.analysisTimeFrame}. This is the user's loaded diary in the app (not necessarily a fixed 90-day window). Mention that scope once, naturally—for example "over the 12 days you've logged" or "between January 6 and March 1"—instead of vague wording like "so far" with no period. Do not say "last three months" unless analysisTimeFrame clearly describes about 90 calendar days of loaded diary.`
+      ? `\nTime scope: Pattern facts and recent diary rows describe only ${diaryContext.analysisTimeFrame}. Treat that as the primary story—say "the last three months" when analysisWindowDays is about 90. Mention the scope once, naturally, instead of vague wording like "so far" with no period.`
       : ''
   const diaryBlock =
     diaryContext != null
@@ -225,7 +262,7 @@ When diary days are provided, weave in sleep, pain, medication taken (yes/no), a
 When totals are small, stay cautious without claiming strong trends.
 Weave the facts into a single flowing paragraph.
 Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
-${JSON.stringify(facts)}${allFactsBlock}${timeFrameBlock}${diaryBlock}`
+${JSON.stringify(facts)}${allFactsBlock}${timeFrameBlock}${comparisonBlock}${diaryBlock}`
 }
 
 export async function handleInsightsNarrate(request, env) {

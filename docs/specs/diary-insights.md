@@ -8,7 +8,7 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 
 **v1 delivers:**
 
-- Deterministic **ranked facts** computed in the browser from diary entries already loaded for the calendar.
+- Deterministic **ranked facts** computed in the browser from diary entries in a **90-day rolling window** ending on the user’s local today (same window as [pattern insights](pattern-insights-mvp.md)), from entries already loaded for the calendar.
 - **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI summary paragraph** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows).
 - Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
@@ -31,7 +31,7 @@ The existing **Pattern insights** statistics view ([pattern-insights-mvp.md](pat
 
 Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medication_taken` (when answered), and symptom catalog codes on migraine days.
 
-Optional narrate payload **`diaryContext`**: every diary day currently loaded in the calendar, with status, weekday, sleep, pain, medication taken (boolean), and symptom labels. **`allFacts`** sends every ranked pattern fact, not only the cards shown. Personal notes and medication names are never sent (DI6).
+Optional narrate payload **`diaryContext`**: diary days in the 90-day window (structured fields only), plus **`earlierMonths`** (monthly migraine totals before that window) so the model may contrast recent months with an earlier period when the data supports it. **`allFacts`** sends every ranked pattern fact, not only the cards shown. Personal notes and medication names are never sent (DI6).
 
 ## LLM narration
 

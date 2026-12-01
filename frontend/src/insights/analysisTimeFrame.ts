@@ -36,22 +36,23 @@ function inclusiveCalendarDays(start: string, end: string): number {
 }
 
 /**
- * Plain-language scope for narrate prompts. Calendar insights use every loaded
- * diary entry, not the 90-day pattern-insights window.
+ * Plain-language scope for narrate prompts (recent rolling window).
  */
-export function buildAnalysisTimeFrameNote(
-  period: DiaryAnalysisPeriod,
-): string {
-  const { recordedDays, periodStart, periodEnd, calendarSpanDays } = period
-  if (recordedDays === 0 || !periodStart || !periodEnd) {
-    return 'the diary days provided in this request'
+export function buildAnalysisTimeFrameNote(options: {
+  windowDays: number
+  windowStart: string
+  windowEnd: string
+  recordedDays: number
+}): string {
+  const { windowDays, windowStart, windowEnd, recordedDays } = options
+  const months = Math.round(windowDays / 30)
+  const monthsPhrase =
+    months === 3 ? 'the last three months' : `the last ${windowDays} days`
+  if (recordedDays === 0) {
+    return `${monthsPhrase} (${windowStart} through ${windowEnd}), with no diary days logged yet in that window`
   }
-  if (periodStart === periodEnd) {
-    return `the one diary day in this request (${periodStart})`
+  if (recordedDays === 1) {
+    return `${monthsPhrase} (${windowStart} through ${windowEnd}), with one diary day logged (${windowEnd})`
   }
-  const span =
-    calendarSpanDays != null
-      ? ` spanning ${calendarSpanDays} calendar days`
-      : ''
-  return `the ${recordedDays} diary days in this request (${periodStart} through ${periodEnd}${span})`
+  return `${monthsPhrase} (${windowStart} through ${windowEnd}), with ${recordedDays} diary days logged in that window`
 }
