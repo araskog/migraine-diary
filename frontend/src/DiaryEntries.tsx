@@ -115,9 +115,12 @@ export default function DiaryEntries({
           confirmLabel="Discard and continue"
           onClose={() => setPendingDate(null)}
           onConfirm={() => {
-            if (pendingDate) setDate(pendingDate)
+            if (pendingDate) {
+              setSelectionOpened(false)
+              setDate(pendingDate)
+              if (!statuses.has(pendingDate)) setSelectionOpened(true)
+            }
             setRevision((value) => value + 1)
-            setSelectionOpened(true)
             setPendingDate(null)
           }}
         />
@@ -166,6 +169,10 @@ export default function DiaryEntries({
                   ? 'calendar-day-busy'
                   : undefined,
               'aria-label': `${dateLabel(day)}, ${day > today ? 'Future date' : statusLabel(statuses.get(day))}`,
+              onClick: () => {
+                if (disabled || saving || day > today) return
+                if (day === date) setSelectionOpened(true)
+              },
             })}
             renderDay={(day) => {
               const status = statuses.get(day)
