@@ -10,6 +10,10 @@
   color: var(--diary-details-secondary);
 }
 
+.diary-save-status {
+  min-height: 1.75rem;
+}
+
 .diary-details-fields .mantine-Input-description {
   color: var(--diary-details-secondary);
 }
