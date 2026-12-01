@@ -116,6 +116,7 @@ export default function DiaryPage({
             />
           ) : undefined
         }
+        onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
       >
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
@@ -155,7 +156,6 @@ export default function DiaryPage({
             csrfToken={csrfToken}
             trackingPreferences={trackingPreferences}
             disabled={activityDisabled}
-            onBack={() => setAccountOpen(false)}
             onSessionRefreshed={onSessionRefreshed}
             onSignedOut={onSignedOut}
           />

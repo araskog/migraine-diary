@@ -23,7 +23,6 @@ type AccountSettingsProps = {
   csrfToken: string
   trackingPreferences: TrackingPreferences
   disabled: boolean
-  onBack: () => void
   onSessionRefreshed: (session: Session) => void
   onSignedOut: (session: Session) => void
 }
@@ -34,7 +33,6 @@ export default function AccountSettings({
   csrfToken,
   trackingPreferences,
   disabled,
-  onBack,
   onSessionRefreshed,
   onSignedOut,
 }: AccountSettingsProps) {
@@ -87,9 +85,6 @@ export default function AccountSettings({
 
   return (
     <Stack gap="lg" className="account-settings">
-      <Button variant="subtle" w="fit-content" px={0} onClick={onBack}>
-        Back to diary
-      </Button>
       <Title order={1}>Account</Title>
       {isDemo && (
         <Text size="sm" c="dimmed">

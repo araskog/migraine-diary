@@ -36,6 +36,17 @@
 .app .app-brand {
   min-width: 0;
 }
+
+.app .app-brand-home {
+  border-radius: var(--mantine-radius-sm);
+  color: inherit;
+  cursor: pointer;
+}
+
+.app .app-brand-home:focus-visible {
+  outline: 2px solid var(--mantine-color-sage-5);
+  outline-offset: 2px;
+}
 .app .app-brand-icon {
   width: clamp(2.25rem, 8vw, 3.5rem);
   height: clamp(2.25rem, 8vw, 3.5rem);
