@@ -3,7 +3,6 @@ import {
   ActionIcon,
   Button,
   Group,
-  Modal,
   Stack,
   Switch,
   Text,
@@ -21,12 +20,10 @@ import {
   type TrackingPreferences,
 } from './trackingPreferences'
 
-type TrackingPreferencesModalProps = {
-  opened: boolean
+type TrackingPreferencesFormProps = {
   initial: TrackingPreferences
   csrfToken: string
   disabled: boolean
-  onClose: () => void
   onSaved: () => void
 }
 
@@ -41,13 +38,12 @@ function editablePreventiveRows(
   return medications.map((medication) => ({ ...medication }))
 }
 
-function TrackingPreferencesForm({
+export default function TrackingPreferencesForm({
   initial,
   csrfToken,
   disabled,
-  onClose,
   onSaved,
-}: Omit<TrackingPreferencesModalProps, 'opened'>) {
+}: TrackingPreferencesFormProps) {
   const [form, setForm] = useState({
     menstruationTracking: initial.menstruationTracking,
     preventiveMedications: editablePreventiveRows(
@@ -104,7 +100,6 @@ function TrackingPreferencesForm({
     const result = await saveTrackingPreferences(csrfToken, form)
     if (result.ok) {
       onSaved()
-      onClose()
     } else {
       setErrors(result.errors)
     }
@@ -114,7 +109,7 @@ function TrackingPreferencesForm({
   return (
     <Stack gap="lg">
       <Text size="sm" c="dimmed">
-        Optional account settings. Cycle-related diary fields appear only when
+        Optional settings. Cycle-related diary fields appear only when
         menstruation tracking is on.
       </Text>
       <Switch
@@ -199,37 +194,12 @@ function TrackingPreferencesForm({
           void handleSave()
         }}
       >
-        {busy ? <LoadingIndicator label="Saving" /> : 'Save preferences'}
+        {busy ? (
+          <LoadingIndicator label="Saving" />
+        ) : (
+          'Save tracking preferences'
+        )}
       </Button>
     </Stack>
-  )
-}
-
-export default function TrackingPreferencesModal({
-  opened,
-  initial,
-  csrfToken,
-  disabled,
-  onClose,
-  onSaved,
-}: TrackingPreferencesModalProps) {
-  return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title="Tracking preferences"
-      size="md"
-    >
-      {opened ? (
-        <TrackingPreferencesForm
-          key={JSON.stringify(initial)}
-          initial={initial}
-          csrfToken={csrfToken}
-          disabled={disabled}
-          onClose={onClose}
-          onSaved={onSaved}
-        />
-      ) : null}
-    </Modal>
   )
 }
