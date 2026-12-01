@@ -199,9 +199,7 @@ def compute_insights(
         entry for entry in window_entries if entry.status == DiaryEntry.Status.MIGRAINE
     ]
     migraine_with_pain = [
-        entry
-        for entry in migraine_entries
-        if entry.pain_severity is not None
+        entry for entry in migraine_entries if entry.pain_severity is not None
     ]
     pain_answered_migraine_days = len(migraine_with_pain)
     average_pain_severity = _average_pain(migraine_with_pain)

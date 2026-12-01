@@ -69,9 +69,11 @@ function isNarrateDiaryDay(value) {
     typeof value.date === 'string' &&
     typeof value.weekday === 'string' &&
     (value.status === 'migraine' || value.status === 'migraine_free') &&
-    (value.sleep_duration === null || typeof value.sleep_duration === 'string') &&
+    (value.sleep_duration === null ||
+      typeof value.sleep_duration === 'string') &&
     (value.sleep === null || typeof value.sleep === 'string') &&
-    (value.medication_taken === null || typeof value.medication_taken === 'boolean') &&
+    (value.medication_taken === null ||
+      typeof value.medication_taken === 'boolean') &&
     (value.pain_severity === null || typeof value.pain_severity === 'number') &&
     Array.isArray(value.symptoms) &&
     value.symptoms.every((symptom) => typeof symptom === 'string')

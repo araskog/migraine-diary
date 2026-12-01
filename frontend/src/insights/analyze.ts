@@ -136,7 +136,10 @@ function compoundSleepWeekdayFacts(days: DiaryEntry[]): InsightFact[] {
 function symptomCounts(
   days: DiaryEntry[],
 ): Map<string, { code: string; label: string; count: number }> {
-  const counts = new Map<string, { code: string; label: string; count: number }>()
+  const counts = new Map<
+    string,
+    { code: string; label: string; count: number }
+  >()
   for (const day of days) {
     for (const code of day.symptoms) {
       if (!SYMPTOM_CODES.has(code)) continue
@@ -157,7 +160,9 @@ export function buildSymptomOverview(
   const migraine = migraineDays(entries)
   const migraineDayCount = migraine.length
   if (migraineDayCount === 0) return null
-  const daysWithSymptoms = migraine.filter((day) => day.symptoms.length > 0).length
+  const daysWithSymptoms = migraine.filter(
+    (day) => day.symptoms.length > 0,
+  ).length
   const counts = symptomCounts(migraine)
   const items: SymptomOverviewItem[] = [...counts.values()]
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))

@@ -135,7 +135,15 @@ export default function InsightsPanel({
     }
     void narrate()
     return () => controller.abort()
-  }, [isOpen, loading, analysis, fingerprint, csrfToken, diaryContext, allFacts])
+  }, [
+    isOpen,
+    loading,
+    analysis,
+    fingerprint,
+    csrfToken,
+    diaryContext,
+    allFacts,
+  ])
 
   const showAiSummarySlot = hasFactInsights && (wordingBusy || hasAiSummary)
 
