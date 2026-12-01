@@ -8,9 +8,7 @@ export type DiaryAnalysisPeriod = {
   calendarSpanDays: number | null
 }
 
-export function diaryAnalysisPeriod(
-  entryDates: string[],
-): DiaryAnalysisPeriod {
+export function diaryAnalysisPeriod(entryDates: string[]): DiaryAnalysisPeriod {
   if (entryDates.length === 0) {
     return {
       periodStart: null,
@@ -52,6 +50,8 @@ export function buildAnalysisTimeFrameNote(
     return `the one diary day in this request (${periodStart})`
   }
   const span =
-    calendarSpanDays != null ? ` spanning ${calendarSpanDays} calendar days` : ''
+    calendarSpanDays != null
+      ? ` spanning ${calendarSpanDays} calendar days`
+      : ''
   return `the ${recordedDays} diary days in this request (${periodStart} through ${periodEnd}${span})`
 }
