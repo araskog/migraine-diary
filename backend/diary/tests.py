@@ -393,9 +393,7 @@ class DiaryEntryTests(TestCase):
                 self.assertIs(response.json()["on_period"], False)
                 response = self.save(status=status, on_period=None)
                 self.assertIsNone(response.json()["on_period"])
-                self.assertIsNone(
-                    DiaryEntry.objects.get(user=self.user).on_period
-                )
+                self.assertIsNone(DiaryEntry.objects.get(user=self.user).on_period)
 
     def test_phase_a_symptoms_persist_on_migraine_days(self):
         self.save()
