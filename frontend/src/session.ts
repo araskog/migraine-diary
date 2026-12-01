@@ -1,4 +1,30 @@
-export type SessionUser = { email: string; isDemo: boolean }
+export type TrackingPreferences = {
+  menstruationTracking: boolean
+  preventiveMedicationName: string
+  preventiveMedicationStartedOn: string | null
+}
+
+export function isTrackingPreferences(
+  value: unknown,
+): value is TrackingPreferences {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'menstruationTracking' in value &&
+    typeof value.menstruationTracking === 'boolean' &&
+    'preventiveMedicationName' in value &&
+    typeof value.preventiveMedicationName === 'string' &&
+    'preventiveMedicationStartedOn' in value &&
+    (value.preventiveMedicationStartedOn === null ||
+      typeof value.preventiveMedicationStartedOn === 'string')
+  )
+}
+
+export type SessionUser = {
+  email: string
+  isDemo: boolean
+  trackingPreferences: TrackingPreferences
+}
 
 export type Session = { user: SessionUser | null; csrfToken: string }
 
@@ -9,7 +35,9 @@ export function isSessionUser(value: unknown): value is SessionUser {
     'email' in value &&
     typeof value.email === 'string' &&
     'isDemo' in value &&
-    typeof value.isDemo === 'boolean'
+    typeof value.isDemo === 'boolean' &&
+    'trackingPreferences' in value &&
+    isTrackingPreferences(value.trackingPreferences)
   )
 }
 

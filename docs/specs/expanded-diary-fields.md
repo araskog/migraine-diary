@@ -82,6 +82,7 @@ Changing back to migraine does **not** restore previously cleared symptoms or pa
 | EB5 | The app may offer an optional, dismissible hint to enable menstruation tracking after the user saves their first diary entry; it does not block diary use. |
 | EB6 | Demo sessions follow the same rules for Phase B fields as for real accounts. |
 | EB7 | On any **recorded day**, a user can optionally set **stress** (0–10 integer) or leave it unanswered. `0` is an explicit answer, distinct from unanswered. |
+| EB8 | A user can open **Tracking preferences** from the account menu and optionally record **one preventive medication** name and an optional **start date** (not in the future). Clearing the name clears the start date. Start date without a name is rejected. |
 
 ## Acceptance Criteria — Phase C
 
@@ -96,7 +97,7 @@ Changing back to migraine does **not** restore previously cleared symptoms or pa
 
 - Custom or user-defined symptoms; editing the catalog without a deliberate release
 - **Daily life impact** chips (for example missed work, left work early) — planned after core fields; fixed multi-select on migraine days, not a numeric slider
-- **Preventive medication** schedules — future **user-level** settings (not per-day fields in Phases A–C)
+- **Preventive medication** beyond a single optional name and start date on the account (for example dose or multiple preventives)
 - Health-app import (for example Apple Health) — future integration; structured sleep fields are the stable import target
 - Correlation analysis, reports, export beyond existing API access
 - Changes to missing-entry calendar semantics or password recovery

@@ -21,13 +21,15 @@ import DiaryInsights from './DiaryInsights'
 import ConfirmDialog from './ConfirmDialog'
 import { DemoHeaderBrand } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
+import TrackingPreferencesModal from './TrackingPreferencesModal'
 import { getSession, isSession } from './session'
-import type { Session } from './session'
+import type { Session, TrackingPreferences } from './session'
 
 type DiaryPageProps = {
   email: string
   isDemo: boolean
   csrfToken: string
+  trackingPreferences: TrackingPreferences
   onSignedOut: (session: Session, options?: { register?: boolean }) => void
   onSessionRefreshed: (session: Session) => void
 }
@@ -36,9 +38,11 @@ export default function DiaryPage({
   email,
   isDemo,
   csrfToken,
+  trackingPreferences,
   onSignedOut,
   onSessionRefreshed,
 }: DiaryPageProps) {
+  const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -123,6 +127,18 @@ export default function DiaryPage({
 
   return (
     <>
+      <TrackingPreferencesModal
+        opened={preferencesOpen}
+        initial={trackingPreferences}
+        csrfToken={csrfToken}
+        disabled={busy || saving || statusSaving}
+        onClose={() => setPreferencesOpen(false)}
+        onSaved={() => {
+          void getSession().then((session) => {
+            if (session.user !== null) onSessionRefreshed(session)
+          })
+        }}
+      />
       <ConfirmDialog
         opened={confirmLeave !== false}
         title="Unsaved details"
@@ -206,6 +222,12 @@ export default function DiaryPage({
               </Text>
             </Menu.Label>
             <Menu.Divider />
+            <Menu.Item
+              disabled={busy || saving || statusSaving}
+              onClick={() => setPreferencesOpen(true)}
+            >
+              Tracking preferences
+            </Menu.Item>
             <Menu.Item
               disabled={busy || saving || statusSaving}
               onClick={() => requestLeave('sign-out')}

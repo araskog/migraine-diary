@@ -39,6 +39,18 @@ class Credentials(serializers.Serializer):
         return value.lower()
 
 
+def tracking_preferences_payload(user):
+    return {
+        "menstruationTracking": user.menstruation_tracking_enabled,
+        "preventiveMedicationName": user.preventive_medication_name,
+        "preventiveMedicationStartedOn": (
+            user.preventive_medication_started_on.isoformat()
+            if user.preventive_medication_started_on
+            else None
+        ),
+    }
+
+
 def identity(request):
     if not request.user.is_authenticated:
         return {"user": None, "csrfToken": get_token(request)}
@@ -46,9 +58,42 @@ def identity(request):
         "user": {
             "email": request.user.email,
             "isDemo": request.user.is_demo,
+            "trackingPreferences": tracking_preferences_payload(request.user),
         },
         "csrfToken": get_token(request),
     }
+
+
+class TrackingPreferencesInput(serializers.Serializer):
+    menstruationTracking = serializers.BooleanField()
+    preventiveMedicationName = serializers.CharField(
+        allow_blank=True, max_length=200, trim_whitespace=True
+    )
+    preventiveMedicationStartedOn = serializers.DateField(allow_null=True)
+
+    def validate(self, attrs):
+        today = timezone.localdate()
+        started = attrs.get("preventiveMedicationStartedOn")
+        if started is not None and started > today:
+            raise serializers.ValidationError(
+                {
+                    "preventiveMedicationStartedOn": (
+                        "Start date cannot be in the future."
+                    )
+                }
+            )
+        name = attrs["preventiveMedicationName"]
+        if started is not None and not name:
+            raise serializers.ValidationError(
+                {
+                    "preventiveMedicationStartedOn": (
+                        "Add a preventive medication name before setting a start date."
+                    )
+                }
+            )
+        if not name:
+            attrs["preventiveMedicationStartedOn"] = None
+        return attrs
 
 
 @never_cache
@@ -160,6 +205,26 @@ def start_demo(request):
     user = create_demo_user(reference_date=reference_date)
     login(request, user)
     return Response(identity(request), status=201)
+
+
+@never_cache
+@api_view(["PATCH"])
+def tracking_preferences(request):
+    body = TrackingPreferencesInput(data=request.data)
+    body.is_valid(raise_exception=True)
+    user = request.user
+    data = body.validated_data
+    user.menstruation_tracking_enabled = data["menstruationTracking"]
+    user.preventive_medication_name = data["preventiveMedicationName"]
+    user.preventive_medication_started_on = data["preventiveMedicationStartedOn"]
+    user.save(
+        update_fields=[
+            "menstruation_tracking_enabled",
+            "preventive_medication_name",
+            "preventive_medication_started_on",
+        ]
+    )
+    return Response(identity(request))
 
 
 @never_cache

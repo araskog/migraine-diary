@@ -14,7 +14,15 @@ import { theme, cssVariablesResolver } from '../src/theme'
 
 const session = {
   csrfToken: 'synthetic',
-  user: { email: 'test@example.test', isDemo: false },
+  user: {
+    email: 'test@example.test',
+    isDemo: false,
+    trackingPreferences: {
+      menstruationTracking: false,
+      preventiveMedicationName: '',
+      preventiveMedicationStartedOn: null,
+    },
+  },
 }
 let pending
 let writes = 0
