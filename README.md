@@ -1,6 +1,6 @@
 # Migraine Diary
 
-Mobile-friendly app for tracking migraine and migraine-free days.
+Mobile-friendly app for tracking migraine days and getting insights on patterns.  
 
 ## Prerequisites
 
