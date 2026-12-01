@@ -171,3 +171,37 @@ test('narrate prompt favors conversational wording', () => {
   assert.match(prompt, /You slept more than usual/)
   assert.match(prompt, /not like a formal report/)
 })
+
+test('narrate prompt includes analysis time scope when diary context is set', () => {
+  const prompt = narratePrompt(
+    [{ kind: 'weekday_peak', weekday: 'Monday', count: 3, total: 6 }],
+    {
+      diaryContext: {
+        analysisWindowDays: 90,
+        recordedDays: 12,
+        migraineDays: 6,
+        migraineFreeDays: 6,
+        windowStart: '2025-10-08',
+        windowEnd: '2026-01-06',
+        periodStart: '2025-12-01',
+        periodEnd: '2026-01-06',
+        calendarSpanDays: 37,
+        analysisTimeFrame:
+          'the last three months (2025-10-08 through 2026-01-06), with 12 diary days logged in that window',
+        earlierMonths: [
+          {
+            month: '2025-08',
+            label: 'August 2025',
+            recordedDays: 4,
+            migraineDays: 2,
+            migraineFreeDays: 2,
+          },
+        ],
+        days: [],
+        symptomOverview: null,
+      },
+    },
+  )
+  assert.match(prompt, /last three months/)
+  assert.match(prompt, /earlierMonths/)
+})

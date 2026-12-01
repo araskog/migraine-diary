@@ -36,6 +36,20 @@ export function isInsightFact(value) {
   )
 }
 
+function isEarlierMonth(value) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof value.month === 'string' &&
+    typeof value.label === 'string' &&
+    typeof value.recordedDays === 'number' &&
+    typeof value.migraineDays === 'number' &&
+    typeof value.migraineFreeDays === 'number'
+  )
+}
+
+const MAX_EARLIER_MONTHS = 36
+
 function isSymptomOverview(value) {
   if (typeof value !== 'object' || value === null) return false
   if (
@@ -91,6 +105,51 @@ export function isDiaryContext(value) {
   if (
     !('migraineFreeDays' in value) ||
     typeof value.migraineFreeDays !== 'number'
+  ) {
+    return false
+  }
+  if (
+    !('periodStart' in value) ||
+    (value.periodStart !== null && typeof value.periodStart !== 'string')
+  ) {
+    return false
+  }
+  if (
+    !('periodEnd' in value) ||
+    (value.periodEnd !== null && typeof value.periodEnd !== 'string')
+  ) {
+    return false
+  }
+  if (
+    !('calendarSpanDays' in value) ||
+    (value.calendarSpanDays !== null &&
+      typeof value.calendarSpanDays !== 'number')
+  ) {
+    return false
+  }
+  if (
+    !('analysisTimeFrame' in value) ||
+    typeof value.analysisTimeFrame !== 'string' ||
+    value.analysisTimeFrame.length > 512
+  ) {
+    return false
+  }
+  if (
+    !('analysisWindowDays' in value) ||
+    typeof value.analysisWindowDays !== 'number'
+  ) {
+    return false
+  }
+  if (
+    typeof value.windowStart !== 'string' ||
+    typeof value.windowEnd !== 'string'
+  ) {
+    return false
+  }
+  if (!Array.isArray(value.earlierMonths)) return false
+  if (
+    value.earlierMonths.length > MAX_EARLIER_MONTHS ||
+    !value.earlierMonths.every(isEarlierMonth)
   ) {
     return false
   }
@@ -182,6 +241,14 @@ export function narratePrompt(facts, options = {}) {
     allFacts != null && allFacts.length > facts.length
       ? `\nAdditional ranked pattern facts (same kinds, not shown on cards) as JSON:\n${JSON.stringify(allFacts)}`
       : ''
+  const comparisonBlock =
+    diaryContext?.earlierMonths != null && diaryContext.earlierMonths.length > 0
+      ? `\nComparison data: earlierMonths lists monthly migraine totals before the rolling window. You may add one brief contrast only when it is clearly supported (for example more migraine days this quarter than in January–March). Do not invent month names or counts beyond earlierMonths and the recent diary rows.`
+      : ''
+  const timeFrameBlock =
+    diaryContext?.analysisTimeFrame != null
+      ? `\nTime scope: Pattern facts and recent diary rows describe only ${diaryContext.analysisTimeFrame}. Treat that as the primary story—say "the last three months" when analysisWindowDays is about 90. Mention the scope once, naturally, instead of vague wording like "so far" with no period.`
+      : ''
   const diaryBlock =
     diaryContext != null
       ? `\nDiary days loaded in the app (structured fields only; no personal notes or medication names) as JSON:\n${JSON.stringify(diaryContext)}`
@@ -192,10 +259,10 @@ Speak directly to the reader ("you"). Sound conversational, not like a formal re
 Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
 Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
 When diary days are provided, weave in sleep, pain, medication taken (yes/no), and typical symptoms from those rows.
-When totals are small, stay cautious (for example "so far") without claiming strong trends.
+When totals are small, stay cautious without claiming strong trends.
 Weave the facts into a single flowing paragraph.
 Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
-${JSON.stringify(facts)}${allFactsBlock}${diaryBlock}`
+${JSON.stringify(facts)}${allFactsBlock}${timeFrameBlock}${comparisonBlock}${diaryBlock}`
 }
 
 export async function handleInsightsNarrate(request, env) {

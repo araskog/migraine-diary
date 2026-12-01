@@ -66,12 +66,35 @@ export type NarrateDiaryDay = {
   symptoms: string[]
 }
 
-export type NarrateDiaryContext = {
+export type NarrateEarlierMonth = {
+  month: string
+  label: string
   recordedDays: number
   migraineDays: number
   migraineFreeDays: number
+}
+
+export type NarrateDiaryContext = {
+  analysisWindowDays: number
+  recordedDays: number
+  migraineDays: number
+  migraineFreeDays: number
+  /** First calendar day of the rolling analysis window (inclusive). */
+  windowStart: string
+  /** Last calendar day of the rolling analysis window (inclusive, usually today). */
+  windowEnd: string
+  /** Earliest logged date inside the analysis window, if any. */
+  periodStart: string | null
+  /** Latest logged date inside the analysis window, if any. */
+  periodEnd: string | null
+  /** Inclusive calendar days from periodStart through periodEnd when logged. */
+  calendarSpanDays: number | null
+  /** Human-readable scope for the narrate model. */
+  analysisTimeFrame: string
   days: NarrateDiaryDay[]
   symptomOverview: SymptomOverview | null
+  /** Monthly migraine counts before the rolling window, for cautious period comparisons. */
+  earlierMonths: NarrateEarlierMonth[]
 }
 
 export type InsightAnalysis = {

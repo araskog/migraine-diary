@@ -15,13 +15,14 @@ import {
   analyzeInsightFacts,
   buildInsightsFingerprint,
   buildNarrateDiaryContext,
+  entriesInWindow,
   fetchNarratedInsightLines,
   hashInsightsFingerprint,
   readNarrateCache,
   templateInsightLines,
   writeNarrateCache,
 } from './insights/index.ts'
-import type { DiaryEntry } from './diary'
+import { localDate, type DiaryEntry } from './diary'
 import LoadingIndicator from './LoadingIndicator'
 import './InsightsPanel.css'
 
@@ -79,7 +80,15 @@ export default function InsightsPanel({
   const [wordingBusy, setWordingBusy] = useState(false)
   const [hasAiSummary, setHasAiSummary] = useState(false)
 
-  const analysis = useMemo(() => analyzeInsightFacts(entries), [entries])
+  const today = localDate()
+  const windowEntries = useMemo(
+    () => entriesInWindow(entries, today),
+    [entries, today],
+  )
+  const analysis = useMemo(
+    () => analyzeInsightFacts(windowEntries),
+    [windowEntries],
+  )
   const templateLines = useMemo(
     () => templateInsightLines(analysis),
     [analysis],
@@ -89,10 +98,13 @@ export default function InsightsPanel({
     [entries],
   )
   const diaryContext = useMemo(
-    () => buildNarrateDiaryContext(entries),
-    [entries],
+    () => buildNarrateDiaryContext(entries, today),
+    [entries, today],
   )
-  const allFacts = useMemo(() => analyzeAllInsightFacts(entries), [entries])
+  const allFacts = useMemo(
+    () => analyzeAllInsightFacts(windowEntries),
+    [windowEntries],
+  )
   const isOpen = opened === 'insights'
   const hasFactInsights = analysis.facts.length > 0
 
@@ -181,7 +193,7 @@ export default function InsightsPanel({
                   Insights
                 </Text>
                 <Text size="xs" c="dimmed">
-                  From your recorded diary days
+                  Patterns from your last three months
                 </Text>
               </Stack>
               <Group gap="xs" wrap="nowrap">
