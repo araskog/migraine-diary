@@ -86,6 +86,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
       'color-mix(in srgb, var(--mantine-color-sage-1) 70%, white)',
     '--app-insights-line-surface': theme.colors.gray[0],
     '--app-insights-border': theme.colors.sage[2],
+    '--app-insights-ai-summary-surface': theme.colors.sage[1],
+    '--app-insights-ai-summary-border': theme.colors.sage[3],
     '--app-insights-chevron': theme.colors.sage[7],
     '--app-insights-shell-shadow':
       '0 1px 2px color-mix(in srgb, var(--mantine-color-sage-9) 6%, transparent)',
@@ -105,6 +107,9 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-insights-control-hover': theme.colors.dark[5],
     '--app-insights-line-surface': theme.colors.dark[6],
     '--app-insights-border': theme.colors.dark[4],
+    '--app-insights-ai-summary-surface':
+      'color-mix(in srgb, var(--mantine-color-sage-9) 22%, var(--mantine-color-dark-7))',
+    '--app-insights-ai-summary-border': theme.colors.sage[8],
     '--app-insights-chevron': theme.colors.sage[3],
     '--app-insights-shell-shadow': 'none',
     '--app-insights-line-shadow': 'none',

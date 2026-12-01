@@ -43,18 +43,14 @@ function InsightLineCards({ lines }: { lines: string[] }) {
           component="article"
           p="md"
           radius="md"
-          className={
-            index === 0
-              ? 'insights-panel-line insights-panel-line--lead'
-              : 'insights-panel-line'
-          }
+          className="insights-panel-line"
         >
           <Group gap="md" wrap="nowrap" align="center">
             <ThemeIcon
               size={26}
               radius="xl"
               variant="light"
-              color={index === 0 ? 'migraine' : 'sage'}
+              color="sage"
               aria-hidden
             >
               <Text span size="xs" fw={700} component="span">

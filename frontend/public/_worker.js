@@ -81,11 +81,14 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
   }
 }
 
-function narratePrompt(facts) {
-  return `Write one short, friendly paragraph summarizing these migraine diary statistics.
+export function narratePrompt(facts) {
+  return `Write one short, friendly paragraph summarizing these migraine diary patterns.
 Use only the facts provided. Do not diagnose, predict, or invent numbers.
-When total counts are small, use cautious wording (for example "so far" or "in your logs") without claiming strong trends.
-Weave the facts together in plain language (for example starting with "Based on your logs," when it fits).
+Speak directly to the reader ("you"). Sound conversational, not like a formal report.
+Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
+Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
+When totals are small, stay cautious (for example "so far") without claiming strong trends.
+Weave the facts into a single flowing paragraph.
 Return only the paragraph, no bullets or numbering. Facts as JSON:
 ${JSON.stringify(facts)}`
 }
@@ -142,7 +145,7 @@ export async function handleInsightsNarrate(request, env) {
         {
           role: 'system',
           content:
-            'You write brief, neutral observations from supplied statistics. No medical claims.',
+            'You write brief, conversational observations from supplied diary patterns. Use plain "you" language. No medical claims or diagnoses.',
         },
         { role: 'user', content: narratePrompt(body.facts) },
       ],
