@@ -139,6 +139,67 @@ function SymptomsSection({
   )
 }
 
+function SleepFields({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: DiaryDetails
+  disabled: boolean
+  onChange: (value: DiaryDetails, save?: boolean) => void
+}) {
+  return (
+    <Stack gap="md">
+      <Select
+        label="How was your sleep quality?"
+        placeholder="Select quality"
+        radius={controlRadius}
+        data={[
+          { value: 'poor', label: 'Poor' },
+          { value: 'okay', label: 'Okay' },
+          { value: 'good', label: 'Good' },
+        ]}
+        value={value.sleep || null}
+        clearable
+        clearButtonProps={{ 'aria-label': 'Clear sleep answer' }}
+        disabled={disabled}
+        onChange={(sleep) => {
+          if (
+            sleep === null ||
+            sleep === 'poor' ||
+            sleep === 'okay' ||
+            sleep === 'good'
+          )
+            onChange({ ...value, sleep: sleep ?? '' })
+        }}
+      />
+      <Select
+        label="How long did you sleep?"
+        placeholder="Select duration"
+        radius={controlRadius}
+        data={[
+          { value: 'less', label: 'Less than usual' },
+          { value: 'usual', label: 'Usual' },
+          { value: 'more', label: 'More than usual' },
+        ]}
+        value={value.sleep_duration || null}
+        clearable
+        clearButtonProps={{ 'aria-label': 'Clear sleep duration answer' }}
+        disabled={disabled}
+        onChange={(duration) => {
+          if (
+            duration === null ||
+            duration === 'less' ||
+            duration === 'usual' ||
+            duration === 'more'
+          )
+            onChange({ ...value, sleep_duration: duration ?? '' })
+        }}
+      />
+    </Stack>
+  )
+}
+
 function PersonalNoteSection({
   value,
   disabled,
@@ -221,10 +282,12 @@ export default function DiaryDetailsFields({
   if (status === 'migraine_free') {
     return (
       <Stack className="diary-details-fields" {...fieldStack}>
+        <SleepFields value={value} disabled={disabled} onChange={onChange} />
         <PersonalNoteSection
           value={value}
           disabled={disabled}
           onChange={onChange}
+          leadingDivider
         />
       </Stack>
     )
@@ -272,54 +335,7 @@ export default function DiaryDetailsFields({
           />
         )}
       </Stack>
-      <Stack gap="md">
-        <Select
-          label="How was your sleep quality?"
-          placeholder="Select quality"
-          radius={controlRadius}
-          data={[
-            { value: 'poor', label: 'Poor' },
-            { value: 'okay', label: 'Okay' },
-            { value: 'good', label: 'Good' },
-          ]}
-          value={value.sleep || null}
-          clearable
-          clearButtonProps={{ 'aria-label': 'Clear sleep answer' }}
-          disabled={disabled}
-          onChange={(sleep) => {
-            if (
-              sleep === null ||
-              sleep === 'poor' ||
-              sleep === 'okay' ||
-              sleep === 'good'
-            )
-              onChange({ ...value, sleep: sleep ?? '' })
-          }}
-        />
-        <Select
-          label="How long did you sleep?"
-          placeholder="Select duration"
-          radius={controlRadius}
-          data={[
-            { value: 'less', label: 'Less than usual' },
-            { value: 'usual', label: 'Usual' },
-            { value: 'more', label: 'More than usual' },
-          ]}
-          value={value.sleep_duration || null}
-          clearable
-          clearButtonProps={{ 'aria-label': 'Clear sleep duration answer' }}
-          disabled={disabled}
-          onChange={(duration) => {
-            if (
-              duration === null ||
-              duration === 'less' ||
-              duration === 'usual' ||
-              duration === 'more'
-            )
-              onChange({ ...value, sleep_duration: duration ?? '' })
-          }}
-        />
-      </Stack>
+      <SleepFields value={value} disabled={disabled} onChange={onChange} />
       <PersonalNoteSection
         value={value}
         disabled={disabled}

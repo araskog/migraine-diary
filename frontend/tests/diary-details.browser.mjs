@@ -125,20 +125,38 @@ document.getElementById('run').onclick = async (event) => {
     await delay(32)
     stage = 'opening status popup'
     pending = undefined
-    selected.click()
+    const statusPopover = () =>
+      document.querySelector('[aria-label^="Status for"]')
     const freeAction = () =>
-      [...document.querySelectorAll('button')].find(
+      [...(statusPopover()?.querySelectorAll('button') ?? [])].find(
         (button) =>
           button.textContent.trim().replace(/^[●○]\s*/, '') === 'Migraine-free',
       )
-    await waitFor(freeAction)
+    selected.click()
+    await waitFor(statusPopover)
     stage = 'changing to migraine-free'
+    assert(freeAction(), 'Migraine-free control missing in status popover')
     freeAction().click()
     await waitFor(() => pending)
     pending()
-    await waitFor(() => !document.querySelector('[aria-label^="Details for"]'))
+    await waitFor(() => document.querySelector('[aria-label^="Details for"]'))
+    assert(
+      !document.querySelector('input[type="checkbox"]'),
+      'Migraine-free still shows medication checkbox',
+    )
+    const labels = [
+      ...document.querySelectorAll('.diary-details-fields label'),
+    ].map((node) => node.textContent?.trim())
+    assert(
+      labels.includes('How was your sleep quality?'),
+      'Migraine-free missing sleep quality control',
+    )
+    assert(
+      labels.includes('How long did you sleep?'),
+      'Migraine-free missing sleep duration control',
+    )
     output.textContent =
-      'PASS Migraine-free hides details. Calendar colors and DOM remain stable during checkbox save and clear; competing selection blocked; no diary reload. All checks complete.'
+      'PASS Migraine-free shows sleep fields without migraine-only controls. Calendar colors and DOM remain stable during checkbox save and clear; competing selection blocked; no diary reload. All checks complete.'
   } catch (error) {
     output.textContent = `FAIL ${stage}: ${error.message}`
   }
