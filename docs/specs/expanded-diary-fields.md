@@ -14,7 +14,7 @@ A user can record richer information on **recorded days** without losing the dis
 
 | Phase | Focus |
 |-------|--------|
-| **A** | **Migraine days:** symptom catalog, personal note, and existing pain and acute medication and sleep fields. **Migraine-free days:** personal note only (prototype-style minimal details panel). **Stress is not in v1 UI** — deferred to Phase B with the wellness block. |
+| **A** | **Migraine days:** symptom catalog, personal note, and existing pain and acute medication and sleep fields. **Migraine-free days:** personal note only until partial Phase B sleep ships. **Stress is not in v1 UI** — deferred to Phase B with the wellness block. |
 | **B** | Migraine-free **wellness** UI (sleep, sleep duration, **stress**, note); **Tracking preferences** (menstruation); cycle fields when enabled on any recorded day |
 | **C** | Structured **treatment log** per migraine date; replace simple acute medication fields |
 
@@ -30,13 +30,13 @@ See [Symptom catalog](#symptom-catalog) for the fixed v1 list.
 |-------|----------|
 | **Stress** | Out of **v1 UI**; first stress control ships with Phase B wellness on migraine-free days. |
 | **Personal note** | Optional on **any recorded day** (migraine or migraine-free). |
-| **Migraine-free UX** | Prototype-style **minimal** daily details: personal note only; no symptom, pain, sleep, or medication controls in Phase A. |
+| **Migraine-free UX** | Phase A: personal note only. **Sleep quality and duration** on migraine-free days ship as the first Phase B increment (#70); stress and menstruation follow in later Phase B work. |
 
 ## Design and interaction
 
 - Record **status** first; optional sections stay collapsed until opened.
 - **Migraine day** sections include symptoms (chip multi-select), personal note, and existing pain, acute medication, and sleep fields. **No stress control in Phase A.**
-- **Migraine-free day** in Phase A shows **personal note only** in daily details (same progressive “Add a personal note” pattern as migraine days). Phase B adds the full wellness block (sleep, duration, stress) and continues to hide symptom, pain, and acute medication controls.
+- **Migraine-free day** in Phase A showed **personal note only**. The first Phase B increment adds **sleep quality and duration** plus personal note; stress and cycle fields follow in later Phase B PRs. Symptom, pain, and acute medication controls stay hidden on migraine-free days.
 - Detail edits **autosave** like existing diary details, with visible save failures and unsaved-leave warnings.
 - Symptoms (including early warning signs) are recorded only while the day has **migraine** status; they are not offered on migraine-free days.
 
@@ -49,7 +49,7 @@ When a recorded date changes between migraine and migraine-free:
 | Symptoms | Cleared (not shown) |
 | Pain severity | Cleared (existing rule) |
 | Personal note | **Preserved** unless the user clears it |
-| Sleep / cycle (when present) | **Preserved** in storage; Phase A migraine-free UI does not edit sleep until Phase B |
+| Sleep / cycle (when present) | **Preserved** in storage; migraine-free UI edits sleep once #70 ships; cycle UI remains Phase B |
 | Acute medication fields | **Preserved** until Phase C replaces them |
 | Stress (when present) | **Preserved** once stored; no Phase A UI |
 
@@ -63,7 +63,7 @@ Changing back to migraine does **not** restore previously cleared symptoms or pa
 | EA2 | The backend accepts only valid catalog codes for that migraine entry. Invalid codes are rejected without overwriting previously saved symptoms. |
 | EA3 | Changing a date to **migraine-free** clears saved symptoms and pain severity. Personal note remains unless the user clears it. Changing back to migraine does not restore prior symptom selections unless the user selects them again. |
 | EA4 | On any **recorded day**, a user can optionally enter a **personal note** (plain text, max 2 000 characters). Empty means no note. |
-| EA5 | On a **migraine-free day**, daily details offer **personal note only** (no Phase A stress, sleep, symptom, pain, or medication controls). |
+| EA5 | On a **migraine-free day**, daily details offered **personal note only** (Phase A). Superseded for sleep by EB1-sleep once shipped (#70). |
 | EA6 | Symptom and note edits use the same autosave, failure, and unsaved-change behaviour as existing diary details. Saving optional fields does not reload the whole diary list. |
 | EA7 | Another user cannot read or change these fields via the API. |
 | EA8 | Demo sessions can use Phase A fields under the same validation, ownership, and CSRF rules as real accounts. |
@@ -74,7 +74,8 @@ Changing back to migraine does **not** restore previously cleared symptoms or pa
 
 | ID | Observable outcome |
 |---|---|
-| EB1 | On a **migraine-free day**, the UI shows **wellness** controls (sleep quality, sleep duration, stress, personal note) and does not show symptoms, pain severity, or acute medication controls. |
+| EB1-sleep | On a **migraine-free day**, the UI shows **sleep quality**, **sleep duration**, and **personal note**, and does not show symptoms, pain severity, acute medication, or stress controls. |
+| EB1 | On a **migraine-free day**, the UI shows the full **wellness** block (sleep quality, sleep duration, **stress**, personal note) and does not show symptoms, pain severity, or acute medication controls. *(Depends on EB1-sleep and EB7.)* |
 | EB2 | Wellness fields remain optional. Unanswered fields do not imply a negative answer. Invalid values are rejected without corrupting saved answers. |
 | EB3 | A user can open **Tracking preferences** from the account menu and turn **menstruation tracking** on or off. When off, cycle fields are hidden on all dates. |
 | EB4 | When menstruation tracking is on, each **recorded day** (migraine or migraine-free) can optionally record **on period** (yes, no, or unknown) and optional **cycle day** (positive integer). Unanswered remains valid. |
@@ -96,6 +97,7 @@ Changing back to migraine does **not** restore previously cleared symptoms or pa
 - Custom or user-defined symptoms; editing the catalog without a deliberate release
 - **Daily life impact** chips (for example missed work, left work early) — planned after core fields; fixed multi-select on migraine days, not a numeric slider
 - **Preventive medication** schedules — future **user-level** settings (not per-day fields in Phases A–C)
+- Health-app import (for example Apple Health) — future integration; structured sleep fields are the stable import target
 - Correlation analysis, reports, export beyond existing API access
 - Changes to missing-entry calendar semantics or password recovery
 

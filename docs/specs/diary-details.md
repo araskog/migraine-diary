@@ -23,6 +23,6 @@ Detail behavior follows the same persistence, ownership, timezone, and date rule
 
 ## Delivery and Verification
 
-Backend tests in `diary.tests` cover persistence, validation, privacy, status transitions, and clearing behavior for optional fields. With the frontend dev server running, [detail-autosave checks](http://127.0.0.1:5173/static/app/tests/diary-details.html) exercise autosave stability and migraine-free hiding of pain details. Manual verification uses synthetic data only.
+Backend tests in `diary.tests` cover persistence, validation, privacy, status transitions, and clearing behavior for optional fields. With the frontend dev server running, [detail-autosave checks](http://127.0.0.1:5173/static/app/tests/diary-details.html) exercise autosave stability, migraine-free hiding of pain and medication controls, and migraine-free sleep fields. Manual verification uses synthetic data only.
 
 References: [architecture](../architecture.md), [first usable diary](first-usable-diary.md), [glossary](../../GLOSSARY.md), [coding standards](../../CODING_STANDARDS.md), and [workflow](../agents/workflow.md).
