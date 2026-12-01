@@ -121,7 +121,7 @@ export default function DiaryEntries({
             setPendingDate(null)
           }}
         />
-        <Box>
+        <Box className="diary-calendar-column">
           <DatePicker
             aria-label="Diary calendar"
             value={date}
@@ -138,8 +138,9 @@ export default function DiaryEntries({
                   setPendingDate(value)
                   return
                 }
+                setSelectionOpened(false)
                 setDate(value)
-                setSelectionOpened(true)
+                if (!statuses.has(value)) setSelectionOpened(true)
               }
             }}
             firstDayOfWeek={1}
