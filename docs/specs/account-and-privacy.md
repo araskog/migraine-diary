@@ -14,7 +14,7 @@ Demo sessions are started without this registration flow; they do not offer acco
 |---|---|
 | AP1 | Creating a real account requires an explicit health-data consent affirmation. Registration without consent does not create a user. |
 | AP2 | Creating a real account requires the privacy policy version the server currently accepts. Omitted, stale, or unknown versions are rejected with no user created. Successful registration records consent time and the accepted version on the user. |
-| AP3 | Prospective and signed-in users can open in-app privacy information from registration and **Account** settings in the diary. The notice shows the current policy version shown to new users. |
+| AP3 | Prospective and signed-in users can open in-app privacy information from registration and **Account settings** (header account menu) in the diary. The notice shows the current policy version shown to new users. |
 | AP4 | A signed-in real-account user can delete their account with password confirmation and CSRF. Correct confirmation removes their user and diary entries, ends the session, and does not change another user's data. Wrong passwords are rejected without deletion. |
 | AP5 | When the privacy policy version changes, the backend registration validator and the frontend registration payload and displayed version are updated together so only the new version is accepted for new sign-ups. Privacy copy is updated when the policy meaning changes. |
 

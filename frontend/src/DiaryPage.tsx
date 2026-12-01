@@ -13,7 +13,7 @@ import { DEMO_DISPLAY_NAME } from './demo'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
 
-type DiarySection = 'calendar' | 'insights' | 'account'
+type DiarySection = 'calendar' | 'insights'
 
 type DiaryPageProps = {
   email: string
@@ -41,6 +41,7 @@ export default function DiaryPage({
   >(false)
   const [errors, setErrors] = useState<string[]>([])
   const [section, setSection] = useState<DiarySection>('calendar')
+  const [accountOpen, setAccountOpen] = useState(false)
 
   const activityDisabled = busy || saving || statusSaving
 
@@ -81,7 +82,7 @@ export default function DiaryPage({
 
   function openAccount() {
     if (activityDisabled) return
-    setSection('account')
+    setAccountOpen(true)
   }
 
   return (
@@ -118,7 +119,7 @@ export default function DiaryPage({
       >
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
-            <ActionIcon aria-label="Account menu">
+            <ActionIcon aria-label="Account menu" aria-expanded={accountOpen}>
               <IconUser size={22} stroke={1.8} aria-hidden />
             </ActionIcon>
           </Menu.Target>
@@ -147,49 +148,49 @@ export default function DiaryPage({
         </Menu>
       </AppHeader>
       <Stack component="section" gap="lg" className="page diary-page">
-        <SegmentedControl
-          className="diary-section-toggle"
-          value={section}
-          onChange={(value) => {
-            if (
-              value === 'calendar' ||
-              value === 'insights' ||
-              value === 'account'
-            ) {
-              setSection(value)
-            }
-          }}
-          disabled={busy || statusSaving}
-          data={[
-            { label: 'Calendar', value: 'calendar' },
-            { label: 'Insights Details', value: 'insights' },
-            { label: 'Account', value: 'account' },
-          ]}
-        />
-        {section === 'calendar' ? (
-          <DiaryEntries
-            csrfToken={csrfToken}
-            disabled={busy || statusSaving}
-            saving={saving || statusSaving}
-            onStatusSavingChange={setStatusSaving}
-            dirty={dirty}
-            onDirtyChange={setDirty}
-            onSavingChange={setSaving}
-            onSignedOut={onSignedOut}
-            onSessionRefreshed={onSessionRefreshed}
-          />
-        ) : section === 'insights' ? (
-          <DiaryInsights active />
-        ) : (
+        {accountOpen ? (
           <AccountSettings
             email={email}
             isDemo={isDemo}
             csrfToken={csrfToken}
             trackingPreferences={trackingPreferences}
             disabled={activityDisabled}
+            onBack={() => setAccountOpen(false)}
             onSessionRefreshed={onSessionRefreshed}
             onSignedOut={onSignedOut}
           />
+        ) : (
+          <>
+            <SegmentedControl
+              className="diary-section-toggle"
+              value={section}
+              onChange={(value) => {
+                if (value === 'calendar' || value === 'insights') {
+                  setSection(value)
+                }
+              }}
+              disabled={busy || statusSaving}
+              data={[
+                { label: 'Calendar', value: 'calendar' },
+                { label: 'Insights Details', value: 'insights' },
+              ]}
+            />
+            {section === 'calendar' ? (
+              <DiaryEntries
+                csrfToken={csrfToken}
+                disabled={busy || statusSaving}
+                saving={saving || statusSaving}
+                onStatusSavingChange={setStatusSaving}
+                dirty={dirty}
+                onDirtyChange={setDirty}
+                onSavingChange={setSaving}
+                onSignedOut={onSignedOut}
+                onSessionRefreshed={onSessionRefreshed}
+              />
+            ) : (
+              <DiaryInsights active />
+            )}
+          </>
         )}
         <ErrorMessages messages={errors} />
       </Stack>
