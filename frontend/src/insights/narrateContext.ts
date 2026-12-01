@@ -1,5 +1,9 @@
 import type { DiaryEntry } from '../diary.ts'
 import { symptomLabel } from '../symptomCatalog.ts'
+import {
+  buildAnalysisTimeFrameNote,
+  diaryAnalysisPeriod,
+} from './analysisTimeFrame.ts'
 import { buildSymptomOverview } from './analyze.ts'
 import type { NarrateDiaryContext } from './types.ts'
 import { weekdayLabelFromDate } from './weekday.ts'
@@ -27,10 +31,15 @@ export function buildNarrateDiaryContext(
   const migraineFreeDays = days.filter(
     (day) => day.status === 'migraine_free',
   ).length
+  const period = diaryAnalysisPeriod(entries.map((entry) => entry.date))
   return {
     recordedDays: days.length,
     migraineDays,
     migraineFreeDays,
+    periodStart: period.periodStart,
+    periodEnd: period.periodEnd,
+    calendarSpanDays: period.calendarSpanDays,
+    analysisTimeFrame: buildAnalysisTimeFrameNote(period),
     days,
     symptomOverview: buildSymptomOverview(entries),
   }

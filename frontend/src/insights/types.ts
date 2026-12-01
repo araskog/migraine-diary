@@ -70,6 +70,14 @@ export type NarrateDiaryContext = {
   recordedDays: number
   migraineDays: number
   migraineFreeDays: number
+  /** Earliest logged date in the loaded diary payload. */
+  periodStart: string | null
+  /** Latest logged date in the loaded diary payload. */
+  periodEnd: string | null
+  /** Inclusive calendar days from periodStart through periodEnd. */
+  calendarSpanDays: number | null
+  /** Human-readable scope for the narrate model (matches loaded entries only). */
+  analysisTimeFrame: string
   days: NarrateDiaryDay[]
   symptomOverview: SymptomOverview | null
 }
