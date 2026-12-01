@@ -5,16 +5,34 @@ function percent(share: number): string {
   return `${Math.round(share * 100)}%`
 }
 
+function sleepDurationVerb(value: 'less' | 'usual' | 'more'): string {
+  switch (value) {
+    case 'more':
+      return 'slept more than usual'
+    case 'less':
+      return 'slept less than usual'
+    case 'usual':
+      return 'had your usual amount of sleep'
+  }
+}
+
+function sleepDurationWeekdayLead(sleepLabel: string): string {
+  const normalized = sleepLabel.toLowerCase()
+  if (normalized === 'more than usual') return 'When you slept more than usual'
+  if (normalized === 'less than usual') return 'When you slept less than usual'
+  return 'When you had your usual amount of sleep'
+}
+
 function renderFact(fact: InsightFact): string {
   switch (fact.kind) {
     case 'weekday_peak':
-      return `Most of your recorded migraine days fall on ${fact.weekday} (${fact.count} of ${fact.total}).`
+      return `Most of your migraine days have been on ${fact.weekday} (${fact.count} of ${fact.total}).`
     case 'sleep_duration_mode':
-      return `On migraine days where you logged sleep duration, "${fact.label}" was the most common answer (${fact.count} of ${fact.answered} days, ${percent(fact.share)}).`
+      return `On migraine days you ${sleepDurationVerb(fact.value)} on ${fact.count} of ${fact.answered} days (${percent(fact.share)}).`
     case 'sleep_duration_weekday':
-      return `${percent(fact.conditionalShare)} of migraine days with ${fact.sleepLabel.toLowerCase()} sleep were on ${fact.weekday} (${fact.cellCount} of ${fact.sleepTotal} days), compared with ${percent(fact.baselineShare)} of all migraine days.`
+      return `${sleepDurationWeekdayLead(fact.sleepLabel)} on migraine days, ${fact.cellCount} of ${fact.sleepTotal} fell on ${fact.weekday} (${percent(fact.conditionalShare)}), compared with ${percent(fact.baselineShare)} of all migraine days.`
     case 'medication_share':
-      return `On migraine days where you answered about medication, you reported taking medication on ${fact.yesCount} of ${fact.answered} days (${percent(fact.share)}).`
+      return `On migraine days you logged medication, you took it on ${fact.yesCount} of ${fact.answered} days (${percent(fact.share)}).`
     default:
       return ''
   }

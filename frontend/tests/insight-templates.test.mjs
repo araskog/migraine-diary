@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { analyzeInsightFacts } from '../src/insights/analyze.ts'
+import { templateInsightLines } from '../src/insights/templates.ts'
+import { emptyDetails } from '../src/diary.ts'
+
+function migraineDay(date, details = {}) {
+  return {
+    date,
+    status: 'migraine',
+    ...emptyDetails(),
+    ...details,
+  }
+}
+
+test('template wording reads naturally for ranked facts', () => {
+  const entries = [
+    migraineDay('2026-01-05', { sleep_duration: 'more' }),
+    migraineDay('2026-01-06', { sleep_duration: 'more' }),
+    migraineDay('2026-01-12', { sleep_duration: 'more' }),
+    migraineDay('2026-01-13', { sleep_duration: 'more' }),
+    migraineDay('2026-01-19', { sleep_duration: 'less' }),
+    migraineDay('2026-01-26', { sleep_duration: 'more' }),
+  ]
+  const lines = templateInsightLines(analyzeInsightFacts(entries))
+  assert.ok(
+    lines.some((line) =>
+      /On migraine days you slept more than usual on 5 of 6 days \(83%\)\./.test(
+        line,
+      ),
+    ),
+  )
+  assert.ok(
+    lines.some((line) =>
+      /Most of your migraine days have been on Monday \(4 of 6\)\./.test(line),
+    ),
+  )
+})
