@@ -1,5 +1,6 @@
 from django.test import Client, TestCase
 
+from .demo import DEMO_EMAIL_DOMAIN
 from .models import PasswordRecoveryRequest, User
 from .password_recovery import PASSWORD_RECOVERY_CONFIRMATION
 from .test_helpers import generated_password
@@ -38,6 +39,13 @@ class PasswordRecoveryTests(TestCase):
         response = self.post({"email": "not-an-email"})
         self.assertEqual(response.status_code, 400)
         self.assertIn("email", response.json())
+        self.assertFalse(PasswordRecoveryRequest.objects.exists())
+
+    def test_demo_domain_gets_confirmation_without_storing_request(self):
+        demo_email = f"demo-abc@{DEMO_EMAIL_DOMAIN}"
+        response = self.post({"email": demo_email})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["detail"], PASSWORD_RECOVERY_CONFIRMATION)
         self.assertFalse(PasswordRecoveryRequest.objects.exists())
 
     def test_registered_user_email_does_not_reveal_account_in_response(self):

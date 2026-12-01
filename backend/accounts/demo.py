@@ -11,6 +11,11 @@ from .models import User
 
 DEMO_EMAIL_DOMAIN = "demo.session.example.test"
 
+
+def is_demo_session_email(email: str) -> bool:
+    _, _, domain = email.strip().lower().rpartition("@")
+    return domain == DEMO_EMAIL_DOMAIN
+
 # Offsets are days before the reference "today" supplied when seeding.
 SAMPLE_ENTRY_SPECS = [
     {"days_ago": 28, "status": DiaryEntry.Status.MIGRAINE_FREE},

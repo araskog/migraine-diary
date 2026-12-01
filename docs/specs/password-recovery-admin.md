@@ -13,7 +13,7 @@ Demo accounts do not use this flow. In-app “change password while signed in”
 | ID | Observable outcome |
 |---|---|
 | PR1 | On sign-in, a user can open password recovery, submit an email address with CSRF, and always see the same generic confirmation. Invalid email format is rejected with validation errors, not the generic confirmation. |
-| PR2 | Submitting an email that does not belong to an account still returns the same generic confirmation as for a registered email (no account enumeration). |
+| PR2 | Submitting an email that does not belong to an account still returns the same generic confirmation as for a registered email (no account enumeration). Demo-session addresses (`demo.session.example.test`) get the same confirmation but are not stored. |
 | PR3 | Recovery requests are listed for staff in Django Admin (email and time). Maintainer password change continues to hash the password and revoke existing app sessions (`test_admin_password_change_hashes_password_and_revokes_member_session`). |
 | PR4 | Recovery UI matches account form layout on mobile-sized screens and does not promise an automated email. |
 

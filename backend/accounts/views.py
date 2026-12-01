@@ -13,7 +13,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .demo import create_demo_user
+from .demo import create_demo_user, is_demo_session_email
 from .models import PasswordRecoveryRequest, User
 from .password_recovery import PASSWORD_RECOVERY_CONFIRMATION
 
@@ -106,7 +106,9 @@ def request_password_recovery(request):
     SessionAuthentication().enforce_csrf(request)
     data = RecoveryEmail(data=request.data)
     data.is_valid(raise_exception=True)
-    PasswordRecoveryRequest.objects.create(email=data.validated_data["email"])
+    email = data.validated_data["email"]
+    if not is_demo_session_email(email):
+        PasswordRecoveryRequest.objects.create(email=email)
     return Response({"detail": PASSWORD_RECOVERY_CONFIRMATION})
 
 
