@@ -123,6 +123,7 @@ function App() {
           email={session.user.email}
           isDemo={session.user.isDemo}
           csrfToken={session.csrfToken}
+          trackingPreferences={session.user.trackingPreferences}
           onSignedOut={finishSignOut}
           onSessionRefreshed={setSession}
         />

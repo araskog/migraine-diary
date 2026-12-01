@@ -1,8 +1,22 @@
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
+from django.utils import timezone
 
-from .models import User
+from .models import PreventiveMedication, User
 from .test_helpers import generated_password
+
+DEFAULT_TRACKING_PREFERENCES = {
+    "menstruationTracking": False,
+    "preventiveMedications": [],
+}
+
+
+def user_session(email, is_demo=False, tracking=None):
+    return {
+        "email": email,
+        "isDemo": is_demo,
+        "trackingPreferences": tracking or DEFAULT_TRACKING_PREFERENCES,
+    }
 
 
 class AccountTests(TestCase):
@@ -15,6 +29,14 @@ class AccountTests(TestCase):
         return self.client.post(
             path,
             data or {},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token or self.token,
+        )
+
+    def patch(self, path, data, token=None):
+        return self.client.patch(
+            path,
+            data,
             content_type="application/json",
             HTTP_X_CSRFTOKEN=token or self.token,
         )
@@ -38,7 +60,7 @@ class AccountTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
             response.json()["user"],
-            {"email": "synthetic@example.test", "isDemo": False},
+            user_session("synthetic@example.test"),
         )
         user = User.objects.get()
         self.assertNotEqual(user.password, self.password)
@@ -216,4 +238,125 @@ class PrivacyTests(AccountTests):
         self.assertEqual(
             self.post("/api/account/delete/", {"password": self.password}).status_code,
             403,
+        )
+
+
+class TrackingPreferencesTests(AccountTests):
+    def test_session_includes_default_tracking_preferences(self):
+        self.register()
+        self.assertEqual(
+            self.client.get("/api/session/").json()["user"]["trackingPreferences"],
+            DEFAULT_TRACKING_PREFERENCES,
+        )
+
+    def test_tracking_preferences_update_persists(self):
+        self.register()
+        started = timezone.localdate().isoformat()
+        response = self.patch(
+            "/api/account/tracking-preferences/",
+            {
+                "menstruationTracking": True,
+                "preventiveMedications": [
+                    {"name": "Topiramate", "startedOn": started},
+                    {"name": "Propranolol", "startedOn": None},
+                ],
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        prefs = response.json()["user"]["trackingPreferences"]
+        self.assertEqual(
+            prefs,
+            {
+                "menstruationTracking": True,
+                "preventiveMedications": [
+                    {"name": "Topiramate", "startedOn": started},
+                    {"name": "Propranolol", "startedOn": None},
+                ],
+            },
+        )
+        user = User.objects.get()
+        self.assertTrue(user.menstruation_tracking_enabled)
+        medications = list(
+            user.preventive_medications.values_list("name", "started_on")
+        )
+        self.assertEqual(len(medications), 2)
+        self.assertEqual(medications[0][0], "Topiramate")
+        self.assertEqual(medications[0][1].isoformat(), started)
+        self.assertEqual(medications[1][0], "Propranolol")
+        self.assertIsNone(medications[1][1])
+
+    def test_tracking_preferences_validation_and_isolation(self):
+        self.register()
+        self.assertEqual(
+            self.client.patch("/api/account/tracking-preferences/").status_code, 403
+        )
+        self.assertEqual(
+            self.patch(
+                "/api/account/tracking-preferences/",
+                {
+                    "menstruationTracking": False,
+                    "preventiveMedications": [
+                        {"name": "Topiramate", "startedOn": "2099-01-01"},
+                    ],
+                },
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.patch(
+                "/api/account/tracking-preferences/",
+                {
+                    "menstruationTracking": False,
+                    "preventiveMedications": [
+                        {"name": "", "startedOn": timezone.localdate().isoformat()},
+                    ],
+                },
+            ).status_code,
+            400,
+        )
+        other = Client(enforce_csrf_checks=True)
+        other_token = other.get("/api/session/").json()["csrfToken"]
+        other_password = generated_password()
+        User.objects.create_user("other@example.test", other_password)
+        other.post(
+            "/api/sign-in/",
+            {"email": "other@example.test", "password": other_password},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=other_token,
+        )
+        other_token = other.get("/api/session/").json()["csrfToken"]
+        self.patch(
+            "/api/account/tracking-preferences/",
+            {
+                "menstruationTracking": True,
+                "preventiveMedications": [{"name": "Member med", "startedOn": None}],
+            },
+        )
+        self.assertFalse(
+            User.objects.get(email="other@example.test").menstruation_tracking_enabled
+        )
+        self.assertEqual(
+            other.patch(
+                "/api/account/tracking-preferences/",
+                {
+                    "menstruationTracking": True,
+                    "preventiveMedications": [],
+                },
+                content_type="application/json",
+                HTTP_X_CSRFTOKEN=other_token,
+            ).json()["user"]["trackingPreferences"]["menstruationTracking"],
+            True,
+        )
+        clearing = self.patch(
+            "/api/account/tracking-preferences/",
+            {
+                "menstruationTracking": False,
+                "preventiveMedications": [],
+            },
+        )
+        self.assertEqual(clearing.status_code, 200)
+        self.assertFalse(
+            PreventiveMedication.objects.filter(
+                user__email="synthetic@example.test"
+            ).exists()
         )

@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/sign-in/", views.sign_in),
     path("api/sign-out/", views.sign_out),
     path("api/account/delete/", views.delete_account),
+    path("api/account/tracking-preferences/", views.tracking_preferences),
     path("api/diary/", views.diary),
     path("api/diary/entries/", entries),
     path("api/diary/insights/", insights),

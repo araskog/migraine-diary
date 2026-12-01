@@ -13,6 +13,7 @@ Use these product terms consistently in specifications, UI text, code, and tests
 | Recorded day | A diary date with a saved migraine or migraine-free status. Optional detail fields belong only to recorded days. |
 | Symptom (recorded) | A selected item from the app’s fixed symptom catalog on a migraine day. A checklist of experience, not a diagnosis. |
 | Menstruation tracking | An optional account preference that enables cycle-related fields on diary dates. When off, those fields are not shown. |
+| Preventive medication (account) | An optional account-level list of ongoing preventive medications and when the user started each one. It is not a prescription and does not replace per-day acute medication fields. |
 | Personal note | Optional free-text the user attaches to a recorded day. It is health-related when it describes symptoms or care. |
 | Wellness details | Optional sleep, stress, and related fields on a recorded day. They do not by themselves establish migraine status. |
 | Daily life impact (recorded) | Selected items from a fixed list describing how migraine affected activities (for example missed work). Migraine days only. |

@@ -1,4 +1,45 @@
-export type SessionUser = { email: string; isDemo: boolean }
+export type PreventiveMedication = {
+  name: string
+  startedOn: string | null
+}
+
+export type TrackingPreferences = {
+  menstruationTracking: boolean
+  preventiveMedications: PreventiveMedication[]
+}
+
+export function isPreventiveMedication(
+  value: unknown,
+): value is PreventiveMedication {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'startedOn' in value &&
+    (value.startedOn === null || typeof value.startedOn === 'string')
+  )
+}
+
+export function isTrackingPreferences(
+  value: unknown,
+): value is TrackingPreferences {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'menstruationTracking' in value &&
+    typeof value.menstruationTracking === 'boolean' &&
+    'preventiveMedications' in value &&
+    Array.isArray(value.preventiveMedications) &&
+    value.preventiveMedications.every(isPreventiveMedication)
+  )
+}
+
+export type SessionUser = {
+  email: string
+  isDemo: boolean
+  trackingPreferences: TrackingPreferences
+}
 
 export type Session = { user: SessionUser | null; csrfToken: string }
 
@@ -9,7 +50,9 @@ export function isSessionUser(value: unknown): value is SessionUser {
     'email' in value &&
     typeof value.email === 'string' &&
     'isDemo' in value &&
-    typeof value.isDemo === 'boolean'
+    typeof value.isDemo === 'boolean' &&
+    'trackingPreferences' in value &&
+    isTrackingPreferences(value.trackingPreferences)
   )
 }
 
