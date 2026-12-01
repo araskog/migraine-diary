@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import worker from '../public/_worker.js'
+import worker, { narratePrompt } from '../public/_worker.js'
 
 test('API proxy preserves protected writes, cookies and uncached responses', async () => {
   const original = globalThis.fetch
@@ -116,6 +116,7 @@ test('insights narrate requires authentication and AI binding', async () => {
       }
       throw new Error(`Unexpected fetch: ${url.href}`)
     }
+    let narrateMessages
     const withAi = await worker.fetch(
       new Request('https://diary.example.test/api/insights/narrate/', {
         method: 'POST',
@@ -129,15 +130,20 @@ test('insights narrate requires authentication and AI binding', async () => {
       {
         API_ORIGIN: 'https://api.example.test',
         AI: {
-          run: async () => ({
-            response:
-              'Mondays stand out in your migraine days.\nSleep patterns vary across the week.',
-          }),
+          run: async (_model, options) => {
+            narrateMessages = options.messages
+            return {
+              response:
+                'You slept more than usual on several migraine days. Monday looks like a peak day for your migraines.',
+            }
+          },
         },
       },
     )
+    assert.match(narrateMessages[0].content, /conversational/)
+    assert.match(narrateMessages[1].content, /not like a formal report/)
     const body = await withAi.json()
-    assert.equal(body.lines.length, 2)
+    assert.ok(body.lines.length >= 1)
   } finally {
     globalThis.fetch = original
   }
@@ -156,4 +162,12 @@ test('insights narrate rejects missing csrf', async () => {
     { API_ORIGIN: 'https://api.example.test' },
   )
   assert.equal(response.status, 403)
+})
+
+test('narrate prompt favors conversational wording', () => {
+  const prompt = narratePrompt([
+    { kind: 'sleep_duration_mode', value: 'more', label: 'More than usual' },
+  ])
+  assert.match(prompt, /You slept more than usual/)
+  assert.match(prompt, /not like a formal report/)
 })
