@@ -13,6 +13,17 @@
   margin-top: var(--mantine-spacing-lg);
 }
 
+.app .diary-section-toggle {
+  max-width: 27.5rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 48em) {
+  .app .diary-section-toggle {
+    max-width: 32.5rem;
+  }
+}
+
 .app .app-header:has(+ .diary-page) {
   padding-bottom: var(--mantine-spacing-md);
 }

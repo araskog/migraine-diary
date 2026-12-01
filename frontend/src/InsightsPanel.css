@@ -19,6 +19,10 @@
   cursor: pointer;
 }
 
+.insights-panel-subtitle {
+  color: var(--app-insights-subtitle);
+}
+
 .insights-panel .mantine-Accordion-control {
   padding: var(--mantine-spacing-md);
   border-radius: 0;

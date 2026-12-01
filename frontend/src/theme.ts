@@ -72,6 +72,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-migraine': '#e85d65',
     '--app-calendar-selected': theme.colors.sage[9],
     '--app-calendar-selected-hover': '#182f25',
+    '--app-calendar-selected-ring': theme.colors.sage[6],
   },
   light: {
     '--app-intro-background': theme.colors.sage[1],
@@ -89,6 +90,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-insights-ai-summary-surface': theme.colors.sage[1],
     '--app-insights-ai-summary-border': theme.colors.sage[3],
     '--app-insights-chevron': theme.colors.sage[7],
+    '--app-insights-subtitle':
+      'light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-4))',
     '--app-insights-shell-shadow':
       '0 1px 2px color-mix(in srgb, var(--mantine-color-sage-9) 6%, transparent)',
     '--app-insights-line-shadow':
@@ -111,6 +114,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
       'color-mix(in srgb, var(--mantine-color-sage-9) 22%, var(--mantine-color-dark-7))',
     '--app-insights-ai-summary-border': theme.colors.sage[8],
     '--app-insights-chevron': theme.colors.sage[3],
+    '--app-insights-subtitle': 'var(--mantine-color-gray-4)',
+    '--app-calendar-selected': theme.colors.sage[8],
+    '--app-calendar-selected-hover': theme.colors.sage[7],
+    '--app-calendar-selected-ring': theme.colors.sage[4],
     '--app-insights-shell-shadow': 'none',
     '--app-insights-line-shadow': 'none',
   },

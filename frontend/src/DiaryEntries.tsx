@@ -107,7 +107,11 @@ export default function DiaryEntries({
         loading={loading}
         csrfToken={csrfToken}
       />
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xl">
+      <SimpleGrid
+        cols={{ base: 1, sm: current ? 2 : 1 }}
+        spacing="xl"
+        verticalSpacing="xl"
+      >
         <ConfirmDialog
           opened={pendingDate !== null}
           title="Unsaved details"

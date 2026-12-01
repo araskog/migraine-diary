@@ -42,6 +42,7 @@ export default function DiaryPage({
   const [errors, setErrors] = useState<string[]>([])
   const [section, setSection] = useState<DiarySection>('calendar')
   const [accountOpen, setAccountOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
 
   const activityDisabled = busy || saving || statusSaving
 
@@ -118,9 +119,18 @@ export default function DiaryPage({
         }
         onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
       >
-        <Menu position="bottom-end" width={260} shadow="md">
+        <Menu
+          position="bottom-end"
+          width={260}
+          shadow="md"
+          opened={accountMenuOpen}
+          onChange={setAccountMenuOpen}
+        >
           <Menu.Target>
-            <ActionIcon aria-label="Account menu" aria-expanded={accountOpen}>
+            <ActionIcon
+              aria-label="Account menu"
+              aria-expanded={accountMenuOpen}
+            >
               <IconUser size={22} stroke={1.8} aria-hidden />
             </ActionIcon>
           </Menu.Target>
@@ -163,6 +173,10 @@ export default function DiaryPage({
           <>
             <SegmentedControl
               className="diary-section-toggle"
+              fullWidth
+              size="lg"
+              bg="var(--app-control-background)"
+              aria-label="Diary sections"
               value={section}
               onChange={(value) => {
                 if (value === 'calendar' || value === 'insights') {
@@ -172,7 +186,7 @@ export default function DiaryPage({
               disabled={busy || statusSaving}
               data={[
                 { label: 'Calendar', value: 'calendar' },
-                { label: 'Insights Details', value: 'insights' },
+                { label: 'Pattern insights', value: 'insights' },
               ]}
             />
             {section === 'calendar' ? (

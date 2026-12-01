@@ -192,7 +192,7 @@ export default function InsightsPanel({
                 >
                   Insights
                 </Text>
-                <Text size="xs" c="dimmed">
+                <Text size="xs" className="insights-panel-subtitle">
                   Patterns from your last three months
                 </Text>
               </Stack>
