@@ -79,27 +79,46 @@ class InsightsComputationTests(TestCase):
         ]
         self.assertFalse(compute_insights(ten, today)["summary"]["insufficient_data"])
 
-    def test_slice_threshold_at_three_days(self):
+    def test_slice_sufficient_with_one_logged_day(self):
         today = date(2026, 1, 15)
-        two = [
+        one = [
             DiaryEntry(
-                date=today - timedelta(days=offset),
+                date=today,
                 status=DiaryEntry.Status.MIGRAINE,
                 sleep_duration=DiaryEntry.SleepDuration.LESS,
             )
-            for offset in range(2)
         ]
-        less = compute_insights(two, today)["sleep_duration"][0]
-        self.assertFalse(less["sufficient_data"])
-        three = two + [
+        less = compute_insights(one, today)["sleep_duration"][0]
+        self.assertEqual(less["recorded_days"], 1)
+        self.assertTrue(less["sufficient_data"])
+
+    def test_symptom_slices_count_migraine_days_per_code(self):
+        today = date(2026, 1, 15)
+        entries = [
+            DiaryEntry(
+                date=today,
+                status=DiaryEntry.Status.MIGRAINE,
+                symptoms=["nausea", "fatigue"],
+            ),
+            DiaryEntry(
+                date=today - timedelta(days=1),
+                status=DiaryEntry.Status.MIGRAINE,
+                symptoms=["nausea"],
+            ),
             DiaryEntry(
                 date=today - timedelta(days=2),
                 status=DiaryEntry.Status.MIGRAINE_FREE,
-                sleep_duration=DiaryEntry.SleepDuration.LESS,
-            )
+                symptoms=[],
+            ),
         ]
-        less = compute_insights(three, today)["sleep_duration"][0]
-        self.assertTrue(less["sufficient_data"])
+        body = compute_insights(entries, today)
+        nausea = next(item for item in body["symptoms"] if item["value"] == "nausea")
+        self.assertEqual(nausea["migraine_days"], 2)
+        self.assertTrue(nausea["sufficient_data"])
+        fatigue = next(item for item in body["symptoms"] if item["value"] == "fatigue")
+        self.assertEqual(fatigue["migraine_days"], 1)
+        self.assertTrue(fatigue["sufficient_data"])
+        self.assertEqual(body["coverage"]["symptoms_answered_migraine_days"], 2)
 
     def test_average_pain_uses_migraine_days_with_pain_only(self):
         today = date(2026, 1, 15)

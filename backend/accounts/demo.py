@@ -29,6 +29,7 @@ SAMPLE_ENTRY_SPECS = [
         "status": DiaryEntry.Status.MIGRAINE,
         "pain_severity": 5,
         "medication_taken": False,
+        "symptoms": ["nausea", "light_sensitivity"],
     },
     {"days_ago": 18, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {
@@ -53,6 +54,7 @@ SAMPLE_ENTRY_SPECS = [
         "status": DiaryEntry.Status.MIGRAINE,
         "pain_severity": 5,
         "medication_taken": False,
+        "symptoms": ["nausea", "fatigue"],
     },
     {"days_ago": 5, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {
@@ -61,6 +63,7 @@ SAMPLE_ENTRY_SPECS = [
         "pain_severity": 3,
         "sleep_duration": DiaryEntry.SleepDuration.USUAL,
         "medication_taken": False,
+        "symptoms": ["light_sensitivity"],
     },
     {"days_ago": 2, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {

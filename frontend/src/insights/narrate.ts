@@ -1,4 +1,4 @@
-import type { InsightFact } from './types.ts'
+import type { InsightFact, NarrateDiaryContext } from './types.ts'
 
 type NarrateResponse =
   | { lines: string[]; useFallback?: undefined }
@@ -9,6 +9,8 @@ export async function fetchNarratedInsightLines(
   facts: InsightFact[],
   csrfToken: string,
   signal?: AbortSignal,
+  diaryContext?: NarrateDiaryContext | null,
+  allFacts?: InsightFact[],
 ): Promise<string[] | null> {
   if (facts.length === 0) return null
   try {
@@ -18,7 +20,12 @@ export async function fetchNarratedInsightLines(
         'Content-Type': 'application/json',
         'X-CSRFToken': csrfToken,
       },
-      body: JSON.stringify({ fingerprint, facts }),
+      body: JSON.stringify({
+        fingerprint,
+        facts,
+        ...(allFacts && allFacts.length > 0 ? { allFacts } : {}),
+        ...(diaryContext ? { diaryContext } : {}),
+      }),
       cache: 'no-store',
       signal,
     })

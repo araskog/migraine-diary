@@ -69,6 +69,19 @@ test('compound sleep duration and weekday is ranked', () => {
   assert.ok(compound.lift >= 1.5)
 })
 
+test('symptom fact surfaces most logged symptoms on migraine days', () => {
+  const analysis = analyzeInsightFacts([
+    migraineDay('2026-01-05', { symptoms: ['nausea', 'fatigue'] }),
+    migraineDay('2026-01-06', { symptoms: ['nausea'] }),
+    migraineDay('2026-01-12', { symptoms: ['nausea', 'light_sensitivity'] }),
+    migraineDay('2026-01-13'),
+  ])
+  const symptom = analysis.facts.find((fact) => fact.kind === 'symptom_common')
+  assert.ok(symptom)
+  assert.equal(symptom.items[0].code, 'nausea')
+  assert.equal(symptom.items[0].count, 3)
+})
+
 test('weekday peak uses majority weekday on migraine days', () => {
   const mondays = [
     migraineDay('2026-01-05'),

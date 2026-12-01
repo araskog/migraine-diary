@@ -1,3 +1,29 @@
+SYMPTOM_LABELS = {
+    "throbbing": "Throbbing pain",
+    "pressure": "Pressure pain",
+    "stabbing": "Stabbing pain",
+    "one_sided": "Pain on one side",
+    "both_sides": "Pain on both sides",
+    "neck_pain": "Neck pain",
+    "light_sensitivity": "Light sensitivity",
+    "sound_sensitivity": "Sound sensitivity",
+    "smell_sensitivity": "Smell sensitivity",
+    "visual_aura": "Visual aura",
+    "sensory_aura": "Sensory aura",
+    "nausea": "Nausea",
+    "vomiting": "Vomiting",
+    "dizziness": "Dizziness",
+    "brain_fog": "Brain fog",
+    "fatigue": "Fatigue",
+    "difficulty_speaking": "Difficulty speaking",
+    "yawning": "Yawning",
+    "food_cravings": "Food cravings",
+    "neck_stiffness": "Neck stiffness",
+    "mood_changes": "Mood changes",
+    "frequent_urination": "Frequent urination",
+    "unusual_tiredness": "Unusual tiredness",
+}
+
 SYMPTOM_CODES = frozenset(
     {
         "throbbing",

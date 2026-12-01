@@ -5,11 +5,11 @@ export const SYMPTOM_GROUPS = [
   {
     label: 'Pain characteristics',
     symptoms: [
-      { code: 'throbbing', label: 'Throbbing' },
-      { code: 'pressure', label: 'Pressure' },
-      { code: 'stabbing', label: 'Stabbing' },
-      { code: 'one_sided', label: 'One-sided' },
-      { code: 'both_sides', label: 'Both sides' },
+      { code: 'throbbing', label: 'Throbbing pain' },
+      { code: 'pressure', label: 'Pressure pain' },
+      { code: 'stabbing', label: 'Stabbing pain' },
+      { code: 'one_sided', label: 'Pain on one side' },
+      { code: 'both_sides', label: 'Pain on both sides' },
       { code: 'neck_pain', label: 'Neck pain' },
     ],
   },
@@ -47,8 +47,22 @@ export const SYMPTOM_GROUPS = [
   },
 ] as const
 
-export const SYMPTOM_CODES = new Set(
+export const SYMPTOM_CODES = new Set<string>(
   SYMPTOM_GROUPS.flatMap((group) =>
     group.symptoms.map((symptom) => symptom.code),
   ),
 )
+
+export function isSymptomCode(code: string): code is SymptomCode {
+  return SYMPTOM_CODES.has(code)
+}
+
+export const SYMPTOM_LABEL_BY_CODE: Record<string, string> = Object.fromEntries(
+  SYMPTOM_GROUPS.flatMap((group) =>
+    group.symptoms.map((symptom) => [symptom.code, symptom.label]),
+  ),
+)
+
+export function symptomLabel(code: string): string {
+  return SYMPTOM_LABEL_BY_CODE[code] ?? code.replaceAll('_', ' ')
+}

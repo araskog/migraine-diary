@@ -11,8 +11,10 @@ import {
 } from '@mantine/core'
 import { IconBulb, IconSparkles } from '@tabler/icons-react'
 import {
+  analyzeAllInsightFacts,
   analyzeInsightFacts,
   buildInsightsFingerprint,
+  buildNarrateDiaryContext,
   fetchNarratedInsightLines,
   hashInsightsFingerprint,
   readNarrateCache,
@@ -86,6 +88,11 @@ export default function InsightsPanel({
     () => buildInsightsFingerprint(entries),
     [entries],
   )
+  const diaryContext = useMemo(
+    () => buildNarrateDiaryContext(entries),
+    [entries],
+  )
+  const allFacts = useMemo(() => analyzeAllInsightFacts(entries), [entries])
   const isOpen = opened === 'insights'
   const hasFactInsights = analysis.facts.length > 0
 
@@ -115,6 +122,8 @@ export default function InsightsPanel({
         analysis.facts,
         csrfToken,
         controller.signal,
+        diaryContext,
+        allFacts,
       )
       if (controller.signal.aborted) return
       if (aiLines && aiLines.length > 0) {
@@ -126,7 +135,15 @@ export default function InsightsPanel({
     }
     void narrate()
     return () => controller.abort()
-  }, [isOpen, loading, analysis, fingerprint, csrfToken])
+  }, [
+    isOpen,
+    loading,
+    analysis,
+    fingerprint,
+    csrfToken,
+    diaryContext,
+    allFacts,
+  ])
 
   const showAiSummarySlot = hasFactInsights && (wordingBusy || hasAiSummary)
 
@@ -204,7 +221,13 @@ export default function InsightsPanel({
                       p="md"
                       className="insights-panel-ai-summary"
                     >
-                      <Group gap="sm" wrap="nowrap" align="flex-start" mb="xs">
+                      <Group
+                        gap="sm"
+                        wrap="nowrap"
+                        align="center"
+                        mb="xs"
+                        className="insights-panel-ai-summary-heading"
+                      >
                         <ThemeIcon
                           size={28}
                           radius="md"

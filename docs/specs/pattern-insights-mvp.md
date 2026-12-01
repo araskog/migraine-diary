@@ -4,7 +4,7 @@ Status: Step 1 (deterministic stats). LLM narrative and MCP chat remain out of s
 
 ## Goal and Scope
 
-A signed-in user can open **Insights** and see descriptive statistics from **their own** diary entries: migraine status, date, sleep, sleep duration, pain severity, and medication taken.
+A signed-in user can open **Insights** and see descriptive statistics from **their own** diary entries: migraine status, date, sleep, sleep duration, pain severity, medication taken, and symptom catalog codes on migraine days.
 
 Statistics use a rolling window ending on the user's **local today** (90 days by default). The calendar still treats a missing entry as **unrecorded**, not migraine-free. **Migraine share** uses calendar days in the window as the denominator; unrecorded days add no migraine days to the numerator. Optional fields contribute only on days where the user answered them.
 

@@ -31,7 +31,6 @@ type StapleRow = {
   key: string
   label: string
   migraineDays: number
-  sufficientData: boolean
 }
 
 function StatCard({
@@ -73,7 +72,6 @@ function weekdayStaples(rows: InsightsWeekdaySlice[]): StapleRow[] {
     key: String(row.weekday),
     label: row.label.slice(0, 3),
     migraineDays: row.migraine_days,
-    sufficientData: row.sufficient_data,
   }))
 }
 
@@ -85,15 +83,17 @@ function shortenSleepChartLabel(label: string): string {
 
 function sliceStaples(
   rows: InsightsSlice[],
-  options?: { shortLabels?: boolean },
+  options?: { shortLabels?: boolean; limit?: number },
 ): StapleRow[] {
   const logged = rows.filter((row) => row.recorded_days > 0)
   if (logged.length === 0) return []
-  return orderStapleRows(logged).map((row) => ({
+  const ordered = orderStapleRows(logged)
+  const limited =
+    options?.limit != null ? ordered.slice(0, options.limit) : ordered
+  return limited.map((row) => ({
     key: String(row.value),
     label: options?.shortLabels ? shortenSleepChartLabel(row.label) : row.label,
     migraineDays: row.migraine_days,
-    sufficientData: row.sufficient_data,
   }))
 }
 
@@ -126,7 +126,6 @@ function MigraineStapleChart({
     migraineDays: row.migraineDays,
   }))
   const isCompact = layout === 'compact'
-  const hasSparseSlices = staples.some((row) => !row.sufficientData)
   const chartHeight = isCompact ? 148 : 168
 
   return (
@@ -166,12 +165,6 @@ function MigraineStapleChart({
           xAxisProps={{ interval: 0, tickMargin: 6, height: 36 }}
         />
       </Box>
-      {hasSparseSlices ? (
-        <Text size="xs" c="dimmed" mt="xs">
-          Some categories have fewer than three logged answers, so bars may
-          change as you log more.
-        </Text>
-      ) : null}
     </Paper>
   )
 }
@@ -293,6 +286,11 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
               layout="compact"
             />
           </SimpleGrid>
+          <MigraineStapleChart
+            title="Common symptoms"
+            description="How often each symptom was logged on migraine days (most frequent on the left)."
+            staples={sliceStaples(insights.symptoms, { limit: 8 })}
+          />
         </Stack>
       ) : null}
     </Stack>
