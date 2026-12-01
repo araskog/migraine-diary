@@ -34,6 +34,45 @@ export type InsightFact =
       share: number
       score: number
     }
+  | {
+      kind: 'symptom_common'
+      items: Array<{ code: string; label: string; count: number }>
+      daysWithSymptoms: number
+      migraineDayCount: number
+      score: number
+    }
+
+export type SymptomOverviewItem = {
+  code: string
+  label: string
+  count: number
+  shareOfMigraineDays: number
+}
+
+export type SymptomOverview = {
+  migraineDayCount: number
+  daysWithSymptoms: number
+  items: SymptomOverviewItem[]
+}
+
+export type NarrateDiaryDay = {
+  date: string
+  weekday: string
+  status: 'migraine' | 'migraine_free'
+  sleep_duration: string | null
+  sleep: string | null
+  medication_taken: boolean | null
+  pain_severity: number | null
+  symptoms: string[]
+}
+
+export type NarrateDiaryContext = {
+  recordedDays: number
+  migraineDays: number
+  migraineFreeDays: number
+  days: NarrateDiaryDay[]
+  symptomOverview: SymptomOverview | null
+}
 
 export type InsightAnalysis = {
   sufficientData: boolean

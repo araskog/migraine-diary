@@ -101,6 +101,34 @@ class InsightsComputationTests(TestCase):
         less = compute_insights(three, today)["sleep_duration"][0]
         self.assertTrue(less["sufficient_data"])
 
+    def test_symptom_slices_count_migraine_days_per_code(self):
+        today = date(2026, 1, 15)
+        entries = [
+            DiaryEntry(
+                date=today,
+                status=DiaryEntry.Status.MIGRAINE,
+                symptoms=["nausea", "fatigue"],
+            ),
+            DiaryEntry(
+                date=today - timedelta(days=1),
+                status=DiaryEntry.Status.MIGRAINE,
+                symptoms=["nausea"],
+            ),
+            DiaryEntry(
+                date=today - timedelta(days=2),
+                status=DiaryEntry.Status.MIGRAINE_FREE,
+                symptoms=[],
+            ),
+        ]
+        body = compute_insights(entries, today)
+        nausea = next(item for item in body["symptoms"] if item["value"] == "nausea")
+        self.assertEqual(nausea["migraine_days"], 2)
+        self.assertTrue(nausea["sufficient_data"])
+        fatigue = next(item for item in body["symptoms"] if item["value"] == "fatigue")
+        self.assertEqual(fatigue["migraine_days"], 1)
+        self.assertFalse(fatigue["sufficient_data"])
+        self.assertEqual(body["coverage"]["symptoms_answered_migraine_days"], 2)
+
     def test_average_pain_uses_migraine_days_with_pain_only(self):
         today = date(2026, 1, 15)
         entries = [

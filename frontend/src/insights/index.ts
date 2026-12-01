@@ -1,4 +1,9 @@
-export { analyzeInsightFacts } from './analyze.ts'
+export {
+  analyzeAllInsightFacts,
+  analyzeInsightFacts,
+  buildSymptomOverview,
+} from './analyze.ts'
+export { buildNarrateDiaryContext } from './narrateContext.ts'
 export {
   MIN_MIGRAINE_DAYS,
   MIN_MIGRAINE_DAYS_COMPOUND,
@@ -12,4 +17,9 @@ export {
 } from './fingerprint.ts'
 export { fetchNarratedInsightLines } from './narrate.ts'
 export { templateInsightLines } from './templates.ts'
-export type { InsightAnalysis, InsightFact } from './types.ts'
+export type {
+  InsightAnalysis,
+  InsightFact,
+  NarrateDiaryContext,
+  SymptomOverview,
+} from './types.ts'

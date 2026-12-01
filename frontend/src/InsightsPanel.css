@@ -57,6 +57,14 @@
   padding: var(--mantine-spacing-md);
 }
 
+.insights-panel-ai-summary-heading {
+  align-items: center;
+}
+
+.insights-panel-ai-summary-heading .mantine-ThemeIcon-root {
+  margin-block-start: 0;
+}
+
 .insights-panel-ai-summary {
   border: 1px solid var(--app-insights-ai-summary-border);
   border-inline-start-width: 3px;

@@ -33,6 +33,15 @@ function renderFact(fact: InsightFact): string {
       return `${sleepDurationWeekdayLead(fact.sleepLabel)} on migraine days, ${fact.cellCount} of ${fact.sleepTotal} fell on ${fact.weekday} (${percent(fact.conditionalShare)}), compared with ${percent(fact.baselineShare)} of all migraine days.`
     case 'medication_share':
       return `On migraine days you logged medication, you took it on ${fact.yesCount} of ${fact.answered} days (${percent(fact.share)}).`
+    case 'symptom_common': {
+      const parts = fact.items.map(
+        (item) => `${item.label} (${item.count} of ${fact.migraineDayCount})`,
+      )
+      if (parts.length === 1) {
+        return `${parts[0]} is the symptom you log most often on migraine days.`
+      }
+      return `On migraine days, ${parts.join(' and ')} come up most often.`
+    }
     default:
       return ''
   }
@@ -44,7 +53,7 @@ export function templateInsightLines(analysis: InsightAnalysis): string[] {
   }
   if (analysis.facts.length === 0) {
     return [
-      'No strong patterns yet. Keep logging optional details such as sleep to see more insights.',
+      'No strong patterns yet. Keep logging optional details such as sleep and symptoms to see more insights.',
     ]
   }
   return analysis.facts

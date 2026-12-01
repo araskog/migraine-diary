@@ -1,5 +1,7 @@
 export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
-const MAX_FACTS = 3
+const MAX_FACTS = 4
+const MAX_ALL_FACTS = 24
+const MAX_NARRATE_DAYS = 400
 const MAX_LINES = 3
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
 const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
@@ -34,6 +36,76 @@ export function isInsightFact(value) {
   )
 }
 
+function isSymptomOverview(value) {
+  if (typeof value !== 'object' || value === null) return false
+  if (
+    !('migraineDayCount' in value) ||
+    typeof value.migraineDayCount !== 'number'
+  ) {
+    return false
+  }
+  if (
+    !('daysWithSymptoms' in value) ||
+    typeof value.daysWithSymptoms !== 'number'
+  ) {
+    return false
+  }
+  if (!Array.isArray(value.items)) return false
+  return value.items.every(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof item.code === 'string' &&
+      typeof item.label === 'string' &&
+      typeof item.count === 'number' &&
+      typeof item.shareOfMigraineDays === 'number',
+  )
+}
+
+function isNarrateDiaryDay(value) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof value.date === 'string' &&
+    typeof value.weekday === 'string' &&
+    (value.status === 'migraine' || value.status === 'migraine_free') &&
+    (value.sleep_duration === null || typeof value.sleep_duration === 'string') &&
+    (value.sleep === null || typeof value.sleep === 'string') &&
+    (value.medication_taken === null || typeof value.medication_taken === 'boolean') &&
+    (value.pain_severity === null || typeof value.pain_severity === 'number') &&
+    Array.isArray(value.symptoms) &&
+    value.symptoms.every((symptom) => typeof symptom === 'string')
+  )
+}
+
+export function isDiaryContext(value) {
+  if (typeof value !== 'object' || value === null) return false
+  if (!('recordedDays' in value) || typeof value.recordedDays !== 'number') {
+    return false
+  }
+  if (!('migraineDays' in value) || typeof value.migraineDays !== 'number') {
+    return false
+  }
+  if (
+    !('migraineFreeDays' in value) ||
+    typeof value.migraineFreeDays !== 'number'
+  ) {
+    return false
+  }
+  if (!Array.isArray(value.days) || value.days.length > MAX_NARRATE_DAYS) {
+    return false
+  }
+  if (!value.days.every(isNarrateDiaryDay)) return false
+  if (
+    value.symptomOverview !== null &&
+    value.symptomOverview !== undefined &&
+    !isSymptomOverview(value.symptomOverview)
+  ) {
+    return false
+  }
+  return true
+}
+
 export function validateNarrateBody(body) {
   if (typeof body !== 'object' || body === null) return null
   if (typeof body.fingerprint !== 'string' || body.fingerprint.length > 128) {
@@ -42,7 +114,28 @@ export function validateNarrateBody(body) {
   if (!Array.isArray(body.facts) || body.facts.length === 0) return null
   if (body.facts.length > MAX_FACTS) return null
   if (!body.facts.every(isInsightFact)) return null
-  return { fingerprint: body.fingerprint, facts: body.facts }
+  const allFacts =
+    body.allFacts === undefined
+      ? null
+      : Array.isArray(body.allFacts) &&
+          body.allFacts.length <= MAX_ALL_FACTS &&
+          body.allFacts.every(isInsightFact)
+        ? body.allFacts
+        : null
+  if (body.allFacts !== undefined && !allFacts) return null
+  const diaryContext =
+    body.diaryContext === undefined
+      ? null
+      : isDiaryContext(body.diaryContext)
+        ? body.diaryContext
+        : null
+  if (body.diaryContext !== undefined && !diaryContext) return null
+  return {
+    fingerprint: body.fingerprint,
+    facts: body.facts,
+    allFacts,
+    diaryContext,
+  }
 }
 
 export function parseNarrateLines(text) {
@@ -81,16 +174,26 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
   }
 }
 
-export function narratePrompt(facts) {
+export function narratePrompt(facts, options = {}) {
+  const { allFacts = null, diaryContext = null } = options
+  const allFactsBlock =
+    allFacts != null && allFacts.length > facts.length
+      ? `\nAdditional ranked pattern facts (same kinds, not shown on cards) as JSON:\n${JSON.stringify(allFacts)}`
+      : ''
+  const diaryBlock =
+    diaryContext != null
+      ? `\nDiary days loaded in the app (structured fields only; no personal notes or medication names) as JSON:\n${JSON.stringify(diaryContext)}`
+      : ''
   return `Write one short, friendly paragraph summarizing these migraine diary patterns.
-Use only the facts provided. Do not diagnose, predict, or invent numbers.
+Use only the data provided. Do not diagnose, predict, or invent numbers.
 Speak directly to the reader ("you"). Sound conversational, not like a formal report.
 Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
 Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
+When diary days are provided, weave in sleep, pain, medication taken (yes/no), and typical symptoms from those rows.
 When totals are small, stay cautious (for example "so far") without claiming strong trends.
 Weave the facts into a single flowing paragraph.
-Return only the paragraph, no bullets or numbering. Facts as JSON:
-${JSON.stringify(facts)}`
+Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
+${JSON.stringify(facts)}${allFactsBlock}${diaryBlock}`
 }
 
 export async function handleInsightsNarrate(request, env) {
@@ -147,7 +250,13 @@ export async function handleInsightsNarrate(request, env) {
           content:
             'You write brief, conversational observations from supplied diary patterns. Use plain "you" language. No medical claims or diagnoses.',
         },
-        { role: 'user', content: narratePrompt(body.facts) },
+        {
+          role: 'user',
+          content: narratePrompt(body.facts, {
+            allFacts: body.allFacts,
+            diaryContext: body.diaryContext,
+          }),
+        },
       ],
     })
     const text =

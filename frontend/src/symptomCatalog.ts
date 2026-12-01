@@ -52,3 +52,14 @@ export const SYMPTOM_CODES = new Set(
     group.symptoms.map((symptom) => symptom.code),
   ),
 )
+
+export const SYMPTOM_LABEL_BY_CODE: Record<string, string> =
+  Object.fromEntries(
+    SYMPTOM_GROUPS.flatMap((group) =>
+      group.symptoms.map((symptom) => [symptom.code, symptom.label]),
+    ),
+  )
+
+export function symptomLabel(code: string): string {
+  return SYMPTOM_LABEL_BY_CODE[code] ?? code.replaceAll('_', ' ')
+}

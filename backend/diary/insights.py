@@ -5,8 +5,9 @@ from datetime import date, timedelta
 from statistics import mean
 
 from .models import DiaryEntry
+from .symptom_catalog import SYMPTOM_CODES, SYMPTOM_LABELS
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 WINDOW_DAYS = 90
 MIN_RECORDED_DAYS = 10
 MIN_SLICE_DAYS = 3
@@ -153,7 +154,32 @@ def _coverage(window_entries: list[DiaryEntry]) -> dict:
             if entry.status == DiaryEntry.Status.MIGRAINE
             and entry.pain_severity is not None
         ),
+        "symptoms_answered_migraine_days": sum(
+            1
+            for entry in window_entries
+            if entry.status == DiaryEntry.Status.MIGRAINE and entry.symptoms
+        ),
     }
+
+
+def _symptom_slices(migraine_entries: list[DiaryEntry]) -> list[dict]:
+    slices = []
+    for code in sorted(SYMPTOM_CODES):
+        migraine_days = sum(
+            1 for entry in migraine_entries if code in (entry.symptoms or [])
+        )
+        slices.append(
+            {
+                "value": code,
+                "label": SYMPTOM_LABELS.get(code, code.replace("_", " ").title()),
+                "calendar_days": 0,
+                "recorded_days": migraine_days,
+                "migraine_days": migraine_days,
+                "migraine_rate": None,
+                "sufficient_data": migraine_days >= MIN_SLICE_DAYS,
+            }
+        )
+    return sorted(slices, key=lambda item: (-item["migraine_days"], item["label"]))
 
 
 def compute_insights(
@@ -169,11 +195,13 @@ def compute_insights(
         1 for entry in window_entries if entry.status == DiaryEntry.Status.MIGRAINE_FREE
     )
     unrecorded_days = calendar_days - recorded_days
+    migraine_entries = [
+        entry for entry in window_entries if entry.status == DiaryEntry.Status.MIGRAINE
+    ]
     migraine_with_pain = [
         entry
-        for entry in window_entries
-        if entry.status == DiaryEntry.Status.MIGRAINE
-        and entry.pain_severity is not None
+        for entry in migraine_entries
+        if entry.pain_severity is not None
     ]
     pain_answered_migraine_days = len(migraine_with_pain)
     average_pain_severity = _average_pain(migraine_with_pain)
@@ -228,4 +256,5 @@ def compute_insights(
             calendar_days,
             {True: "Medication taken", False: "No medication"},
         ),
+        "symptoms": _symptom_slices(migraine_entries),
     }

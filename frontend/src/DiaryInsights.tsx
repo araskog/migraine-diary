@@ -85,11 +85,14 @@ function shortenSleepChartLabel(label: string): string {
 
 function sliceStaples(
   rows: InsightsSlice[],
-  options?: { shortLabels?: boolean },
+  options?: { shortLabels?: boolean; limit?: number },
 ): StapleRow[] {
   const logged = rows.filter((row) => row.recorded_days > 0)
   if (logged.length === 0) return []
-  return orderStapleRows(logged).map((row) => ({
+  const ordered = orderStapleRows(logged)
+  const limited =
+    options?.limit != null ? ordered.slice(0, options.limit) : ordered
+  return limited.map((row) => ({
     key: String(row.value),
     label: options?.shortLabels ? shortenSleepChartLabel(row.label) : row.label,
     migraineDays: row.migraine_days,
@@ -293,6 +296,11 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
               layout="compact"
             />
           </SimpleGrid>
+          <MigraineStapleChart
+            title="Common symptoms"
+            description="How often each symptom was logged on migraine days (most frequent on the left)."
+            staples={sliceStaples(insights.symptoms, { limit: 8 })}
+          />
         </Stack>
       ) : null}
     </Stack>

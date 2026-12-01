@@ -1,4 +1,5 @@
 import type { DiaryEntry } from '../diary.ts'
+import { symptomLabel, SYMPTOM_CODES } from '../symptomCatalog.ts'
 import {
   COMPOUND_LIFT_FACTOR,
   MAX_INSIGHT_LINES,
@@ -8,7 +9,12 @@ import {
   SLEEP_DURATION_LABELS,
   WEEKDAY_LABELS,
 } from './constants.ts'
-import type { InsightAnalysis, InsightFact } from './types.ts'
+import type {
+  InsightAnalysis,
+  InsightFact,
+  SymptomOverview,
+  SymptomOverviewItem,
+} from './types.ts'
 import { weekdayIndexFromDate, weekdayLabelFromDate } from './weekday.ts'
 
 function migraineDays(entries: DiaryEntry[]): DiaryEntry[] {
@@ -127,6 +133,80 @@ function compoundSleepWeekdayFacts(days: DiaryEntry[]): InsightFact[] {
   return results
 }
 
+function symptomCounts(
+  days: DiaryEntry[],
+): Map<string, { code: string; label: string; count: number }> {
+  const counts = new Map<string, { code: string; label: string; count: number }>()
+  for (const day of days) {
+    for (const code of day.symptoms) {
+      if (!SYMPTOM_CODES.has(code)) continue
+      const existing = counts.get(code)
+      if (existing) {
+        existing.count += 1
+      } else {
+        counts.set(code, { code, label: symptomLabel(code), count: 1 })
+      }
+    }
+  }
+  return counts
+}
+
+export function buildSymptomOverview(
+  entries: DiaryEntry[],
+): SymptomOverview | null {
+  const migraine = migraineDays(entries)
+  const migraineDayCount = migraine.length
+  if (migraineDayCount === 0) return null
+  const daysWithSymptoms = migraine.filter((day) => day.symptoms.length > 0).length
+  const counts = symptomCounts(migraine)
+  const items: SymptomOverviewItem[] = [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .map((item) => ({
+      ...item,
+      shareOfMigraineDays: item.count / migraineDayCount,
+    }))
+  if (items.length === 0) return null
+  return { migraineDayCount, daysWithSymptoms, items }
+}
+
+function symptomCommonFact(days: DiaryEntry[]): InsightFact | null {
+  const overview = buildSymptomOverview(days)
+  if (!overview || overview.items.length === 0) return null
+  const top = overview.items[0]
+  if (top.count < 1) return null
+  const items = overview.items
+    .filter(
+      (item) =>
+        item.count === top.count ||
+        item.count >= Math.max(1, Math.ceil(top.count * 0.6)),
+    )
+    .slice(0, 3)
+  const score =
+    (top.count / overview.migraineDayCount) * top.count +
+    (overview.daysWithSymptoms / overview.migraineDayCount) * 0.5
+  return {
+    kind: 'symptom_common',
+    items: items.map((item) => ({
+      code: item.code,
+      label: item.label,
+      count: item.count,
+    })),
+    daysWithSymptoms: overview.daysWithSymptoms,
+    migraineDayCount: overview.migraineDayCount,
+    score,
+  }
+}
+
+function rankFacts(candidates: InsightFact[]): InsightFact[] {
+  const deduped = dedupeFacts(candidates).sort((a, b) => b.score - a.score)
+  const symptom = deduped.find((fact) => fact.kind === 'symptom_common')
+  const others = deduped.filter((fact) => fact.kind !== 'symptom_common')
+  const limit = symptom ? MAX_INSIGHT_LINES - 1 : MAX_INSIGHT_LINES
+  const picked = others.slice(0, limit)
+  if (symptom) picked.push(symptom)
+  return picked.sort((a, b) => b.score - a.score)
+}
+
 function dedupeFacts(facts: InsightFact[]): InsightFact[] {
   const weekdaysInCompound = new Set(
     facts
@@ -139,12 +219,7 @@ function dedupeFacts(facts: InsightFact[]): InsightFact[] {
   })
 }
 
-export function analyzeInsightFacts(entries: DiaryEntry[]): InsightAnalysis {
-  const migraine = migraineDays(entries)
-  const migraineDayCount = migraine.length
-  if (migraineDayCount < MIN_MIGRAINE_DAYS) {
-    return { sufficientData: false, migraineDayCount, facts: [] }
-  }
+function collectInsightCandidates(migraine: DiaryEntry[]): InsightFact[] {
   const candidates: InsightFact[] = []
   const weekday = weekdayPeakFact(migraine)
   if (weekday) candidates.push(weekday)
@@ -152,10 +227,27 @@ export function analyzeInsightFacts(entries: DiaryEntry[]): InsightAnalysis {
   if (sleepMode) candidates.push(sleepMode)
   const medication = medicationShareFact(migraine)
   if (medication) candidates.push(medication)
+  const symptoms = symptomCommonFact(migraine)
+  if (symptoms) candidates.push(symptoms)
   candidates.push(...compoundSleepWeekdayFacts(migraine))
-  const ranked = dedupeFacts(candidates)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_INSIGHT_LINES)
+  return candidates
+}
+
+export function analyzeAllInsightFacts(entries: DiaryEntry[]): InsightFact[] {
+  const migraine = migraineDays(entries)
+  if (migraine.length < MIN_MIGRAINE_DAYS) return []
+  return dedupeFacts(collectInsightCandidates(migraine)).sort(
+    (a, b) => b.score - a.score,
+  )
+}
+
+export function analyzeInsightFacts(entries: DiaryEntry[]): InsightAnalysis {
+  const migraine = migraineDays(entries)
+  const migraineDayCount = migraine.length
+  if (migraineDayCount < MIN_MIGRAINE_DAYS) {
+    return { sufficientData: false, migraineDayCount, facts: [] }
+  }
+  const ranked = rankFacts(collectInsightCandidates(migraine))
   return {
     sufficientData: ranked.length > 0,
     migraineDayCount,

@@ -3,7 +3,7 @@ import { afterEach, mock, test } from 'node:test'
 import { isDiaryInsights, loadInsights } from '../src/patternInsights.ts'
 
 const sampleInsights = {
-  schema_version: 2,
+  schema_version: 3,
   window_days: 90,
   today: '2026-01-15',
   summary: {
@@ -23,6 +23,7 @@ const sampleInsights = {
     sleep_quality_answered: 9,
     medication_answered: 8,
     pain_answered: 4,
+    symptoms_answered_migraine_days: 2,
   },
   weekdays: [
     {
@@ -48,6 +49,17 @@ const sampleInsights = {
   ],
   sleep_quality: [],
   medication: [],
+  symptoms: [
+    {
+      value: 'nausea',
+      label: 'Nausea',
+      calendar_days: 0,
+      recorded_days: 2,
+      migraine_days: 2,
+      migraine_rate: null,
+      sufficient_data: false,
+    },
+  ],
 }
 
 afterEach(() => mock.restoreAll())

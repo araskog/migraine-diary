@@ -39,11 +39,13 @@ export type DiaryInsights = {
     sleep_quality_answered: number
     medication_answered: number
     pain_answered: number
+    symptoms_answered_migraine_days: number
   }
   weekdays: InsightsWeekdaySlice[]
   sleep_duration: InsightsSlice[]
   sleep_quality: InsightsSlice[]
   medication: InsightsSlice[]
+  symptoms: InsightsSlice[]
 }
 
 function isNumber(value: unknown): value is number {
@@ -121,6 +123,8 @@ export function isDiaryInsights(value: unknown): value is DiaryInsights {
     isNumber(coverage.medication_answered) &&
     'pain_answered' in coverage &&
     isNumber(coverage.pain_answered) &&
+    'symptoms_answered_migraine_days' in coverage &&
+    isNumber(coverage.symptoms_answered_migraine_days) &&
     Array.isArray(body.weekdays) &&
     body.weekdays.every(isWeekdaySlice) &&
     Array.isArray(body.sleep_duration) &&
@@ -128,7 +132,9 @@ export function isDiaryInsights(value: unknown): value is DiaryInsights {
     Array.isArray(body.sleep_quality) &&
     body.sleep_quality.every(isSlice) &&
     Array.isArray(body.medication) &&
-    body.medication.every(isSlice)
+    body.medication.every(isSlice) &&
+    Array.isArray(body.symptoms) &&
+    body.symptoms.every(isSlice)
   )
 }
 
