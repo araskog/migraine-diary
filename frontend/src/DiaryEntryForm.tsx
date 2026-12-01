@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Button, Stack } from '@mantine/core'
-import LoadingIndicator from './LoadingIndicator'
+import { Box, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import DiaryDetailsFields from './DiaryDetailsFields'
 import ErrorMessages from './ErrorMessages'
 import { localDate, saveEntry } from './diary'
@@ -147,8 +146,15 @@ export default function DiaryEntryForm({
           Try again
         </Button>
       )}
-      <Box mih="1.5em">
-        {saving && <LoadingIndicator label="Saving details" />}
+      <Box mih="1.5em" role="status" aria-live="polite">
+        {saving && (
+          <Group gap="xs">
+            <Loader size="sm" aria-hidden />
+            <Text size="sm" className="diary-details-secondary">
+              Saving
+            </Text>
+          </Group>
+        )}
       </Box>
     </Stack>
   )
