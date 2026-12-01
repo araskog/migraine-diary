@@ -12,6 +12,7 @@ type DiaryEntryFormProps = {
   entry: DiaryEntry
   csrfToken: string
   disabled: boolean
+  menstruationTracking: boolean
   onSaved: (entry: DiaryEntry) => void
   onDirtyChange: (dirty: boolean) => void
   onSavingChange: (saving: boolean) => void
@@ -28,6 +29,7 @@ function detailsOf(entry: DiaryEntry): DiaryDetails {
     pain_severity,
     symptoms,
     personal_note,
+    on_period,
   } = entry
   return {
     medication_taken,
@@ -37,6 +39,7 @@ function detailsOf(entry: DiaryEntry): DiaryDetails {
     pain_severity,
     symptoms,
     personal_note,
+    on_period,
   }
 }
 
@@ -45,6 +48,7 @@ export default function DiaryEntryForm({
   entry,
   csrfToken,
   disabled,
+  menstruationTracking,
   onSaved,
   onDirtyChange,
   onSavingChange,
@@ -134,6 +138,7 @@ export default function DiaryEntryForm({
         status={status}
         value={details}
         disabled={disabled}
+        menstruationTracking={menstruationTracking}
         onChange={applyChange}
       />
       <ErrorMessages messages={errors} />

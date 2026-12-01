@@ -29,6 +29,7 @@ class DiaryEntry(models.Model):
     pain_severity = models.PositiveSmallIntegerField(null=True, blank=True)
     symptoms = models.JSONField(default=list, blank=True)
     personal_note = models.CharField(max_length=2000, blank=True)
+    on_period = models.BooleanField(null=True, blank=True)
 
     class Meta:
         constraints = [

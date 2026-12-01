@@ -47,6 +47,7 @@ class DiaryEntryInput(DiaryDateInput):
     personal_note = serializers.CharField(
         required=False, allow_blank=True, max_length=2000
     )
+    on_period = serializers.BooleanField(required=False, allow_null=True)
 
     def validate_symptoms(self, value):
         invalid = [code for code in value if code not in SYMPTOM_CODES]
@@ -97,4 +98,5 @@ class DiaryEntryOutput(serializers.ModelSerializer):
             "pain_severity",
             "symptoms",
             "personal_note",
+            "on_period",
         ]

@@ -21,6 +21,7 @@ def entry_output(day, status, **details):
         "pain_severity": None,
         "symptoms": [],
         "personal_note": "",
+        "on_period": None,
         **details,
     }
 
@@ -336,6 +337,7 @@ class DiaryEntryTests(TestCase):
             {"sleep_duration": "invalid"},
             {"sleep_duration": None},
             {"medication_taken": "sometimes"},
+            {"on_period": "yes"},
             {"medication_name": "x" * 201, "medication_taken": True},
             {"medication_name": "Synthetic medication"},
             {"status": "migraine_free", "pain_severity": 4},
@@ -380,6 +382,20 @@ class DiaryEntryTests(TestCase):
                     self.assertEqual(
                         DiaryEntry.objects.get(user=self.user).sleep_duration, duration
                     )
+
+    def test_on_period_persists_on_migraine_and_migraine_free_days(self):
+        for status in ["migraine", "migraine_free"]:
+            with self.subTest(status=status):
+                response = self.save(status=status, on_period=True)
+                self.assertIn(response.status_code, [200, 201])
+                self.assertIs(response.json()["on_period"], True)
+                response = self.save(status=status, on_period=False)
+                self.assertIs(response.json()["on_period"], False)
+                response = self.save(status=status, on_period=None)
+                self.assertIsNone(response.json()["on_period"])
+                self.assertIsNone(
+                    DiaryEntry.objects.get(user=self.user).on_period
+                )
 
     def test_phase_a_symptoms_persist_on_migraine_days(self):
         self.save()
