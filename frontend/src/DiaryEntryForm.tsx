@@ -146,9 +146,9 @@ export default function DiaryEntryForm({
           Try again
         </Button>
       )}
-      <Box mih="1.5em" role="status" aria-live="polite">
+      <Box className="diary-save-status" role="status" aria-live="polite">
         {saving && (
-          <Group gap="xs">
+          <Group gap="xs" align="center" wrap="nowrap">
             <Loader size="sm" aria-hidden />
             <Text size="sm" className="diary-details-secondary">
               Saving
