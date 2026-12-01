@@ -31,7 +31,6 @@ type StapleRow = {
   key: string
   label: string
   migraineDays: number
-  sufficientData: boolean
 }
 
 function StatCard({
@@ -73,7 +72,6 @@ function weekdayStaples(rows: InsightsWeekdaySlice[]): StapleRow[] {
     key: String(row.weekday),
     label: row.label.slice(0, 3),
     migraineDays: row.migraine_days,
-    sufficientData: row.sufficient_data,
   }))
 }
 
@@ -96,7 +94,6 @@ function sliceStaples(
     key: String(row.value),
     label: options?.shortLabels ? shortenSleepChartLabel(row.label) : row.label,
     migraineDays: row.migraine_days,
-    sufficientData: row.sufficient_data,
   }))
 }
 
@@ -129,7 +126,6 @@ function MigraineStapleChart({
     migraineDays: row.migraineDays,
   }))
   const isCompact = layout === 'compact'
-  const hasSparseSlices = staples.some((row) => !row.sufficientData)
   const chartHeight = isCompact ? 148 : 168
 
   return (
@@ -169,12 +165,6 @@ function MigraineStapleChart({
           xAxisProps={{ interval: 0, tickMargin: 6, height: 36 }}
         />
       </Box>
-      {hasSparseSlices ? (
-        <Text size="xs" c="dimmed" mt="xs">
-          Some categories have fewer than three logged answers, so bars may
-          change as you log more.
-        </Text>
-      ) : null}
     </Paper>
   )
 }
