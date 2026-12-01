@@ -58,11 +58,10 @@
 }
 
 .insights-panel-ai-summary {
-  border: 1px solid var(--app-insights-border);
-  background: light-dark(
-    var(--mantine-color-sage-0),
-    color-mix(in srgb, var(--mantine-color-sage-9) 28%, transparent)
-  );
+  border: 1px solid var(--app-insights-ai-summary-border);
+  border-inline-start-width: 3px;
+  border-inline-start-color: var(--mantine-color-sage-6);
+  background: var(--app-insights-ai-summary-surface);
   box-shadow: var(--app-insights-line-shadow);
 }
 
@@ -73,10 +72,6 @@
   border-radius: var(--mantine-radius-md);
   background: var(--app-insights-line-surface);
   box-shadow: var(--app-insights-line-shadow);
-}
-
-.insights-panel-line--lead {
-  border-inline-start-color: var(--mantine-color-sage-8);
 }
 
 .insights-panel-disclaimer {
