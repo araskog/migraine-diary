@@ -2,11 +2,12 @@ import { getSession, isSession, type TrackingPreferences } from './session'
 
 export type { TrackingPreferences }
 
+export const MAX_PREVENTIVE_MEDICATIONS = 20
+
 export function defaultTrackingPreferences(): TrackingPreferences {
   return {
     menstruationTracking: false,
-    preventiveMedicationName: '',
-    preventiveMedicationStartedOn: null,
+    preventiveMedications: [],
   }
 }
 
@@ -21,6 +22,17 @@ function fieldErrors(body: unknown): string[] {
   return messages
 }
 
+export function preparedPreventiveMedications(
+  preferences: TrackingPreferences,
+): TrackingPreferences['preventiveMedications'] {
+  return preferences.preventiveMedications
+    .map((medication) => ({
+      name: medication.name.trim(),
+      startedOn: medication.name.trim() ? medication.startedOn : null,
+    }))
+    .filter((medication) => medication.name.length > 0)
+}
+
 export async function saveTrackingPreferences(
   csrfToken: string,
   preferences: TrackingPreferences,
@@ -28,6 +40,7 @@ export async function saveTrackingPreferences(
   | { ok: true; trackingPreferences: TrackingPreferences }
   | { ok: false; errors: string[] }
 > {
+  const preventiveMedications = preparedPreventiveMedications(preferences)
   const response = await fetch('/api/account/tracking-preferences/', {
     method: 'PATCH',
     cache: 'no-store',
@@ -37,8 +50,7 @@ export async function saveTrackingPreferences(
     },
     body: JSON.stringify({
       menstruationTracking: preferences.menstruationTracking,
-      preventiveMedicationName: preferences.preventiveMedicationName.trim(),
-      preventiveMedicationStartedOn: preferences.preventiveMedicationStartedOn,
+      preventiveMedications,
     }),
   })
   const body: unknown = await response.json()

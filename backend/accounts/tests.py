@@ -2,13 +2,12 @@ from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
 from django.utils import timezone
 
-from .models import User
+from .models import PreventiveMedication, User
 from .test_helpers import generated_password
 
 DEFAULT_TRACKING_PREFERENCES = {
     "menstruationTracking": False,
-    "preventiveMedicationName": "",
-    "preventiveMedicationStartedOn": None,
+    "preventiveMedications": [],
 }
 
 
@@ -257,8 +256,10 @@ class TrackingPreferencesTests(AccountTests):
             "/api/account/tracking-preferences/",
             {
                 "menstruationTracking": True,
-                "preventiveMedicationName": "Topiramate",
-                "preventiveMedicationStartedOn": started,
+                "preventiveMedications": [
+                    {"name": "Topiramate", "startedOn": started},
+                    {"name": "Propranolol", "startedOn": None},
+                ],
             },
         )
         self.assertEqual(response.status_code, 200)
@@ -267,14 +268,22 @@ class TrackingPreferencesTests(AccountTests):
             prefs,
             {
                 "menstruationTracking": True,
-                "preventiveMedicationName": "Topiramate",
-                "preventiveMedicationStartedOn": started,
+                "preventiveMedications": [
+                    {"name": "Topiramate", "startedOn": started},
+                    {"name": "Propranolol", "startedOn": None},
+                ],
             },
         )
         user = User.objects.get()
         self.assertTrue(user.menstruation_tracking_enabled)
-        self.assertEqual(user.preventive_medication_name, "Topiramate")
-        self.assertEqual(user.preventive_medication_started_on.isoformat(), started)
+        medications = list(
+            user.preventive_medications.values_list("name", "started_on")
+        )
+        self.assertEqual(len(medications), 2)
+        self.assertEqual(medications[0][0], "Topiramate")
+        self.assertEqual(medications[0][1].isoformat(), started)
+        self.assertEqual(medications[1][0], "Propranolol")
+        self.assertIsNone(medications[1][1])
 
     def test_tracking_preferences_validation_and_isolation(self):
         self.register()
@@ -286,8 +295,9 @@ class TrackingPreferencesTests(AccountTests):
                 "/api/account/tracking-preferences/",
                 {
                     "menstruationTracking": False,
-                    "preventiveMedicationName": "",
-                    "preventiveMedicationStartedOn": "2099-01-01",
+                    "preventiveMedications": [
+                        {"name": "Topiramate", "startedOn": "2099-01-01"},
+                    ],
                 },
             ).status_code,
             400,
@@ -297,8 +307,9 @@ class TrackingPreferencesTests(AccountTests):
                 "/api/account/tracking-preferences/",
                 {
                     "menstruationTracking": False,
-                    "preventiveMedicationName": "",
-                    "preventiveMedicationStartedOn": timezone.localdate().isoformat(),
+                    "preventiveMedications": [
+                        {"name": "", "startedOn": timezone.localdate().isoformat()},
+                    ],
                 },
             ).status_code,
             400,
@@ -318,8 +329,7 @@ class TrackingPreferencesTests(AccountTests):
             "/api/account/tracking-preferences/",
             {
                 "menstruationTracking": True,
-                "preventiveMedicationName": "Member med",
-                "preventiveMedicationStartedOn": None,
+                "preventiveMedications": [{"name": "Member med", "startedOn": None}],
             },
         )
         self.assertFalse(
@@ -330,8 +340,7 @@ class TrackingPreferencesTests(AccountTests):
                 "/api/account/tracking-preferences/",
                 {
                     "menstruationTracking": True,
-                    "preventiveMedicationName": "",
-                    "preventiveMedicationStartedOn": None,
+                    "preventiveMedications": [],
                 },
                 content_type="application/json",
                 HTTP_X_CSRFTOKEN=other_token,
@@ -342,13 +351,12 @@ class TrackingPreferencesTests(AccountTests):
             "/api/account/tracking-preferences/",
             {
                 "menstruationTracking": False,
-                "preventiveMedicationName": "",
-                "preventiveMedicationStartedOn": None,
+                "preventiveMedications": [],
             },
         )
         self.assertEqual(clearing.status_code, 200)
-        self.assertIsNone(
-            User.objects.get(
-                email="synthetic@example.test"
-            ).preventive_medication_started_on
+        self.assertFalse(
+            PreventiveMedication.objects.filter(
+                user__email="synthetic@example.test"
+            ).exists()
         )

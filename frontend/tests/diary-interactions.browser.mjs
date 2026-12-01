@@ -19,8 +19,7 @@ const session = {
     isDemo: false,
     trackingPreferences: {
       menstruationTracking: false,
-      preventiveMedicationName: '',
-      preventiveMedicationStartedOn: null,
+      preventiveMedications: [],
     },
   },
 }

@@ -14,9 +14,10 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .demo import create_demo_user
-from .models import User
+from .models import PreventiveMedication, User
 
 PRIVACY_POLICY_VERSION = "2026-11-26"
+MAX_PREVENTIVE_MEDICATIONS = 20
 
 
 class RegistrationConsent(serializers.Serializer):
@@ -42,12 +43,15 @@ class Credentials(serializers.Serializer):
 def tracking_preferences_payload(user):
     return {
         "menstruationTracking": user.menstruation_tracking_enabled,
-        "preventiveMedicationName": user.preventive_medication_name,
-        "preventiveMedicationStartedOn": (
-            user.preventive_medication_started_on.isoformat()
-            if user.preventive_medication_started_on
-            else None
-        ),
+        "preventiveMedications": [
+            {
+                "name": medication.name,
+                "startedOn": (
+                    medication.started_on.isoformat() if medication.started_on else None
+                ),
+            }
+            for medication in user.preventive_medications.all()
+        ],
     }
 
 
@@ -64,36 +68,31 @@ def identity(request):
     }
 
 
-class TrackingPreferencesInput(serializers.Serializer):
-    menstruationTracking = serializers.BooleanField()
-    preventiveMedicationName = serializers.CharField(
-        allow_blank=True, max_length=200, trim_whitespace=True
-    )
-    preventiveMedicationStartedOn = serializers.DateField(allow_null=True)
+class PreventiveMedicationInput(serializers.Serializer):
+    name = serializers.CharField(max_length=200, trim_whitespace=True)
+    startedOn = serializers.DateField(allow_null=True, required=False, default=None)
 
     def validate(self, attrs):
+        name = attrs["name"]
+        started = attrs.get("startedOn")
+        if not name:
+            raise serializers.ValidationError(
+                {"name": "Each preventive medication needs a name."}
+            )
         today = timezone.localdate()
-        started = attrs.get("preventiveMedicationStartedOn")
         if started is not None and started > today:
             raise serializers.ValidationError(
-                {
-                    "preventiveMedicationStartedOn": (
-                        "Start date cannot be in the future."
-                    )
-                }
+                {"startedOn": "Start date cannot be in the future."}
             )
-        name = attrs["preventiveMedicationName"]
-        if started is not None and not name:
-            raise serializers.ValidationError(
-                {
-                    "preventiveMedicationStartedOn": (
-                        "Add a preventive medication name before setting a start date."
-                    )
-                }
-            )
-        if not name:
-            attrs["preventiveMedicationStartedOn"] = None
         return attrs
+
+
+class TrackingPreferencesInput(serializers.Serializer):
+    menstruationTracking = serializers.BooleanField()
+    preventiveMedications = PreventiveMedicationInput(
+        many=True,
+        max_length=MAX_PREVENTIVE_MEDICATIONS,
+    )
 
 
 @never_cache
@@ -214,16 +213,20 @@ def tracking_preferences(request):
     body.is_valid(raise_exception=True)
     user = request.user
     data = body.validated_data
-    user.menstruation_tracking_enabled = data["menstruationTracking"]
-    user.preventive_medication_name = data["preventiveMedicationName"]
-    user.preventive_medication_started_on = data["preventiveMedicationStartedOn"]
-    user.save(
-        update_fields=[
-            "menstruation_tracking_enabled",
-            "preventive_medication_name",
-            "preventive_medication_started_on",
-        ]
-    )
+    with transaction.atomic():
+        user.menstruation_tracking_enabled = data["menstruationTracking"]
+        user.save(update_fields=["menstruation_tracking_enabled"])
+        user.preventive_medications.all().delete()
+        PreventiveMedication.objects.bulk_create(
+            [
+                PreventiveMedication(
+                    user=user,
+                    name=medication["name"],
+                    started_on=medication.get("startedOn"),
+                )
+                for medication in data["preventiveMedications"]
+            ]
+        )
     return Response(identity(request))
 
 

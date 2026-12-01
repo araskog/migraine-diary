@@ -1,7 +1,24 @@
+export type PreventiveMedication = {
+  name: string
+  startedOn: string | null
+}
+
 export type TrackingPreferences = {
   menstruationTracking: boolean
-  preventiveMedicationName: string
-  preventiveMedicationStartedOn: string | null
+  preventiveMedications: PreventiveMedication[]
+}
+
+export function isPreventiveMedication(
+  value: unknown,
+): value is PreventiveMedication {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'startedOn' in value &&
+    (value.startedOn === null || typeof value.startedOn === 'string')
+  )
 }
 
 export function isTrackingPreferences(
@@ -12,11 +29,9 @@ export function isTrackingPreferences(
     value !== null &&
     'menstruationTracking' in value &&
     typeof value.menstruationTracking === 'boolean' &&
-    'preventiveMedicationName' in value &&
-    typeof value.preventiveMedicationName === 'string' &&
-    'preventiveMedicationStartedOn' in value &&
-    (value.preventiveMedicationStartedOn === null ||
-      typeof value.preventiveMedicationStartedOn === 'string')
+    'preventiveMedications' in value &&
+    Array.isArray(value.preventiveMedications) &&
+    value.preventiveMedications.every(isPreventiveMedication)
   )
 }
 

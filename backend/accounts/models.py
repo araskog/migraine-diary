@@ -28,8 +28,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     privacy_policy_version = models.CharField(max_length=32, blank=True, editable=False)
     is_demo = models.BooleanField(default=False, editable=False)
     menstruation_tracking_enabled = models.BooleanField(default=False)
-    preventive_medication_name = models.CharField(max_length=200, blank=True)
-    preventive_medication_started_on = models.DateField(null=True, blank=True)
     email = models.EmailField(unique=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
@@ -46,3 +44,16 @@ class User(AbstractBaseUser, PermissionsMixin):
                 Lower("email"), name="accounts_user_email_ci_unique"
             )
         ]
+
+
+class PreventiveMedication(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="preventive_medications",
+    )
+    name = models.CharField(max_length=200)
+    started_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
