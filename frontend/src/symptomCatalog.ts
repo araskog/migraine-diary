@@ -5,11 +5,11 @@ export const SYMPTOM_GROUPS = [
   {
     label: 'Pain characteristics',
     symptoms: [
-      { code: 'throbbing', label: 'Throbbing' },
-      { code: 'pressure', label: 'Pressure' },
-      { code: 'stabbing', label: 'Stabbing' },
-      { code: 'one_sided', label: 'One-sided' },
-      { code: 'both_sides', label: 'Both sides' },
+      { code: 'throbbing', label: 'Throbbing pain' },
+      { code: 'pressure', label: 'Pressure pain' },
+      { code: 'stabbing', label: 'Stabbing pain' },
+      { code: 'one_sided', label: 'Pain on one side' },
+      { code: 'both_sides', label: 'Pain on both sides' },
       { code: 'neck_pain', label: 'Neck pain' },
     ],
   },
