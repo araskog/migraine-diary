@@ -179,7 +179,7 @@ test('malformed optional details never become a successful load', async () => {
     { pain_severity: 11 },
     { pain_severity: 1.5 },
     { medication_taken: 'no' },
-    { on_period: 'yes' },
+    { on_period: 'sometimes' },
     { medication_name: null },
     { sleep: 'bad' },
     { sleep: null },
