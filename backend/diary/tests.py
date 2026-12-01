@@ -337,7 +337,7 @@ class DiaryEntryTests(TestCase):
             {"sleep_duration": "invalid"},
             {"sleep_duration": None},
             {"medication_taken": "sometimes"},
-            {"on_period": "yes"},
+            {"on_period": "sometimes"},
             {"medication_name": "x" * 201, "medication_taken": True},
             {"medication_name": "Synthetic medication"},
             {"status": "migraine_free", "pain_severity": 4},
