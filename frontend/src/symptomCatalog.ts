@@ -47,11 +47,15 @@ export const SYMPTOM_GROUPS = [
   },
 ] as const
 
-export const SYMPTOM_CODES = new Set(
+export const SYMPTOM_CODES = new Set<string>(
   SYMPTOM_GROUPS.flatMap((group) =>
     group.symptoms.map((symptom) => symptom.code),
   ),
 )
+
+export function isSymptomCode(code: string): code is SymptomCode {
+  return SYMPTOM_CODES.has(code)
+}
 
 export const SYMPTOM_LABEL_BY_CODE: Record<string, string> = Object.fromEntries(
   SYMPTOM_GROUPS.flatMap((group) =>

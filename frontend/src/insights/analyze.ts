@@ -1,5 +1,5 @@
 import type { DiaryEntry } from '../diary.ts'
-import { symptomLabel, SYMPTOM_CODES } from '../symptomCatalog.ts'
+import { isSymptomCode, symptomLabel } from '../symptomCatalog.ts'
 import {
   COMPOUND_LIFT_FACTOR,
   MAX_INSIGHT_LINES,
@@ -142,7 +142,7 @@ function symptomCounts(
   >()
   for (const day of days) {
     for (const code of day.symptoms) {
-      if (!SYMPTOM_CODES.has(code)) continue
+      if (!isSymptomCode(code)) continue
       const existing = counts.get(code)
       if (existing) {
         existing.count += 1
@@ -207,7 +207,7 @@ function rankFacts(candidates: InsightFact[]): InsightFact[] {
   const symptom = deduped.find((fact) => fact.kind === 'symptom_common')
   const others = deduped.filter((fact) => fact.kind !== 'symptom_common')
   const limit = symptom ? MAX_INSIGHT_LINES - 1 : MAX_INSIGHT_LINES
-  const picked = others.slice(0, limit)
+  const picked: InsightFact[] = others.slice(0, limit)
   if (symptom) picked.push(symptom)
   return picked.sort((a, b) => b.score - a.score)
 }
