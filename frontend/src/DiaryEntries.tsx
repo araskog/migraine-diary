@@ -116,9 +116,8 @@ export default function DiaryEntries({
           onClose={() => setPendingDate(null)}
           onConfirm={() => {
             if (pendingDate) {
-              setSelectionOpened(false)
               setDate(pendingDate)
-              if (!statuses.has(pendingDate)) setSelectionOpened(true)
+              setSelectionOpened(true)
             }
             setRevision((value) => value + 1)
             setPendingDate(null)
@@ -141,9 +140,8 @@ export default function DiaryEntries({
                   setPendingDate(value)
                   return
                 }
-                setSelectionOpened(false)
                 setDate(value)
-                if (!statuses.has(value)) setSelectionOpened(true)
+                setSelectionOpened(true)
               }
             }}
             firstDayOfWeek={1}
