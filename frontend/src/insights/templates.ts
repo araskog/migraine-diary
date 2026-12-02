@@ -42,6 +42,15 @@ function renderFact(fact: InsightFact): string {
       }
       return `On migraine days, ${parts.join(' and ')} come up most often.`
     }
+    case 'menstruation_migraine_overlap': {
+      const detail =
+        fact.onPeriodCount > 0 && fact.dayBeforeCount > 0
+          ? `${fact.onPeriodCount} on a period day and ${fact.dayBeforeCount} the day before`
+          : fact.onPeriodCount > 0
+            ? `${fact.onPeriodCount} on a period day`
+            : `${fact.dayBeforeCount} the day before a period day`
+      return `${fact.overlapCount} of ${fact.total} migraine days (${percent(fact.share)}) lined up with your cycle—${detail}.`
+    }
     default:
       return ''
   }

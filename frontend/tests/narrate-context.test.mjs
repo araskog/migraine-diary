@@ -23,6 +23,7 @@ test('narrate diary context includes loaded days without personal notes', () => 
   assert.equal(context.migraineDays, 1)
   assert.equal(context.days[0].symptoms[0], 'Nausea')
   assert.equal(context.days[0].pain_severity, 5)
+  assert.equal(context.days[0].on_period, null)
   assert.ok(!('personal_note' in context.days[0]))
   assert.equal(context.periodStart, '2026-01-06')
   assert.equal(context.periodEnd, '2026-01-06')
@@ -55,6 +56,7 @@ test('validate narrate body accepts diary context and all facts', () => {
           sleep_duration: null,
           sleep: null,
           medication_taken: null,
+          on_period: null,
           pain_severity: null,
           symptoms: [],
         },

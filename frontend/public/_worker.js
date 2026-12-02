@@ -88,6 +88,7 @@ function isNarrateDiaryDay(value) {
     (value.sleep === null || typeof value.sleep === 'string') &&
     (value.medication_taken === null ||
       typeof value.medication_taken === 'boolean') &&
+    (value.on_period === null || typeof value.on_period === 'boolean') &&
     (value.pain_severity === null || typeof value.pain_severity === 'number') &&
     Array.isArray(value.symptoms) &&
     value.symptoms.every((symptom) => typeof symptom === 'string')
@@ -258,7 +259,7 @@ Use only the data provided. Do not diagnose, predict, or invent numbers.
 Speak directly to the reader ("you"). Sound conversational, not like a formal report.
 Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
 Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
-When diary days are provided, weave in sleep, pain, medication taken (yes/no), and typical symptoms from those rows.
+When diary days are provided, weave in sleep, pain, medication taken (yes/no), on_period (menstruation yes/no when logged), and typical symptoms from those rows. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
 When totals are small, stay cautious without claiming strong trends.
 Weave the facts into a single flowing paragraph.
 Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:

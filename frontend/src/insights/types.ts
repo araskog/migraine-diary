@@ -41,6 +41,16 @@ export type InsightFact =
       migraineDayCount: number
       score: number
     }
+  | {
+      kind: 'menstruation_migraine_overlap'
+      onPeriodCount: number
+      dayBeforeCount: number
+      overlapCount: number
+      total: number
+      share: number
+      periodDaysLogged: number
+      score: number
+    }
 
 export type SymptomOverviewItem = {
   code: string
@@ -62,6 +72,7 @@ export type NarrateDiaryDay = {
   sleep_duration: string | null
   sleep: string | null
   medication_taken: boolean | null
+  on_period: boolean | null
   pain_severity: number | null
   symptoms: string[]
 }

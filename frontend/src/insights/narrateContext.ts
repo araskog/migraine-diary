@@ -24,6 +24,7 @@ function narrateDay(entry: DiaryEntry) {
     sleep_duration: entry.sleep_duration || null,
     sleep: entry.sleep || null,
     medication_taken: entry.medication_taken,
+    on_period: entry.on_period,
     pain_severity: entry.pain_severity,
     symptoms: entry.symptoms.map((code) => symptomLabel(code)),
   }
