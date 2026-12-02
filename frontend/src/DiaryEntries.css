@@ -5,15 +5,25 @@
 .diary-entries .diary-calendar-column {
   align-self: start;
   width: 100%;
-  max-width: 32.5rem;
+  max-width: 27.5rem;
   margin-inline: auto;
 }
 
 @media (min-width: 48em) {
   .diary-entries .diary-calendar-column {
     margin-inline: 0;
-    max-width: none;
   }
+}
+
+.diary-entries .diary-day-details-placeholder {
+  background: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-7)
+  );
+}
+
+.diary-entries .diary-day-details-empty {
+  min-height: 18rem;
 }
 
 .diary-entries .diary-day-details .diary-details-secondary {

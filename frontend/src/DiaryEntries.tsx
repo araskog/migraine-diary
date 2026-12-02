@@ -107,11 +107,7 @@ export default function DiaryEntries({
         loading={loading}
         csrfToken={csrfToken}
       />
-      <SimpleGrid
-        cols={{ base: 1, sm: current ? 2 : 1 }}
-        spacing="xl"
-        verticalSpacing="xl"
-      >
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xl">
         <ConfirmDialog
           opened={pendingDate !== null}
           title="Unsaved details"
@@ -149,7 +145,6 @@ export default function DiaryEntries({
               }
             }}
             firstDayOfWeek={1}
-            fullWidth
             maxLevel="year"
             onLevelChange={() => setSelectionOpened(false)}
             ariaLabels={{
@@ -258,7 +253,7 @@ export default function DiaryEntries({
             </Group>
           </Group>
         </Box>
-        {current && (
+        {current ? (
           <Paper
             component="section"
             className="diary-day-details"
@@ -277,7 +272,7 @@ export default function DiaryEntries({
                 </Text>
               </Stack>
               <DiaryEntryForm
-                key={`${date}-${current?.status ?? ''}-${revision}`}
+                key={`${date}-${current.status}-${revision}`}
                 date={date}
                 entry={current}
                 csrfToken={csrfToken}
@@ -293,6 +288,26 @@ export default function DiaryEntries({
                 onSignedOut={onSignedOut}
                 onSessionRefreshed={onSessionRefreshed}
               />
+            </Stack>
+          </Paper>
+        ) : (
+          <Paper
+            component="aside"
+            className="diary-day-details diary-day-details-placeholder"
+            withBorder
+            p="lg"
+            visibleFrom="sm"
+            aria-label="Daily details"
+          >
+            <Stack
+              gap="sm"
+              justify="center"
+              className="diary-day-details-empty"
+            >
+              <Text size="sm" className="diary-details-secondary" ta="center">
+                Select a day on the calendar and record migraine or
+                migraine-free to open daily details here.
+              </Text>
             </Stack>
           </Paper>
         )}

@@ -13,15 +13,19 @@
   margin-top: var(--mantine-spacing-lg);
 }
 
-.app .diary-section-toggle {
-  max-width: 27.5rem;
-  margin-inline: auto;
+.app .diary-section-tabs {
+  --tabs-list-gap: var(--mantine-spacing-xs);
 }
 
-@media (min-width: 48em) {
-  .app .diary-section-toggle {
-    max-width: 32.5rem;
-  }
+.app .diary-section-tabs .mantine-Tabs-list {
+  flex-wrap: nowrap;
+  gap: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.app .diary-section-tabs .mantine-Tabs-tab {
+  padding-inline: var(--mantine-spacing-xs);
+  font-weight: 600;
 }
 
 .app .app-header:has(+ .diary-page) {

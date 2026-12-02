@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
+import { ActionIcon, Menu, Stack, Tabs, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
@@ -171,39 +171,41 @@ export default function DiaryPage({
           />
         ) : (
           <>
-            <SegmentedControl
-              className="diary-section-toggle"
-              fullWidth
-              size="lg"
-              bg="var(--app-control-background)"
-              aria-label="Diary sections"
+            <Tabs
+              className="diary-section-tabs"
               value={section}
+              keepMounted={false}
               onChange={(value) => {
                 if (value === 'calendar' || value === 'insights') {
                   setSection(value)
                 }
               }}
-              disabled={busy || statusSaving}
-              data={[
-                { label: 'Calendar', value: 'calendar' },
-                { label: 'Pattern insights', value: 'insights' },
-              ]}
-            />
-            {section === 'calendar' ? (
-              <DiaryEntries
-                csrfToken={csrfToken}
-                disabled={busy || statusSaving}
-                saving={saving || statusSaving}
-                onStatusSavingChange={setStatusSaving}
-                dirty={dirty}
-                onDirtyChange={setDirty}
-                onSavingChange={setSaving}
-                onSignedOut={onSignedOut}
-                onSessionRefreshed={onSessionRefreshed}
-              />
-            ) : (
-              <DiaryInsights active />
-            )}
+            >
+              <Tabs.List aria-label="Diary sections">
+                <Tabs.Tab value="calendar" disabled={busy || statusSaving}>
+                  Calendar
+                </Tabs.Tab>
+                <Tabs.Tab value="insights" disabled={busy || statusSaving}>
+                  Pattern insights
+                </Tabs.Tab>
+              </Tabs.List>
+              <Tabs.Panel value="calendar" pt="lg">
+                <DiaryEntries
+                  csrfToken={csrfToken}
+                  disabled={busy || statusSaving}
+                  saving={saving || statusSaving}
+                  onStatusSavingChange={setStatusSaving}
+                  dirty={dirty}
+                  onDirtyChange={setDirty}
+                  onSavingChange={setSaving}
+                  onSignedOut={onSignedOut}
+                  onSessionRefreshed={onSessionRefreshed}
+                />
+              </Tabs.Panel>
+              <Tabs.Panel value="insights" pt="lg">
+                <DiaryInsights active={section === 'insights'} />
+              </Tabs.Panel>
+            </Tabs>
           </>
         )}
         <ErrorMessages messages={errors} />

@@ -6,6 +6,7 @@ import {
   Modal,
   Paper,
   SegmentedControl,
+  Tabs,
 } from '@mantine/core'
 import type { CSSVariablesResolver } from '@mantine/core'
 
@@ -37,6 +38,9 @@ export const theme = createTheme({
     }),
     Paper: Paper.extend({
       defaultProps: { radius: 'lg' },
+    }),
+    Tabs: Tabs.extend({
+      defaultProps: { color: 'sage', keepMounted: false },
     }),
   },
   colors: {
