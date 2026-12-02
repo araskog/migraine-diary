@@ -82,6 +82,34 @@ test('symptom fact surfaces most logged symptoms on migraine days', () => {
   assert.equal(symptom.items[0].count, 3)
 })
 
+test('menstruation overlap counts migraine on period and day before', () => {
+  const entries = [
+    migraineDay('2026-01-05', { on_period: true }),
+    migraineDay('2026-01-06'),
+    {
+      date: '2026-01-07',
+      status: 'migraine_free',
+      ...emptyDetails(),
+      on_period: true,
+    },
+    {
+      date: '2026-01-13',
+      status: 'migraine_free',
+      ...emptyDetails(),
+      on_period: true,
+    },
+  ]
+  const analysis = analyzeInsightFacts(entries)
+  const menstruation = analysis.facts.find(
+    (fact) => fact.kind === 'menstruation_migraine_overlap',
+  )
+  assert.ok(menstruation)
+  assert.equal(menstruation.onPeriodCount, 1)
+  assert.equal(menstruation.dayBeforeCount, 1)
+  assert.equal(menstruation.overlapCount, 2)
+  assert.equal(menstruation.total, 2)
+})
+
 test('weekday peak uses majority weekday on migraine days', () => {
   const mondays = [
     migraineDay('2026-01-05'),

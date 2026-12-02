@@ -180,6 +180,7 @@ export default function DiaryPage({
                 csrfToken={csrfToken}
                 disabled={busy || statusSaving}
                 saving={saving || statusSaving}
+                menstruationTracking={trackingPreferences.menstruationTracking}
                 onStatusSavingChange={setStatusSaving}
                 dirty={dirty}
                 onDirtyChange={setDirty}

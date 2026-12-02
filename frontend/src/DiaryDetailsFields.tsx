@@ -22,6 +22,7 @@ type DiaryDetailsFieldsProps = {
   status: DiaryStatus
   value: DiaryDetails
   disabled: boolean
+  menstruationTracking: boolean
   onChange: (value: DiaryDetails, save?: boolean) => void
 }
 
@@ -200,6 +201,28 @@ function SleepFields({
   )
 }
 
+function MenstruationCheckbox({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: DiaryDetails
+  disabled: boolean
+  onChange: (value: DiaryDetails, save?: boolean) => void
+}) {
+  return (
+    <Checkbox
+      label="I am menstruating today"
+      checked={value.on_period === true}
+      disabled={disabled}
+      onChange={(event) => {
+        const checked = event.currentTarget.checked
+        onChange({ ...value, on_period: checked })
+      }}
+    />
+  )
+}
+
 function PersonalNoteSection({
   value,
   disabled,
@@ -277,12 +300,20 @@ export default function DiaryDetailsFields({
   status,
   value,
   disabled,
+  menstruationTracking,
   onChange,
 }: DiaryDetailsFieldsProps) {
   if (status === 'migraine_free') {
     return (
       <Stack className="diary-details-fields" {...fieldStack}>
         <SleepFields value={value} disabled={disabled} onChange={onChange} />
+        {menstruationTracking && (
+          <MenstruationCheckbox
+            value={value}
+            disabled={disabled}
+            onChange={onChange}
+          />
+        )}
         <PersonalNoteSection
           value={value}
           disabled={disabled}
@@ -336,6 +367,13 @@ export default function DiaryDetailsFields({
         )}
       </Stack>
       <SleepFields value={value} disabled={disabled} onChange={onChange} />
+      {menstruationTracking && (
+        <MenstruationCheckbox
+          value={value}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      )}
       <PersonalNoteSection
         value={value}
         disabled={disabled}

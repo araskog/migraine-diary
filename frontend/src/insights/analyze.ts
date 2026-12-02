@@ -15,6 +15,7 @@ import type {
   SymptomOverview,
   SymptomOverviewItem,
 } from './types.ts'
+import { menstruationMigraineFact } from './menstruationFacts.ts'
 import { weekdayIndexFromDate, weekdayLabelFromDate } from './weekday.ts'
 
 function migraineDays(entries: DiaryEntry[]): DiaryEntry[] {
@@ -224,7 +225,8 @@ function dedupeFacts(facts: InsightFact[]): InsightFact[] {
   })
 }
 
-function collectInsightCandidates(migraine: DiaryEntry[]): InsightFact[] {
+function collectInsightCandidates(entries: DiaryEntry[]): InsightFact[] {
+  const migraine = migraineDays(entries)
   const candidates: InsightFact[] = []
   const weekday = weekdayPeakFact(migraine)
   if (weekday) candidates.push(weekday)
@@ -232,6 +234,8 @@ function collectInsightCandidates(migraine: DiaryEntry[]): InsightFact[] {
   if (sleepMode) candidates.push(sleepMode)
   const medication = medicationShareFact(migraine)
   if (medication) candidates.push(medication)
+  const menstruation = menstruationMigraineFact(entries)
+  if (menstruation) candidates.push(menstruation)
   const symptoms = symptomCommonFact(migraine)
   if (symptoms) candidates.push(symptoms)
   candidates.push(...compoundSleepWeekdayFacts(migraine))
@@ -241,7 +245,7 @@ function collectInsightCandidates(migraine: DiaryEntry[]): InsightFact[] {
 export function analyzeAllInsightFacts(entries: DiaryEntry[]): InsightFact[] {
   const migraine = migraineDays(entries)
   if (migraine.length < MIN_MIGRAINE_DAYS) return []
-  return dedupeFacts(collectInsightCandidates(migraine)).sort(
+  return dedupeFacts(collectInsightCandidates(entries)).sort(
     (a, b) => b.score - a.score,
   )
 }
@@ -252,7 +256,7 @@ export function analyzeInsightFacts(entries: DiaryEntry[]): InsightAnalysis {
   if (migraineDayCount < MIN_MIGRAINE_DAYS) {
     return { sufficientData: false, migraineDayCount, facts: [] }
   }
-  const ranked = rankFacts(collectInsightCandidates(migraine))
+  const ranked = rankFacts(collectInsightCandidates(entries))
   return {
     sufficientData: ranked.length > 0,
     migraineDayCount,

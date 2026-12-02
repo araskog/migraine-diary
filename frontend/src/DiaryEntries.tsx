@@ -32,6 +32,7 @@ type DiaryEntriesProps = {
   disabled: boolean
   saving: boolean
   dirty: boolean
+  menstruationTracking: boolean
   onDirtyChange: (dirty: boolean) => void
   onSavingChange: (saving: boolean) => void
   onStatusSavingChange: (saving: boolean) => void
@@ -44,6 +45,7 @@ export default function DiaryEntries({
   disabled,
   saving,
   dirty,
+  menstruationTracking,
   onDirtyChange,
   onSavingChange,
   onStatusSavingChange,
@@ -278,6 +280,7 @@ export default function DiaryEntries({
                 entry={current}
                 csrfToken={csrfToken}
                 disabled={disabled}
+                menstruationTracking={menstruationTracking}
                 onSaved={(saved) =>
                   setEntries((previous) => [
                     ...previous.filter((entry) => entry.date !== saved.date),

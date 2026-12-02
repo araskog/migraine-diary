@@ -29,7 +29,7 @@ The existing **Pattern insights** statistics view ([pattern-insights-mvp.md](pat
 - At most **4** insight lines (`K`), including a reserved slot for common symptoms when symptom data exists.
 - Compound sleep-duration × weekday facts require at least **3** supporting days and **1.5×** lift over baseline weekday share.
 
-Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medication_taken` (when answered), and symptom catalog codes on migraine days.
+Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medication_taken` (when answered), `on_period` (when answered), and symptom catalog codes on migraine days. Pattern facts may include **menstruation overlap**: migraine days on a logged period day or the calendar day before a logged period day, when at least two period days are logged in the window.
 
 Optional narrate payload **`diaryContext`**: diary days in the 90-day window (structured fields only), plus **`earlierMonths`** (monthly migraine totals before that window) so the model may contrast recent months with an earlier period when the data supports it. **`allFacts`** sends every ranked pattern fact, not only the cards shown. Personal notes and medication names are never sent (DI6).
 
@@ -52,7 +52,7 @@ Optional narrate payload **`diaryContext`**: diary days in the 90-day window (st
 | DI3 | With enough data, the user sees up to four numbered pattern observations (template wording), including common symptoms when logged, and a non-medical disclaimer. When narrate succeeds, an **AI assisted summary** paragraph appears above those observations. |
 | DI4 | Template wording works without Workers AI (local Vite dev and narrate failures); numbered observations stay visible. |
 | DI5 | When narrate succeeds in production, the summary reflects only supplied facts (no new clinical claims); narrate failure omits the summary block without breaking the page or hiding templates. |
-| DI6 | Narrate requests include no personal notes or medication names; only structured fact objects and per-day optional fields listed above. |
+| DI6 | Narrate requests include no personal notes or medication names; only structured fact objects and per-day optional fields listed above (including `on_period` when answered). |
 | DI7 | Insights update after diary saves without a full page reload. |
 | DI8 | Demo sessions see insights from sample data under the same rules, including optional AI summary when narrate succeeds in production. |
 

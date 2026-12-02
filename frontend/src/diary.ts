@@ -8,6 +8,7 @@ export type DiaryDetails = {
   pain_severity: number | null
   symptoms: string[]
   personal_note: string
+  on_period: boolean | null
 }
 
 export type DiaryEntry = { date: string; status: DiaryStatus } & DiaryDetails
@@ -21,6 +22,7 @@ export function emptyDetails(): DiaryDetails {
     pain_severity: null,
     symptoms: [],
     personal_note: '',
+    on_period: null,
   }
 }
 
@@ -87,7 +89,9 @@ function isEntry(value: unknown): value is DiaryEntry {
     isSymptoms(value.symptoms) &&
     'personal_note' in value &&
     typeof value.personal_note === 'string' &&
-    value.personal_note.length <= 2000
+    value.personal_note.length <= 2000 &&
+    'on_period' in value &&
+    (value.on_period === null || typeof value.on_period === 'boolean')
   )
 }
 

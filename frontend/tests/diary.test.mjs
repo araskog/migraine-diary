@@ -138,6 +138,7 @@ test('saving optional details retains explicit no and zero and sends clearing va
       pain_severity: 0,
       symptoms: ['nausea'],
       personal_note: 'Synthetic note',
+      on_period: false,
     },
     {
       medication_taken: true,
@@ -147,6 +148,7 @@ test('saving optional details retains explicit no and zero and sends clearing va
       pain_severity: 10,
       symptoms: [],
       personal_note: '',
+      on_period: true,
     },
     emptyDetails(),
   ]) {
@@ -177,6 +179,7 @@ test('malformed optional details never become a successful load', async () => {
     { pain_severity: 11 },
     { pain_severity: 1.5 },
     { medication_taken: 'no' },
+    { on_period: 'sometimes' },
     { medication_name: null },
     { sleep: 'bad' },
     { sleep: null },

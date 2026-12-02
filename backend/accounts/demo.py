@@ -146,6 +146,7 @@ def _diary_entry_from_spec(user, entry_date: date, spec: dict) -> DiaryEntry:
         sleep=spec.get("sleep", ""),
         sleep_duration=spec.get("sleep_duration", ""),
         symptoms=spec.get("symptoms", []),
+        on_period=spec.get("on_period"),
     )
 
 
