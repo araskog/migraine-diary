@@ -9,7 +9,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  Title,
 } from '@mantine/core'
 import { BarChart } from '@mantine/charts'
 import LoadingIndicator from './LoadingIndicator'
@@ -326,9 +325,6 @@ export default function DiaryInsights({ active }: DiaryInsightsProps) {
 
   return (
     <Stack gap="md" className="diary-insights-page">
-      <Title order={2} size="h3">
-        Pattern insights
-      </Title>
       {loading && <LoadingIndicator label="Loading pattern insights" />}
       <ErrorMessages messages={errors} />
       {!loading && insights && <InsightsContent insights={insights} />}
