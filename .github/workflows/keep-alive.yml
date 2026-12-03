@@ -1,16 +1,17 @@
-name: Keep production warm
+name: Verify production health
 on:
   schedule:
-    # Neon free suspends after a few minutes of inactivity; Vercel serverless also cold-starts.
-    - cron: '*/4 * * * *'
+    # Smoketest only: GitHub drops most sub-hourly scheduled runs (~10/day for */5).
+    # Production keep-alive uses workers/keep-warm (Cloudflare Cron Triggers).
+    - cron: '17 8 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: keep-production-warm
+  group: verify-production-health
   cancel-in-progress: false
 jobs:
-  warm:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Verify API health via Cloudflare Pages proxy
