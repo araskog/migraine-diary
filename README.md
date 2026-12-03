@@ -1,6 +1,12 @@
 # Migraine Diary
 
-Mobile-friendly app for tracking migraine days and getting insights on patterns.  
+Mobile-friendly diary for migraine days—calendar, optional wellness details, and pattern insights from your own entries.
+
+**[Try it live](https://migraine-diary.pages.dev/)** — click **Try the demo** for a sample diary (no signup).
+
+React + TypeScript (Vite, Mantine) · Django REST Framework · PostgreSQL. Production on Cloudflare Pages, Vercel, and Neon. Diary data uses an authenticated JSON API with server-side validation and CSRF on writes. Calendar insights use deterministic pattern facts; optional AI wording sends aggregates only (no personal notes or medication names). [Architecture](docs/architecture.md) · [Feature specs](docs/specs/).
+
+All rights reserved. Source is shown for portfolio review; not licensed for reuse.
 
 ## Prerequisites
 
