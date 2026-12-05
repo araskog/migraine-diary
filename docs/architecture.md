@@ -29,7 +29,17 @@ Vercel uses API-only Django settings with explicit allowed hosts and trusted fro
 
 Production traffic uses [Migraine Diary](https://migraine-diary.pages.dev/) on Cloudflare Pages. The legacy Render monolith configuration is removed from the repository; delete any remaining Render service in the Render dashboard so traffic and builds do not drift.
 
-On free tiers, Neon and Vercel scale down after idle time, so the first request after a quiet period can be noticeably slower. A scheduled [keep-alive workflow](../.github/workflows/keep-alive.yml) requests `GET /api/health/` every four minutes, which wakes the database and API without caching user responses.
+On free tiers, Neon suspends compute after about five minutes of inactivity and Vercel serverless cold-starts after idle time, so the first request after a quiet period can be noticeably slower. Warmth is maintained by a dedicated Cloudflare Worker ([`workers/keep-warm`](../workers/keep-warm/)) with a Cron Trigger every five minutes (`2-57/5 * * * *`, off the top of the hour). Each tick requests `GET /api/health/` through the same Cloudflare Pages origin as browsers (`migraine-diary.pages.dev`), which proxies to Vercel and runs `SELECT 1` on Neon.
+
+GitHub Actions `schedule` is best-effort and drops most sub-hourly runs, so it cannot keep Neon within its five-minute window. The [daily health workflow](../.github/workflows/keep-alive.yml) (`17 8 * * *` UTC) only smoketests the public path; it is not a keep-alive.
+
+Deploy or update the worker after changing its code:
+
+```sh
+cd workers/keep-warm && npx wrangler@4 deploy
+```
+
+Use a Cloudflare API token with Workers Scripts edit access for the account that owns the worker. Optional: set `HEALTH_URL` in `wrangler.toml` `[vars]` or as a Worker secret when using a custom domain.
 
 ## Later Direction
 

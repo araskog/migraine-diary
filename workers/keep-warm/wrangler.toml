@@ -1,0 +1,10 @@
+name = "migraine-diary-keep-warm"
+main = "index.js"
+compatibility_date = "2026-12-03"
+
+# Wakes Vercel and Neon via the same Pages → API path browsers use.
+[triggers]
+crons = ["2-57/5 * * * *"]
+
+[vars]
+HEALTH_URL = "https://migraine-diary.pages.dev/api/health/"
