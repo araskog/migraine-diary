@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review an open GitHub PR using Matt Pocock's Standards + Spec axes, then publish two separate GitHub pull request reviews with inline comments. Use for PR review, rechecks after new commits, and before merge. Not for uncommitted working-tree-only review.
+description: Review an open GitHub PR using Matt Pocock's Standards + Spec axes, then publish axis reports on GitHub (local gh review API, or ManagePullRequest post_comment on Cloud Agents). Use for PR review, rechecks after new commits, and before merge. Not for uncommitted working-tree-only review.
 ---
 
 # Review a PR on GitHub
@@ -40,17 +40,19 @@ For each axis:
 
 ## 4. Publish to GitHub
 
-Publish **two** pull request reviews on the same PR (Standards first, then Spec), per [reviews.md](../../../docs/agents/reviews.md#publish-to-github).
+Publish **two** axis reports on the same PR (Standards first, then Spec). Choose the path for your environment **before** calling review APIs — see [reviews.md](../../../docs/agents/reviews.md#publish-to-github).
 
-- Put actionable items on the **correct diff line** as review comments where possible.
-- Put findings that cannot be anchored inline in that review's body.
-- Choose `COMMENT`, `REQUEST_CHANGES`, or `APPROVE` per review based on findings (`APPROVE` only when that axis has no unresolved defects).
-
-**Cloud Agents:** VM `gh` often cannot write reviews (403 `Resource not accessible by integration`). Use the **ManagePullRequest** tool — two `post_comment` calls (Standards, then Spec) on the PR URL, plus `post_comment` with `path`/`line` for inline findings. See [reviews.md § Cloud Agents](../../../docs/agents/reviews.md#cloud-agents-gh-403).
+**Cloud Agents (Cursor VM):** Do **not** call shell `gh api …/pulls/…/reviews` or `gh pr review` (they usually 403). Use **ManagePullRequest** only: two `post_comment` calls (Standards, then Spec) on the PR, plus `post_comment` with `path`/`line`/`side=RIGHT` for inline findings. Details: [reviews.md § Cloud Agents](../../../docs/agents/reviews.md#cloud-agents-gh-403).
 
 **Local / user `gh`:** Prefer `gh api` or `gh pr review` as in [reviews.md](../../../docs/agents/reviews.md#publish-to-github).
 
-If neither path can post, state the limitation in chat; do not claim reviews were published.
+For both paths:
+
+- Put actionable items on the **correct diff line** as review comments where possible.
+- Put findings that cannot be anchored inline in that axis comment body.
+- Choose `COMMENT`, `REQUEST_CHANGES`, or `APPROVE` per axis based on findings (`APPROVE` only when that axis has no unresolved defects).
+
+Confirm publication on the PR (conversation comments and/or review API — see [Check reviews](../../../docs/agents/reviews.md#check-reviews-on-the-pr)) before claiming success in chat. If neither path can post, state the limitation in chat; do not claim reviews were published.
 
 Never merge. Do not request auto-merge.
 
