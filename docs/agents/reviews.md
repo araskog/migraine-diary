@@ -5,7 +5,7 @@ Reviews are **layer 3** of the workflow: CI (layer 2) runs in GitHub Actions; **
 | When | Skill | Output |
 | ---- | ----- | ------ |
 | During implementation (pre-push) | [`code-review`](../../.agents/skills/code-review/SKILL.md) | Chat report; fix before opening the PR |
-| Open PR, before merge / after fixes | [`review-pr`](../../.agents/skills/review-pr/SKILL.md) | **Two GitHub PR reviews** (Standards + Spec) |
+| Open PR, before merge / after fixes | [`review-pr`](../../.agents/skills/review-pr/SKILL.md) | **Standards + Spec** on the PR |
 
 ## `/code-review` (Standards + Spec)
 
@@ -24,7 +24,7 @@ The committed [`review-pr`](../../.agents/skills/review-pr/SKILL.md) skill:
 
 1. Pins the PR base and head SHAs.
 2. Runs the same **Standards** and **Spec** analysis as `code-review`.
-3. Posts **two separate GitHub pull request reviews** so humans and later agents can read history on the PR.
+3. Publishes two axis reports on the PR (Standards first, then Spec).
 
 Required before merge for non-trivial work (issue or spec link), and after any push that addresses prior review comments.
 
@@ -32,17 +32,19 @@ Required before merge for non-trivial work (issue or spec link), and after any p
 
 Use the PR head **commit SHA** (`headRefOid` from `gh pr view`).
 
-**Inspect the diff for line anchors**
+#### Cloud Agents (`gh` 403)
 
-```sh
-gh pr diff <number>
-# or
-git diff <base-sha>...<head-sha>
-```
+On Cursor Cloud Agent VMs, shell `gh` uses a restricted GitHub App installation token. Calls such as `gh api …/pulls/…/reviews`, `gh pr review`, and `gh pr comment` often return **403** (`Resource not accessible by integration`). That is expected; do not treat it as a misconfigured repo. **Do not retry** those APIs.
 
-**Submit one axis** (repeat for Standards, then Spec):
+Publish with the agent **ManagePullRequest** tool (`post_comment` on the open PR):
 
-Prefer a single review submission per axis with inline comments. Example using the GitHub API (`gh`):
+1. Post **two** top-level comments — first **Standards**, then **Spec** — each with the axis heading, short `base`..`head` SHAs, summary, limitations, and the intended verdict (`COMMENT`, `REQUEST_CHANGES`, or `APPROVE` when that axis has no unresolved defects).
+2. For inline findings, call `post_comment` with `path`, `line`, and `side=RIGHT` (line on the **head** side of the diff).
+3. Confirm the comments appear on the PR before claiming success in chat (`gh pr view <number> --comments` and **Files changed**; an empty `.../pulls/.../reviews` response is normal).
+
+#### Local (`gh` API)
+
+Inspect the diff for line anchors (`gh pr diff <number>` or `git diff <base-sha>...<head-sha>`). Prefer one review submission per axis with inline comments:
 
 ```sh
 gh api \
@@ -63,20 +65,11 @@ Summary…' \
 
 Add one `comments[]` entry per inline finding (path, **line on the new file**, `side=RIGHT`, body). Findings without a stable line go in `body` only.
 
-**Events**
+**Events:** `COMMENT` (feedback), `REQUEST_CHANGES` (blocking defects), `APPROVE` (no unresolved defects on that axis).
 
-- `COMMENT` — feedback without blocking
-- `REQUEST_CHANGES` — unresolved defects on that axis
-- `APPROVE` — only when that axis has no unresolved defects
+If inline submission fails (line mismatch), fall back to `gh pr review <number> --comment --body-file <file>` for that axis and note missing inlines in the body.
 
-If inline submission fails (permissions, line mismatch), fall back to `gh pr review <number> --comment --body-file <file>` for that axis and note missing inlines in the body.
-
-**Check reviews on the PR**
-
-```sh
-gh pr view <number> --comments
-gh api repos/araskog/migraine-diary/pulls/<PR_NUMBER>/reviews
-```
+Confirm with `gh pr view <number> --comments` and `gh api repos/araskog/migraine-diary/pulls/<PR_NUMBER>/reviews`.
 
 ## CI (layer 2)
 
