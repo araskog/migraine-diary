@@ -25,7 +25,7 @@ Run Matt skills from `.agents/skills/` after [installing](#skills) them.
 
 1. **Branch** — Task branch; reuse for the same task.
 2. **`/implement`** or **`/implement-spec`** — [`implement`](../../.agents/skills/implement/SKILL.md), [`implement-spec`](../../.agents/skills/implement-spec/SKILL.md). Prefer **`/tdd`** ([`tdd`](../../.agents/skills/tdd/SKILL.md)) at agreed seams. Read [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) first.
-3. **Checks** — Run [README](../../README.md) commands for every touched area. Report gaps honestly.
+3. **Checks** — Run [local development](../local-development.md) commands for every touched area. Report gaps honestly.
 4. **`/code-review`** — Compare `main...HEAD` ([`code-review`](../../.agents/skills/code-review/SKILL.md)). Fix or defer findings; re-run after material changes.
 5. **`/pr`** — PR body ([`pr`](../../.agents/skills/pr/SKILL.md)). Link the issue or spec. Update docs in the same PR when behavior or setup changes.
 6. **Push** — Open or update the PR; CI (layer 2) runs on GitHub.
