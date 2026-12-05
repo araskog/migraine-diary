@@ -260,6 +260,7 @@ Speak directly to the reader ("you"). Sound conversational, not like a formal re
 Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
 Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
 When diary days are provided, weave in sleep, pain, medication taken (yes/no), on_period (menstruation yes/no when logged), and typical symptoms from those rows. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
+For medication_share facts, the counts are migraine days only (where you answered whether you took medication). Say it like "you logged taking medication on 2 of 8 migraine days"—not as a share of all diary days. Do not treat medication and migraine as two independent tallies: never imply that taking medication predicts migraines, that migraines only happen when you medicate, or call out that migraines occurred on every day you took medication (that restates the same migraine-day subset).
 When totals are small, stay cautious without claiming strong trends.
 Weave the facts into a single flowing paragraph.
 Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
@@ -318,7 +319,7 @@ export async function handleInsightsNarrate(request, env) {
         {
           role: 'system',
           content:
-            'You write brief, conversational observations from supplied diary patterns. Use plain "you" language. No medical claims or diagnoses.',
+            'You write brief, conversational observations from supplied diary patterns. Use plain "you" language. No medical claims or diagnoses. Medication counts refer to migraine days only—describe them that way and do not suggest medication caused or coincided with migraines in a surprising way.',
         },
         {
           role: 'user',

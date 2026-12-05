@@ -172,6 +172,15 @@ test('narrate prompt favors conversational wording', () => {
   assert.match(prompt, /not like a formal report/)
 })
 
+test('narrate prompt guides medication wording on migraine days only', () => {
+  const prompt = narratePrompt([
+    { kind: 'medication_share', yesCount: 2, answered: 8, share: 0.25 },
+  ])
+  assert.match(prompt, /medication_share/)
+  assert.match(prompt, /migraine days only/)
+  assert.match(prompt, /not as a share of all diary days/)
+})
+
 test('narrate prompt includes analysis time scope when diary context is set', () => {
   const prompt = narratePrompt(
     [{ kind: 'weekday_peak', weekday: 'Monday', count: 3, total: 6 }],
