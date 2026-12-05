@@ -1,6 +1,6 @@
 # Migraine Diary
 
-Mobile-friendly diary for migraine days—calendar, optional wellness details, and pattern insights from your own entries.
+Mobile-friendly app for tracking migraine days and getting insights on patterns.
 
 **[Try it live](https://migraine-diary.pages.dev/)** — click **Try the demo** for a sample diary (no signup).
 
