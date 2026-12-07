@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review an open GitHub PR using Matt Pocock's Standards + Spec axes, then publish two separate GitHub pull request reviews with inline comments. Use for PR review, rechecks after new commits, and before merge. Not for uncommitted working-tree-only review.
+description: Review an open GitHub PR using Matt Pocock's Standards + Spec axes, then publish axis reports on the PR per docs/agents/reviews.md. Use for PR review, rechecks after new commits, and before merge. Not for uncommitted working-tree-only review.
 ---
 
 # Review a PR on GitHub
@@ -40,12 +40,9 @@ For each axis:
 
 ## 4. Publish to GitHub
 
-Publish **two** pull request reviews on the same PR (Standards first, then Spec), per [reviews.md](../../../docs/agents/reviews.md#publish-to-github).
+Follow [Publish to GitHub](../../../docs/agents/reviews.md#publish-to-github) in `reviews.md` (Cloud Agents vs local `gh` — do not duplicate those steps here).
 
-- Put actionable items on the **correct diff line** as review comments where possible.
-- Put findings that cannot be anchored inline in that review's body.
-- Choose `COMMENT`, `REQUEST_CHANGES`, or `APPROVE` per review based on findings (`APPROVE` only when that axis has no unresolved defects).
-- If the token cannot post reviews, state the limitation in chat; do not claim they were published.
+If publication fails, state the limitation in chat; do not claim reviews were published.
 
 Never merge. Do not request auto-merge.
 

@@ -9,7 +9,7 @@
 | Database | PostgreSQL: durable records associated with their owners. |
 | `docs/` | Architecture, feature specifications, and agent workflow. |
 
-`frontend/src/` contains the React application. `backend/config/` contains Django settings and routing; `backend/health/` contains the readiness API and tests. The foundation uses Node.js 24, Python 3.13, Django 5.2 LTS, and PostgreSQL 17. Dependency versions are locked in `frontend/package-lock.json` and `backend/uv.lock`. See [README](../README.md) for setup and verified commands.
+`frontend/src/` contains the React application. `backend/config/` contains Django settings and routing; `backend/health/` contains the readiness API and tests. The foundation uses Node.js 24, Python 3.13, Django 5.2 LTS, and PostgreSQL 17. Dependency versions are locked in `frontend/package-lock.json` and `backend/uv.lock`. See [local development](local-development.md) for setup and verified commands.
 
 The browser calls the backend API, never PostgreSQL directly. Client validation improves feedback; the backend enforces validation and ownership checks.
 
@@ -27,9 +27,9 @@ The React frontend runs on Cloudflare Pages, the Django API runs on Vercel, and 
 
 Vercel uses API-only Django settings with explicit allowed hosts and trusted frontend origins. Application traffic uses Neon's pooled connection; migrations use a separate direct connection.
 
-Production traffic uses [Migraine Diary](https://migraine-diary.pages.dev/) on Cloudflare Pages. The legacy Render monolith configuration is removed from the repository; delete any remaining Render service in the Render dashboard so traffic and builds do not drift.
+Production traffic uses [Migraine Diary](https://migraine-diary.pages.dev/) on Cloudflare Pages.
 
-On free tiers, Neon and Vercel scale down after idle time, so the first request after a quiet period can be noticeably slower. A scheduled [keep-alive workflow](../.github/workflows/keep-alive.yml) requests `GET /api/health/` every four minutes, which wakes the database and API without caching user responses.
+On free tiers, Neon and Vercel scale down after idle time, so the first request after a quiet period can be noticeably slower. A scheduled [keep-alive workflow](../.github/workflows/keep-alive.yml) requests `GET /api/health/`, which wakes the database and API without caching user responses.
 
 ## Later Direction
 
