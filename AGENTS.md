@@ -8,14 +8,14 @@ When [workflow](docs/agents/workflow.md) names a skill, or the user invokes one 
 
 ## Project and Navigation
 
-Migraine Diary tracks migraine days. The application lives in `frontend/` (React/TypeScript/Vite) and `backend/` (Django REST Framework/PostgreSQL). See [README](README.md) for verified setup and checks.
+Migraine Diary tracks migraine days. The application lives in `frontend/` (React/TypeScript/Vite) and `backend/` (Django REST Framework/PostgreSQL). See [local development](docs/local-development.md) for verified setup and checks.
 
 - [Workflow](docs/agents/workflow.md) — plan → implement → review → PR → merge (layer 1).
 - [Reviews](docs/agents/reviews.md) — **`/code-review`** (local) and [`review-pr`](.agents/skills/review-pr/SKILL.md) (Standards + Spec on GitHub).
 - [Architecture](docs/architecture.md), [coding standards](CODING_STANDARDS.md), [specifications](docs/specs/), [glossary](GLOSSARY.md).
 - Shipped milestones include [First Usable Diary](docs/specs/first-usable-diary.md), [Diary details](docs/specs/diary-details.md), [Account and privacy](docs/specs/account-and-privacy.md), and [Demo mode](docs/specs/demo-mode.md). Planned work includes [Expanded diary fields](docs/specs/expanded-diary-fields.md) and [Diary insights narrative](docs/specs/diary-insights.md) (see [Pattern insights MVP](docs/specs/pattern-insights-mvp.md) for statistics).
 
-README covers setup and checks; specifications define agreed behavior; PR descriptions cover the problem, final behavior, and scope. Commit messages and review comments hold rationale, verification results, and review follow-ups. Avoid duplicating these sources.
+`docs/local-development.md` covers setup and checks; specifications define agreed behavior; PR descriptions cover the problem, final behavior, and scope. Commit messages and review comments hold rationale, verification results, and review follow-ups. Avoid duplicating these sources.
 
 ## Working Rules
 

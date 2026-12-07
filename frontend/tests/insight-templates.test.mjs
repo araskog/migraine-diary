@@ -36,3 +36,17 @@ test('template wording reads naturally for ranked facts', () => {
     ),
   )
 })
+
+test('medication share template uses migraine-day wording', () => {
+  const entries = Array.from({ length: 8 }, (_, index) =>
+    migraineDay(`2026-01-${String(index + 1).padStart(2, '0')}`, {
+      medication_taken: index < 2,
+    }),
+  )
+  const lines = templateInsightLines(analyzeInsightFacts(entries))
+  assert.ok(
+    lines.some((line) =>
+      /^You logged medication on 2 of 8 \(25%\) migraine days\.$/.test(line),
+    ),
+  )
+})
