@@ -1,6 +1,6 @@
 # Diary Insights (narrative v1)
 
-Status: Planned.
+Status: Complete.
 
 ## Goal and Scope
 
@@ -12,7 +12,7 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 - **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI summary paragraph** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows).
 - Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
-The existing **Pattern insights** statistics view ([pattern-insights-mvp.md](pattern-insights-mvp.md)) remains available as a separate tab; this spec covers the calendar-panel assistant wording.
+Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md](pattern-insights-mvp.md)).
 
 ## Non-goals (v1)
 
