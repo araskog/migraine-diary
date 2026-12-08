@@ -37,6 +37,33 @@ test('template wording reads naturally for ranked facts', () => {
   )
 })
 
+test('menstruation template avoids redundant cycle breakdown for a single on-period migraine', () => {
+  const entries = [
+    migraineDay('2026-01-05', { on_period: true }),
+    migraineDay('2026-01-06'),
+    migraineDay('2026-01-07'),
+    migraineDay('2026-01-08'),
+    migraineDay('2026-01-09'),
+    migraineDay('2026-01-10'),
+    migraineDay('2026-01-11'),
+    migraineDay('2026-01-12'),
+    {
+      date: '2026-01-20',
+      status: 'migraine_free',
+      ...emptyDetails(),
+      on_period: true,
+    },
+  ]
+  const lines = templateInsightLines(analyzeInsightFacts(entries))
+  assert.ok(
+    lines.some((line) =>
+      /^1 of 8 migraine days \(13%\) fell on a period day you logged\.$/.test(
+        line,
+      ),
+    ),
+  )
+})
+
 test('medication share template uses migraine-day wording', () => {
   const entries = Array.from({ length: 8 }, (_, index) =>
     migraineDay(`2026-01-${String(index + 1).padStart(2, '0')}`, {
