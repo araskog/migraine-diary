@@ -19,7 +19,7 @@ Follow the vendored [`code-review`](../code-review/SKILL.md) skill through its a
 
 Sub-agents must not see each other's reports or implementation chat. Reviewers are read-only (no project file edits).
 
-If `code-review` is not installed, tell the user to run `npx skills@latest add mattpocock/skills`.
+If [`.agents/skills/code-review/SKILL.md`](../code-review/SKILL.md) is missing, stop and report a broken checkout; `code-review` is vendored in this repository.
 
 ## 3. Prepare two GitHub review bodies
 
