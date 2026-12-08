@@ -43,9 +43,7 @@ Use a Cloudflare API token with Workers Scripts edit access for the account that
 
 ## Later Direction
 
-Keep diary capabilities API-first. The browser, a planned public MCP service, and the in-app assistant must use the same backend validation and ownership rules. The MCP service and in-app AI chat will share one set of tool definitions and execution handlers backed by diary operations. Strands Agents is a candidate for the agent runtime and MCP integration. See [AI Chat and MCP Diary Tools](specs/first-mcp-integration.md) for scope, authorization, and acceptance criteria.
-
-Deterministic pattern insights ([pattern insights MVP](specs/pattern-insights-mvp.md)) and narrative insight cards ([diary insights](specs/diary-insights.md)) use client-ranked facts; optional wording calls **Cloudflare Workers AI** from the Pages worker (`/api/insights/narrate/`) with template fallback. Conversational assistant chat remains in [first MCP integration](specs/first-mcp-integration.md).
+Keep diary capabilities API-first. [AI chat and MCP diary tools](specs/first-mcp-integration.md) are the next milestone: shared tool handlers for the in-app assistant and a public MCP endpoint. [Pattern insights MVP](specs/pattern-insights-mvp.md) and [diary insights](specs/diary-insights.md) are shipped.
 
 ## References
 
