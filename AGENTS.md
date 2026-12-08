@@ -33,19 +33,17 @@ Check relevant official guidance when changing tools, frameworks, or agent workf
 
 Agree test boundaries per feature. Completion requires acceptance criteria and required checks to pass, and review findings to be resolved or explicitly accepted by the owner. Report unavailable checks and remaining limitations; do not claim they passed.
 
-Keep this guide current as the repository develops. When changing agent instructions, follow the [`writing-for-agents`](.agents/skills/writing-for-agents/SKILL.md) skill after it is installed.
+Keep this guide current as the repository develops. When changing agent instructions, follow [`writing-for-agents`](.agents/skills/writing-for-agents/SKILL.md).
 
 ## Agent skills
 
-Matt Pocock skills install into `.agents/skills/` (gitignored; only [`review-pr`](.agents/skills/review-pr/SKILL.md) is committed). Pin versions in [`skills-lock.json`](skills-lock.json).
+Workflow skills from [Matt Pocock’s collection](https://github.com/mattpocock/skills) are **vendored in git** (pinned via [`skills-lock.json`](skills-lock.json)) so Cloud Agents have them after `git checkout`. Other skills in the lockfile stay optional and install into `.agents/skills/` (gitignored).
 
-**Install or refresh:** `npx skills@latest add mattpocock/skills`, or restore from the lockfile: `npx skills@latest experimental_install -a cursor -y --frozen-lockfile`.
+**Committed for agents** (see [`docs/agents/workflow.md`](docs/agents/workflow.md)): [`triage`](.agents/skills/triage/SKILL.md), [`to-spec`](.agents/skills/to-spec/SKILL.md), [`to-tickets`](.agents/skills/to-tickets/SKILL.md), [`implement`](.agents/skills/implement/SKILL.md), [`implement-spec`](.agents/skills/implement-spec/SKILL.md), [`tdd`](.agents/skills/tdd/SKILL.md), [`code-review`](.agents/skills/code-review/SKILL.md), [`pr`](.agents/skills/pr/SKILL.md), [`review-pr`](.agents/skills/review-pr/SKILL.md) (repo-specific), [`writing-for-agents`](.agents/skills/writing-for-agents/SKILL.md).
 
-**Environment builds:** [`.cursor/environment.json`](.cursor/environment.json) runs the restore command during the image build so every fresh workspace has the same skills on disk. Point your remote agent environment at that file, or run the same restore command once in a fresh VM.
+**Refresh vendored copies** after updating `skills-lock.json`: from the repo root run `npx skills@latest experimental_install -a cursor -y --frozen-lockfile`, then `git add -f` the committed skill directories above.
 
-**In git:** [`review-pr`](.agents/skills/review-pr/SKILL.md) — PR review history on GitHub.
-
-**After install:** [`implement`](.agents/skills/implement/SKILL.md), [`tdd`](.agents/skills/tdd/SKILL.md), [`code-review`](.agents/skills/code-review/SKILL.md), [`pr`](.agents/skills/pr/SKILL.md); intake: [`triage`](.agents/skills/triage/SKILL.md), [`to-spec`](.agents/skills/to-spec/SKILL.md), [`to-tickets`](.agents/skills/to-tickets/SKILL.md).
+**Optional extras:** `npx skills@latest add mattpocock/skills` or full lockfile restore. [`.cursor/environment.json`](.cursor/environment.json) may run restore during environment builds for local tooling.
 
 ### Issue tracker
 
