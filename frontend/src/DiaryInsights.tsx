@@ -274,7 +274,7 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             <MigraineStapleChart
               title="Sleep duration during migraine days"
-              description="Migraine days grouped by logged sleep duration."
+              description="Migraine days grouped by sleep duration."
               staples={sliceStaples(insights.sleep_duration, {
                 shortLabels: true,
               })}
@@ -282,7 +282,7 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
             />
             <MigraineStapleChart
               title="Sleep quality on migraine days"
-              description="Migraine days grouped by logged sleep quality."
+              description="Migraine days grouped by sleep quality."
               staples={sliceStaples(insights.sleep_quality, {
                 shortLabels: true,
               })}
