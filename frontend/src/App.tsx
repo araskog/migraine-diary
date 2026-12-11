@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button, Container, Stack, Text, Title } from '@mantine/core'
 import LoadingIndicator from './LoadingIndicator'
 import AccountForm from './AccountForm'
 import AppHeader from './AppHeader'
 import DemoInvite from './DemoInvite'
-import DiaryPage from './DiaryPage'
+
+const DiaryPage = lazy(() => import('./DiaryPage'))
 import { startDemoSession } from './demo'
 import { getSession } from './session'
 import type { Session } from './session'
@@ -119,14 +120,18 @@ function App() {
         />
       )}
       {page === 'diary' && session?.user && (
-        <DiaryPage
-          email={session.user.email}
-          isDemo={session.user.isDemo}
-          csrfToken={session.csrfToken}
-          trackingPreferences={session.user.trackingPreferences}
-          onSignedOut={finishSignOut}
-          onSessionRefreshed={setSession}
-        />
+        <Suspense
+          fallback={<LoadingIndicator fullPage label="Loading diary" />}
+        >
+          <DiaryPage
+            email={session.user.email}
+            isDemo={session.user.isDemo}
+            csrfToken={session.csrfToken}
+            trackingPreferences={session.user.trackingPreferences}
+            onSignedOut={finishSignOut}
+            onSessionRefreshed={setSession}
+          />
+        </Suspense>
       )}
       {import.meta.env.DEV && (
         <Text c="dimmed" size="xs" mt="xl" ta="center">
