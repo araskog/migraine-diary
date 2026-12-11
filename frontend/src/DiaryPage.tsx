@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
 import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
-import DiaryInsights from './DiaryInsights'
 import AccountSettings from './AccountSettings'
+
+const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
 import { DemoHeaderBrand } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
@@ -189,7 +190,11 @@ export default function DiaryPage({
                 onSessionRefreshed={onSessionRefreshed}
               />
             ) : (
-              <DiaryInsights active />
+              <Suspense
+                fallback={<LoadingIndicator label="Loading pattern insights" />}
+              >
+                <DiaryInsights active />
+              </Suspense>
             )}
           </>
         )}
