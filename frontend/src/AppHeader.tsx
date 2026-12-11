@@ -54,7 +54,7 @@ export default function AppHeader({
         )}
         {brandExtra}
       </Group>
-      <Group gap="xs" wrap="nowrap">
+      <Group gap="xs" wrap="nowrap" className="app-header-actions">
         <Tooltip label={themeLabel}>
           <ActionIcon
             aria-label={themeLabel}

@@ -35,6 +35,37 @@
 
 .app .app-brand {
   min-width: 0;
+  align-items: center;
+}
+
+.app .app-header-actions {
+  flex-shrink: 0;
+}
+
+.app .demo-mode-badge {
+  flex-shrink: 0;
+  margin-inline-start: 0.25rem;
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.app .demo-create-account {
+  flex-shrink: 0;
+}
+
+.app .demo-cta-label-short {
+  display: none;
+}
+
+@media (max-width: 36em) {
+  .app .demo-cta-label-full {
+    display: none;
+  }
+
+  .app .demo-cta-label-short {
+    display: inline;
+  }
 }
 
 .app .app-brand-home {
