@@ -149,19 +149,23 @@ function MigraineStapleChart({
           series={[
             {
               name: 'migraineDays',
-              color: 'migraine.6',
+              color: 'migraine.5',
               label: 'Migraine days',
             },
           ]}
           withLegend={false}
           withTooltip
           withBarValueLabel
-          tickLine="x"
+          tickLine="none"
           gridAxis="y"
           maxBarWidth={isCompact ? 28 : 36}
-          barProps={{ radius: 8 }}
-          yAxisProps={{ allowDecimals: false, width: 28 }}
-          xAxisProps={{ interval: 0, tickMargin: 6, height: 36 }}
+          barProps={{ radius: 6, minPointSize: 4 }}
+          yAxisProps={{ allowDecimals: false, width: 32, tickCount: 5 }}
+          xAxisProps={{ interval: 0, tickMargin: 8, height: 40 }}
+          gridProps={{
+            strokeDasharray: '4 6',
+            strokeOpacity: 0.35,
+          }}
         />
       </Box>
     </Paper>
