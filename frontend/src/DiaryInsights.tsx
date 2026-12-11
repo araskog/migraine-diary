@@ -248,7 +248,7 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
         <StatCard
           label="Medication taken"
           value={medDays}
-          hint={`Days you logged taking medication in the last ${window_days} days`}
+          hint={`Days you took medication in the last ${window_days} days`}
         />
         <StatCard
           label="Average pain"
