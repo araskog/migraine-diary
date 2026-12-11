@@ -202,8 +202,8 @@ export default function AccountForm({
                         I explicitly consent to Migraine Diary storing and using
                         my health entries to provide my diary, as described in
                         the{' '}
-                        <PrivacyPolicyLink>privacy policy</PrivacyPolicyLink>.
-                        I can withdraw consent by deleting my account.
+                        <PrivacyPolicyLink>privacy policy</PrivacyPolicyLink>. I
+                        can withdraw consent by deleting my account.
                       </Text>
                     }
                   />
