@@ -39,3 +39,14 @@
   overflow: hidden;
   min-width: 0;
 }
+
+.diary-insights-section .recharts-cartesian-axis-tick-value {
+  fill: light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-4));
+  font-size: 0.75rem;
+}
+
+.diary-insights-section .recharts-label-list text {
+  fill: light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-3));
+  font-size: 0.7rem;
+  font-weight: 600;
+}

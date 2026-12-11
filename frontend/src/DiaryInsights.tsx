@@ -150,19 +150,23 @@ function MigraineStapleChart({
           series={[
             {
               name: 'migraineDays',
-              color: 'migraine.6',
+              color: 'migraine.5',
               label: 'Migraine days',
             },
           ]}
           withLegend={false}
           withTooltip
           withBarValueLabel
-          tickLine="x"
+          tickLine="none"
           gridAxis="y"
           maxBarWidth={isCompact ? 28 : 36}
-          barProps={{ radius: 8 }}
-          yAxisProps={{ allowDecimals: false, width: 28 }}
-          xAxisProps={{ interval: 0, tickMargin: 6, height: 36 }}
+          barProps={{ radius: 6, minPointSize: 4 }}
+          yAxisProps={{ allowDecimals: false, width: 32, tickCount: 5 }}
+          xAxisProps={{ interval: 0, tickMargin: 8, height: 40 }}
+          gridProps={{
+            strokeDasharray: '4 6',
+            strokeOpacity: 0.35,
+          }}
         />
       </Box>
     </Paper>
@@ -245,7 +249,7 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
         <StatCard
           label="Medication taken"
           value={medDays}
-          hint={`Days you logged taking medication in the last ${window_days} days`}
+          hint={`Days you took medication in the last ${window_days} days`}
         />
         <StatCard
           label="Average pain"
@@ -255,8 +259,8 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
           )}
           hint={
             summary.pain_answered_migraine_days > 0
-              ? `On ${summary.pain_answered_migraine_days} migraine days with pain logged`
-              : 'Log pain on migraine days to see this'
+              ? `On ${summary.pain_answered_migraine_days} migraine days`
+              : 'Add pain on migraine days to see this'
           }
         />
       </SimpleGrid>
@@ -270,16 +274,16 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
           />
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             <MigraineStapleChart
-              title="Sleep duration"
-              description="Migraine days per logged sleep duration."
+              title="Sleep duration during migraine days"
+              description="Migraine days grouped by sleep duration."
               staples={sliceStaples(insights.sleep_duration, {
                 shortLabels: true,
               })}
               layout="compact"
             />
             <MigraineStapleChart
-              title="Sleep quality"
-              description="Migraine days per logged sleep quality."
+              title="Sleep quality on migraine days"
+              description="Migraine days grouped by sleep quality."
               staples={sliceStaples(insights.sleep_quality, {
                 shortLabels: true,
               })}
@@ -288,7 +292,7 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
           </SimpleGrid>
           <MigraineStapleChart
             title="Common symptoms"
-            description="How often each symptom was logged on migraine days (most frequent on the left)."
+            description="How often each symptom appears on migraine days (most frequent on the left)."
             staples={sliceStaples(insights.symptoms, { limit: 8 })}
           />
         </Stack>
