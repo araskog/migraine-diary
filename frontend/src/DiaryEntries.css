@@ -6,6 +6,32 @@
   align-self: start;
 }
 
+.diary-entries .diary-day-details {
+  background: var(--app-insights-surface);
+  border-color: var(--app-insights-border);
+  box-shadow: var(--app-insights-shell-shadow);
+  align-self: start;
+}
+
+@media (min-width: 48em) {
+  .diary-entries .diary-day-details {
+    position: sticky;
+    top: var(--mantine-spacing-md);
+  }
+}
+
+.diary-entries .diary-day-details-header {
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-insights-border);
+}
+
+.diary-entries .diary-day-details-swatch {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--mantine-radius-sm);
+  flex-shrink: 0;
+}
+
 .diary-entries .diary-day-details .diary-details-secondary {
   color: light-dark(var(--mantine-color-gray-8), var(--mantine-color-dimmed));
 }

@@ -31,6 +31,20 @@ export function calendarDayVisualClass(visual: CalendarDayVisual): string {
   return `calendar-day-visual calendar-day-visual--${visual}`
 }
 
+export function calendarStatusSummary(
+  status: DiaryStatus,
+  painSeverity?: number | null,
+): string {
+  if (status === 'migraine_free') return 'Migraine-free day'
+  if (painSeverity === null || painSeverity === undefined) {
+    return 'Migraine day — log pain to show severity color'
+  }
+  const band = painSeverityBand(painSeverity)
+  const bandLabel =
+    band === 'mild' ? 'Mild' : band === 'moderate' ? 'Moderate' : 'Severe'
+  return `Migraine day — ${bandLabel} pain (${painSeverity}/10)`
+}
+
 export function calendarDayDescription(
   status?: DiaryStatus,
   painSeverity?: number | null,

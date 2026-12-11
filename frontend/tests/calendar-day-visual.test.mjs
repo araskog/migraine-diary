@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   calendarDayDescription,
   calendarDayVisual,
+  calendarStatusSummary,
   painSeverityBand,
   summarizeVisibleMonth,
 } from '../src/calendarDayVisual.ts'
@@ -24,6 +25,14 @@ test('calendar day visual respects status and optional pain', () => {
   assert.equal(calendarDayVisual('migraine', 2), 'pain_mild')
   assert.equal(calendarDayVisual('migraine', 5), 'pain_moderate')
   assert.equal(calendarDayVisual('migraine', 9), 'pain_severe')
+})
+
+test('calendar status summary describes migraine severity for the details panel', () => {
+  assert.equal(
+    calendarStatusSummary('migraine_free', null),
+    'Migraine-free day',
+  )
+  assert.match(calendarStatusSummary('migraine', 5), /Moderate pain \(5\/10\)/)
 })
 
 test('calendar day description includes medication when taken', () => {
