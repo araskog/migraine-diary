@@ -95,6 +95,14 @@
   line-height: 1.2;
 }
 
+.app .account-intro-points {
+  max-width: 22rem;
+}
+
+.app .account-intro-points .mantine-List-itemWrapper {
+  align-items: flex-start;
+}
+
 .app .account-form {
   min-width: 0;
   padding: var(--mantine-spacing-xl);
