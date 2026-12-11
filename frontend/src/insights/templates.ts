@@ -59,7 +59,7 @@ function renderFact(fact: InsightFact): string {
 
 export function templateInsightLines(analysis: InsightAnalysis): string[] {
   if (analysis.migraineDayCount < 1) {
-    return ['Log migraine days in your diary to see pattern insights.']
+    return ['Log migraine days in your diary to see insights on the calendar.']
   }
   if (analysis.facts.length === 0) {
     return [
