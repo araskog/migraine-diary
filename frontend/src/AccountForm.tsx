@@ -131,7 +131,7 @@ export default function AccountForm({
                   </ThemeIcon>
                 }
               >
-                Track your migraines on a calendar.
+                Track your migraines in a calendar.
               </List.Item>
               <List.Item
                 icon={
@@ -140,7 +140,7 @@ export default function AccountForm({
                   </ThemeIcon>
                 }
               >
-                Add sleep, symptoms, and medications when you want more detail.
+                Add sleep, symptoms, and medications.
               </List.Item>
               <List.Item
                 icon={
@@ -149,7 +149,8 @@ export default function AccountForm({
                   </ThemeIcon>
                 }
               >
-                Review pattern insights and AI-assisted summaries.
+                Get insights on patterns and AI-assisted analysis of potential
+                triggers.
               </List.Item>
             </List>
           </Stack>
