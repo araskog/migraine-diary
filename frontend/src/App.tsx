@@ -42,6 +42,10 @@ function App() {
     }
   }, [attempt])
 
+  useEffect(() => {
+    if (page === 'account' && session) void importDiaryPage()
+  }, [page, session])
+
   function openDiary(next: Session) {
     void importDiaryPage()
     setSession(next)
@@ -58,7 +62,10 @@ function App() {
     if (!session || demoBusy || formBusy) return
     setDemoBusy(true)
     setDemoErrors([])
-    const result = await startDemoSession(session.csrfToken)
+    const [result] = await Promise.all([
+      startDemoSession(session.csrfToken),
+      importDiaryPage(),
+    ])
     if (result.ok) {
       openDiary(result.session)
     } else {

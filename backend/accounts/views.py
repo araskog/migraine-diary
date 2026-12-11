@@ -63,9 +63,11 @@ def diary_entries_payload(user):
     return DiaryEntryOutput(entries, many=True).data
 
 
-def identity(request):
+def identity(request, *, diary_entries=None):
     if not request.user.is_authenticated:
         return {"user": None, "csrfToken": get_token(request)}
+    if diary_entries is None:
+        diary_entries = diary_entries_payload(request.user)
     payload = {
         "user": {
             "email": request.user.email,
@@ -73,7 +75,7 @@ def identity(request):
             "trackingPreferences": tracking_preferences_payload(request.user),
         },
         "csrfToken": get_token(request),
-        "diaryEntries": diary_entries_payload(request.user),
+        "diaryEntries": diary_entries,
     }
     return payload
 
@@ -211,9 +213,10 @@ def start_demo(request):
     reference_date = timezone.localdate(
         timezone.now(), start.validated_data["timezone"]
     )
-    user = create_demo_user(reference_date=reference_date)
+    user, seeded_entries = create_demo_user(reference_date=reference_date)
     login(request, user)
-    return Response(identity(request), status=201)
+    diary_entries = DiaryEntryOutput(seeded_entries, many=True).data
+    return Response(identity(request, diary_entries=diary_entries), status=201)
 
 
 @never_cache
