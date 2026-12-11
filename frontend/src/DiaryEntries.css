@@ -37,10 +37,10 @@
   cursor: default;
 }
 
+/* Migraine-free: neutral surface — traffic light is migraine severity only */
 .diary-entries .calendar-day-visual--migraine_free {
   background-color: var(--app-calendar-migraine-free);
-  box-shadow: inset 0 0 0 1px
-    light-dark(var(--mantine-color-green-3), var(--mantine-color-green-8));
+  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
 }
 
 .diary-entries .calendar-day-visual--pain_mild {
@@ -76,24 +76,30 @@
   color: var(--mantine-color-white);
 }
 
+.diary-entries [data-selected].calendar-day-visual--unrecorded:hover,
+.diary-entries [data-selected].calendar-day-visual--unrecorded:active,
 .diary-entries
-  [data-selected].calendar-day-visual:not(.calendar-day-visual--unrecorded) {
-  box-shadow: inset 0 0 0 2px var(--mantine-color-sage-8);
+  .calendar-day-busy[data-selected].calendar-day-visual--unrecorded:hover,
+.diary-entries
+  .calendar-day-busy[data-selected].calendar-day-visual--unrecorded:active {
+  background-color: var(--app-calendar-selected-hover);
+  color: var(--mantine-color-white);
 }
 
-.diary-entries [data-selected]:hover,
-.diary-entries [data-selected]:active {
-  background-color: var(--app-calendar-selected-hover);
+/* Recorded days: keep severity fill; ring selection instead of sage fill */
+.diary-entries
+  .diary-calendar-column
+  [data-selected].calendar-day-visual:not(.calendar-day-visual--unrecorded) {
+  color: var(--mantine-color-text);
+  --mantine-color-white: var(--mantine-color-text);
+  box-shadow:
+    inset 0 0 0 2px var(--mantine-color-sage-8),
+    0 0 0 1px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
 }
 
 .diary-entries .calendar-day-busy:not([data-selected]):hover,
 .diary-entries .calendar-day-busy:not([data-selected]):active {
   background-color: transparent;
-}
-
-.diary-entries .calendar-day-busy[data-selected]:hover,
-.diary-entries .calendar-day-busy[data-selected]:active {
-  background-color: var(--app-calendar-selected);
 }
 
 .diary-entries .calendar-legend-swatch {
@@ -130,6 +136,8 @@
   background-color: var(--app-calendar-migraine-unrated);
 }
 
+.diary-entries .month-summary-swatch--migraine_free,
 .diary-entries .calendar-legend-swatch--migraine_free {
   background-color: var(--app-calendar-migraine-free);
+  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
 }
