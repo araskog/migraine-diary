@@ -9,7 +9,7 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 **v1 delivers:**
 
 - Deterministic **ranked facts** computed in the browser from diary entries in a **90-day rolling window** ending on the user’s local today (same window as [pattern insights](pattern-insights-mvp.md)), from entries already loaded for the calendar.
-- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI summary paragraph** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows).
+- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows). The summary is a variable-length synthesis (brief when patterns stand alone, longer only when cross-pattern or month-over-month insight is supported); it must not repeat the numbered card wording.
 - Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
 Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md](pattern-insights-mvp.md)).
