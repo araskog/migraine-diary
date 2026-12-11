@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import type { FormEvent } from 'react'
 import ErrorMessages from './ErrorMessages'
-import PrivacyNotice, { privacyVersion } from './PrivacyNotice'
+import { PrivacyPolicyLink, privacyVersion } from './PrivacyNotice'
 import { getSession, isSession } from './session'
 import type { Session } from './session'
 
@@ -192,13 +192,20 @@ export default function AccountForm({
                     numbers, or a password similar to your email.
                   </Text>
                 </Stack>
-                <PrivacyNotice />
                 {mode === 'register' && (
                   <Checkbox
                     name="health_consent"
                     required
                     disabled={inactive}
-                    label="I explicitly consent to Migraine Diary storing and using my health entries to provide my diary. I can withdraw consent by deleting my account."
+                    label={
+                      <Text component="span" size="sm">
+                        I explicitly consent to Migraine Diary storing and using
+                        my health entries to provide my diary, as described in
+                        the{' '}
+                        <PrivacyPolicyLink>privacy policy</PrivacyPolicyLink>.
+                        I can withdraw consent by deleting my account.
+                      </Text>
+                    }
                   />
                 )}
                 <ErrorMessages messages={allErrors} />
