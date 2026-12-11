@@ -258,8 +258,8 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
           )}
           hint={
             summary.pain_answered_migraine_days > 0
-              ? `On ${summary.pain_answered_migraine_days} migraine days with pain logged`
-              : 'Log pain on migraine days to see this'
+              ? `On ${summary.pain_answered_migraine_days} migraine days`
+              : 'Add pain on migraine days to see this'
           }
         />
       </SimpleGrid>
@@ -291,7 +291,7 @@ function InsightsContent({ insights }: { insights: DiaryInsights }) {
           </SimpleGrid>
           <MigraineStapleChart
             title="Common symptoms"
-            description="How often each symptom was logged on migraine days (most frequent on the left)."
+            description="How often each symptom appears on migraine days (most frequent on the left)."
             staples={sliceStaples(insights.symptoms, { limit: 8 })}
           />
         </Stack>
