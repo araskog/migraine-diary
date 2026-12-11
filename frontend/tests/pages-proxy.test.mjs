@@ -174,7 +174,7 @@ test('narrate prompt asks for short synthesis without repeating cards', () => {
       answered: 8,
     },
   ])
-  assert.match(prompt, /2 sentences maximum/)
+  assert.match(prompt, /Scale length to how much additive insight/)
   assert.match(prompt, /Do NOT restate those cards/)
   assert.match(prompt, /additive only/)
   assert.match(prompt, /Counting rules/)
@@ -200,7 +200,7 @@ test('parseNarrateLines caps length for long model output', () => {
   const long = Array.from({ length: 120 }, () => word).join(' ')
   const lines = parseNarrateLines(`${long}.`)
   assert.equal(lines.length, 1)
-  assert.ok(lines[0].split(/\s+/).length <= 80)
+  assert.ok(lines[0].split(/\s+/).length <= 130)
 })
 
 test('narrate prompt guides medication wording on migraine days only', () => {

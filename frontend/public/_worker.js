@@ -2,8 +2,8 @@ export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
 const MAX_FACTS = 4
 const MAX_ALL_FACTS = 24
 const MAX_NARRATE_DAYS = 400
-const MAX_LINES = 2
-const MAX_NARRATE_WORDS = 80
+const MAX_LINES = 4
+const MAX_NARRATE_WORDS = 130
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
 const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 
@@ -294,11 +294,16 @@ export function narratePrompt(facts, options = {}) {
     diaryContext != null
       ? `\nDiary context (structured fields only; for tone and scope—not for re-counting). Prefer fact JSON for all numbers:\n${JSON.stringify(diaryContext)}`
       : ''
-  return `Write a very short synthesis for migraine diary patterns: 2 sentences maximum, about 40–75 words total.
+  return `Write a synthesis paragraph for migraine diary patterns. Scale length to how much additive insight you have—do not pad.
+
+Length guide:
+- If the patterns mostly stand alone with little new to connect: 1–2 sentences (about 35–55 words).
+- If you can meaningfully tie patterns together, add context such as pain spread, or contrast with earlierMonths: up to a short paragraph (about 3–5 sentences, under 120 words).
+Stop when you run out of relevant synthesis; never fill space by restating facts.
 
 The reader will see numbered cards directly below that already state each pattern fact (weekday peaks, sleep on migraine days, common symptoms, medication counts, and similar). Do NOT restate those cards. Do not list every symptom, weekday, or count that already appears on a card. Skip reopening medication or sleep statistics unless you connect two patterns in one new sentence.
 
-Your job is additive only: what stands out when the patterns are read together, one cautious takeaway in plain language, or one brief contrast with earlierMonths when clearly supported. Use only the supplied data. Do not diagnose, predict, or invent numbers. When totals are small, stay tentative.
+Your job is additive only: what stands out when the patterns are read together, cautious takeaways in plain language. Use only the supplied data. Do not diagnose, predict, or invent numbers. When totals are small, stay tentative.
 
 Speak directly to the reader ("you"). Sound warm and direct, not stiff. Avoid filler such as "it's interesting to see", "keeping track over", "based on your logs", "you reported", or "statistics".
 
@@ -360,12 +365,12 @@ export async function handleInsightsNarrate(request, env) {
 
   try {
     const result = await env.AI.run(NARRATE_MODEL, {
-      max_tokens: 120,
+      max_tokens: 180,
       messages: [
         {
           role: 'system',
           content:
-            'You write a very short synthesis (about 40–75 words) from supplied diary patterns. Numbered cards below your text already list each fact—never repeat them. Add only a cautious "read together" takeaway. If you use a number, take it from the fact JSON and counting rules; never re-tally from diary rows. Plain "you" language. No medical claims or diagnoses.',
+            'You write a variable-length synthesis from supplied diary patterns: brief when there is little to add beyond the cards, longer only when you have real cross-pattern or month-over-month insight. Numbered cards below already list each fact—never repeat them. If you use a number, take it from the fact JSON and counting rules; never re-tally from diary rows. Plain "you" language. No medical claims or diagnoses.',
         },
         {
           role: 'user',
