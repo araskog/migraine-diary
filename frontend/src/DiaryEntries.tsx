@@ -305,7 +305,7 @@ export default function DiaryEntries({
               <Text size="sm" c="dimmed">
                 {date === today
                   ? "Mark today's status on the calendar to add details."
-                  : 'Mark this day\'s status on the calendar to add details.'}
+                  : "Mark this day's status on the calendar to add details."}
               </Text>
             </Stack>
           )}
