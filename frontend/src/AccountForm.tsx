@@ -119,33 +119,23 @@ export default function AccountForm({
             <Stack gap="md">
               <Title order={2}>Get to know your migraine patterns.</Title>
               <Text c="dimmed">
-                Track migraine days over time and build a clearer picture of your
-                experience.
+                Track migraine days over time and build a clearer picture of
+                your experience.
               </Text>
             </Stack>
             <List spacing="sm" size="sm" className="account-intro-points">
               <List.Item
                 icon={
-                  <ThemeIcon
-                    color="sage"
-                    variant="light"
-                    radius="xl"
-                    size={28}
-                  >
+                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
                     <IconCalendar size={16} aria-hidden />
                   </ThemeIcon>
                 }
               >
-                Mark migraine and migraine-free days on a simple calendar.
+                Track your migraines on a calendar.
               </List.Item>
               <List.Item
                 icon={
-                  <ThemeIcon
-                    color="sage"
-                    variant="light"
-                    radius="xl"
-                    size={28}
-                  >
+                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
                     <IconNotes size={16} aria-hidden />
                   </ThemeIcon>
                 }
@@ -154,17 +144,12 @@ export default function AccountForm({
               </List.Item>
               <List.Item
                 icon={
-                  <ThemeIcon
-                    color="sage"
-                    variant="light"
-                    radius="xl"
-                    size={28}
-                  >
+                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
                     <IconChartBar size={16} aria-hidden />
                   </ThemeIcon>
                 }
               >
-                Review pattern insights from your last three months.
+                Review pattern insights and AI-assisted summaries.
               </List.Item>
             </List>
           </Stack>
