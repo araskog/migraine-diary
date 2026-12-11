@@ -8,7 +8,7 @@ import DiaryEntries from './DiaryEntries'
 import DiaryInsights from './DiaryInsights'
 import AccountSettings from './AccountSettings'
 import ConfirmDialog from './ConfirmDialog'
-import { DemoHeaderBrand } from './DemoNotice'
+import { DemoBadge, DemoCreateAccountButton } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
@@ -108,16 +108,15 @@ export default function DiaryPage({
         }}
       />
       <AppHeader
-        brandExtra={
-          isDemo ? (
-            <DemoHeaderBrand
-              busy={activityDisabled}
-              onCreateAccount={() => requestLeave('create-account')}
-            />
-          ) : undefined
-        }
+        brandExtra={isDemo ? <DemoBadge /> : undefined}
         onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
       >
+        {isDemo ? (
+          <DemoCreateAccountButton
+            busy={activityDisabled}
+            onCreateAccount={() => requestLeave('create-account')}
+          />
+        ) : null}
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
             <ActionIcon aria-label="Account menu" aria-expanded={accountOpen}>

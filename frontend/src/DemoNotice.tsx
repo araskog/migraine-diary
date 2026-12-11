@@ -1,36 +1,40 @@
-import { Badge, Button, Group } from '@mantine/core'
+import { Badge, Button } from '@mantine/core'
 
-type DemoHeaderBrandProps = {
+export function DemoBadge() {
+  return (
+    <Badge
+      className="demo-mode-badge"
+      variant="outline"
+      color="gray"
+      radius="sm"
+      size="sm"
+    >
+      Demo
+    </Badge>
+  )
+}
+
+type DemoCreateAccountButtonProps = {
   busy?: boolean
   onCreateAccount: () => void
 }
 
-export function DemoHeaderBrand({
+export function DemoCreateAccountButton({
   busy,
   onCreateAccount,
-}: DemoHeaderBrandProps) {
+}: DemoCreateAccountButtonProps) {
   return (
-    <Group gap="xs" wrap="nowrap" className="demo-header-actions">
-      <Badge
-        className="demo-header-badge"
-        color="pink"
-        variant="light"
-        radius="sm"
-      >
-        Demo
-      </Badge>
-      <Button
-        className="app-brand-demo-cta"
-        color="sage"
-        radius="xl"
-        variant="light"
-        size="compact-sm"
-        disabled={busy}
-        onClick={onCreateAccount}
-      >
-        <span className="demo-cta-label-full">Create account</span>
-        <span className="demo-cta-label-short">Sign up</span>
-      </Button>
-    </Group>
+    <Button
+      className="demo-create-account"
+      color="sage"
+      variant="light"
+      size="compact-sm"
+      radius="md"
+      disabled={busy}
+      onClick={onCreateAccount}
+    >
+      <span className="demo-cta-label-full">Create account</span>
+      <span className="demo-cta-label-short">Sign up</span>
+    </Button>
   )
 }

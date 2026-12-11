@@ -38,39 +38,20 @@
   align-items: center;
 }
 
-@media (max-width: 47.99em) {
-  .app .app-brand {
-    flex-wrap: wrap;
-  }
-}
-
-.app .demo-header-actions {
+.app .app-header-actions {
   flex-shrink: 0;
-  min-width: 0;
 }
 
-@media (max-width: 47.99em) {
-  .app .demo-header-actions {
-    flex: 1 1 100%;
-  }
-}
-
-.app .demo-header-badge {
+.app .demo-mode-badge {
   flex-shrink: 0;
+  margin-inline-start: 0.25rem;
   text-transform: none;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
-.app .app-brand-demo-cta {
-  flex-shrink: 1;
-  min-width: 0;
-  height: auto;
-  min-height: unset;
-  padding: 0.22em 0.8em;
-  font-size: clamp(0.78rem, 2.8vw, 0.95rem);
-  font-weight: 600;
-  line-height: 1.2;
+.app .demo-create-account {
+  flex-shrink: 0;
 }
 
 .app .demo-cta-label-short {
