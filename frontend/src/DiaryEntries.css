@@ -6,33 +6,63 @@
   align-self: start;
 }
 
+.diary-entries .diary-day-details {
+  background: var(--app-insights-surface);
+  border-color: var(--app-insights-border);
+  box-shadow: var(--app-insights-shell-shadow);
+  align-self: start;
+}
+
+@media (min-width: 48em) {
+  .diary-entries .diary-day-details {
+    position: sticky;
+    top: var(--mantine-spacing-md);
+  }
+}
+
+.diary-entries .diary-day-details-header {
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-insights-border);
+}
+
+.diary-entries .diary-day-details-swatch {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--mantine-radius-sm);
+  flex-shrink: 0;
+}
+
 .diary-entries .diary-day-details .diary-details-secondary {
   color: light-dark(var(--mantine-color-gray-8), var(--mantine-color-dimmed));
 }
 
 .diary-entries .calendar-day {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   line-height: 1.1;
 }
 
-.diary-entries .calendar-marker {
-  height: 1.1em;
-  font-size: 0.8em;
-  font-weight: 700;
+.diary-entries .calendar-day-med,
+.diary-entries .calendar-legend-med {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-calendar-migraine-mark);
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: var(--mantine-radius-xs);
 }
 
-.diary-entries .migraine {
-  color: var(--app-migraine);
+.diary-entries .calendar-day-med {
+  margin-top: 0.15em;
+  padding: 0.1em 0.2em;
+  line-height: 0;
 }
 
-.diary-entries .migraine_free {
-  color: light-dark(var(--mantine-color-sage-7), var(--mantine-color-sage-3));
-}
-
-.diary-entries [data-selected] .calendar-marker {
-  color: inherit;
+.diary-entries .calendar-legend-med {
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .diary-entries .future {
@@ -47,17 +77,64 @@
   cursor: default;
 }
 
-.diary-entries [data-selected] .calendar-marker.migraine {
-  color: var(--app-migraine);
+/* Migraine-free: neutral surface — traffic light is migraine severity only */
+.diary-entries .calendar-day-visual--migraine_free {
+  background-color: var(--app-calendar-migraine-free);
+  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
 }
 
-.diary-entries [data-selected] {
+.diary-entries .calendar-day-visual--pain_mild {
+  background-color: var(--app-calendar-pain-mild);
+}
+
+.diary-entries .calendar-day-visual--pain_moderate {
+  background-color: var(--app-calendar-pain-moderate);
+}
+
+.diary-entries .calendar-day-visual--pain_severe {
+  background-color: var(--app-calendar-pain-severe);
+}
+
+.diary-entries .calendar-day-visual--migraine_unrated {
+  background-color: var(--app-calendar-migraine-unrated);
+}
+
+.diary-entries .calendar-day-visual:not([data-selected]):hover,
+.diary-entries .calendar-day-visual:not([data-selected]):active {
+  filter: brightness(0.97);
+}
+
+.diary-entries
+  .calendar-day-busy.calendar-day-visual:not([data-selected]):hover,
+.diary-entries
+  .calendar-day-busy.calendar-day-visual:not([data-selected]):active {
+  filter: none;
+}
+
+.diary-entries [data-selected].calendar-day-visual--unrecorded {
   background-color: var(--app-calendar-selected);
+  color: var(--mantine-color-white);
 }
 
-.diary-entries [data-selected]:hover,
-.diary-entries [data-selected]:active {
+.diary-entries [data-selected].calendar-day-visual--unrecorded:hover,
+.diary-entries [data-selected].calendar-day-visual--unrecorded:active,
+.diary-entries
+  .calendar-day-busy[data-selected].calendar-day-visual--unrecorded:hover,
+.diary-entries
+  .calendar-day-busy[data-selected].calendar-day-visual--unrecorded:active {
   background-color: var(--app-calendar-selected-hover);
+  color: var(--mantine-color-white);
+}
+
+/* Recorded days: keep severity fill; ring selection instead of sage fill */
+.diary-entries
+  .diary-calendar-column
+  [data-selected].calendar-day-visual:not(.calendar-day-visual--unrecorded) {
+  color: var(--mantine-color-text);
+  --mantine-color-white: var(--mantine-color-text);
+  box-shadow:
+    inset 0 0 0 2px var(--mantine-color-sage-8),
+    0 0 0 1px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
 }
 
 .diary-entries .calendar-day-busy:not([data-selected]):hover,
@@ -65,7 +142,42 @@
   background-color: transparent;
 }
 
-.diary-entries .calendar-day-busy[data-selected]:hover,
-.diary-entries .calendar-day-busy[data-selected]:active {
-  background-color: var(--app-calendar-selected);
+.diary-entries .calendar-legend-swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: var(--mantine-radius-xs);
+  flex-shrink: 0;
+}
+
+.diary-entries .month-summary-swatch {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: var(--mantine-radius-xs);
+  flex-shrink: 0;
+}
+
+.diary-entries .month-summary-swatch--pain_mild,
+.diary-entries .calendar-legend-swatch--pain_mild {
+  background-color: var(--app-calendar-pain-mild);
+}
+
+.diary-entries .month-summary-swatch--pain_moderate,
+.diary-entries .calendar-legend-swatch--pain_moderate {
+  background-color: var(--app-calendar-pain-moderate);
+}
+
+.diary-entries .month-summary-swatch--pain_severe,
+.diary-entries .calendar-legend-swatch--pain_severe {
+  background-color: var(--app-calendar-pain-severe);
+}
+
+.diary-entries .month-summary-swatch--migraine_unrated,
+.diary-entries .calendar-legend-swatch--migraine_unrated {
+  background-color: var(--app-calendar-migraine-unrated);
+}
+
+.diary-entries .month-summary-swatch--migraine_free,
+.diary-entries .calendar-legend-swatch--migraine_free {
+  background-color: var(--app-calendar-migraine-free);
+  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
 }

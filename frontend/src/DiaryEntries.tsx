@@ -10,22 +10,26 @@ import {
   Text,
   Title,
 } from '@mantine/core'
+import { IconPill } from '@tabler/icons-react'
 import { DatePicker } from '@mantine/dates'
 import LoadingIndicator from './LoadingIndicator'
 import DiaryEntryForm from './DiaryEntryForm'
 import DiaryStatusPicker from './DiaryStatusPicker'
 import ConfirmDialog from './ConfirmDialog'
 import ErrorMessages from './ErrorMessages'
-import { dateLabel, loadEntries, localDate, statusLabel } from './diary'
+import {
+  calendarDayDescription,
+  calendarDayVisual,
+  calendarDayVisualClass,
+  calendarStatusSummary,
+  summarizeVisibleMonth,
+} from './calendarDayVisual'
+import { dateLabel, loadEntries, localDate } from './diary'
+import DiaryMonthSummary from './DiaryMonthSummary'
 import InsightsPanel from './InsightsPanel'
-import type { DiaryEntry, DiaryStatus } from './diary'
+import type { DiaryEntry } from './diary'
 import type { Session } from './session'
 import './DiaryEntries.css'
-
-const statusIcons: Record<DiaryStatus, string> = {
-  migraine: '●',
-  migraine_free: '○',
-}
 
 type DiaryEntriesProps = {
   csrfToken: string
@@ -63,7 +67,12 @@ export default function DiaryEntries({
   const [attempt, setAttempt] = useState(0)
   const today = localDate()
   const current = entries.find((entry) => entry.date === date)
-  const statuses = new Map(entries.map((entry) => [entry.date, entry.status]))
+  const entriesByDate = new Map(entries.map((entry) => [entry.date, entry]))
+  const monthSummary = summarizeVisibleMonth(entries, visibleMonth)
+  const visibleMonthLabel = new Intl.DateTimeFormat(undefined, {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${visibleMonth.slice(0, 7)}-15T12:00:00`))
 
   useEffect(() => {
     const controller = new AbortController()
@@ -158,33 +167,65 @@ export default function DiaryEntries({
               nextYear: 'Next year',
             }}
             maxDate={today}
-            size="lg"
-            withCellSpacing={false}
+            size="md"
+            withCellSpacing
             weekendDays={[]}
-            getDayProps={(day) => ({
-              disabled: day > today,
-              'aria-disabled': disabled || saving || day > today,
-              className:
-                (disabled || saving) && day <= today
-                  ? 'calendar-day-busy'
-                  : undefined,
-              'aria-label': `${dateLabel(day)}, ${day > today ? 'Future date' : statusLabel(statuses.get(day))}`,
-              onClick: () => {
-                if (disabled || saving || day > today) return
-                if (day === date) setSelectionOpened(true)
+            styles={{
+              monthCell: {
+                padding: '0.1875rem',
               },
-            })}
+              day: {
+                borderRadius: 'var(--mantine-radius-sm)',
+                minHeight: '2.75rem',
+                height: 'auto',
+                width: '100%',
+                fontSize: 'var(--mantine-font-size-sm)',
+              },
+              weekdaysRow: {
+                marginBottom: '0.25rem',
+              },
+            }}
+            getDayProps={(day) => {
+              const entry = entriesByDate.get(day)
+              const visual = calendarDayVisual(
+                entry?.status,
+                entry?.pain_severity,
+              )
+              const busyClass =
+                (disabled || saving) && day <= today ? 'calendar-day-busy' : ''
+              return {
+                disabled: day > today,
+                'aria-disabled': disabled || saving || day > today,
+                className:
+                  `${calendarDayVisualClass(visual)} ${busyClass}`.trim() ||
+                  undefined,
+                'aria-label': `${dateLabel(day)}, ${
+                  day > today
+                    ? 'Future date'
+                    : calendarDayDescription(
+                        entry?.status,
+                        entry?.pain_severity,
+                        entry?.medication_taken,
+                      )
+                }`,
+                onClick: () => {
+                  if (disabled || saving || day > today) return
+                  if (day === date) setSelectionOpened(true)
+                },
+              }
+            }}
             renderDay={(day) => {
-              const status = statuses.get(day)
+              const entry = entriesByDate.get(day)
+              const showPill =
+                entry?.status === 'migraine' && entry.medication_taken === true
               const content = (
                 <span className="calendar-day">
                   <span>{Number(day.slice(-2))}</span>
-                  <span
-                    className={`calendar-marker ${day > today ? 'future' : (status ?? 'unrecorded')}`}
-                    aria-hidden="true"
-                  >
-                    {status ? statusIcons[status] : null}
-                  </span>
+                  {showPill ? (
+                    <span className="calendar-day-med" aria-hidden title="">
+                      <IconPill size={11} stroke={2.25} />
+                    </span>
+                  ) : null}
                 </span>
               )
               if (day !== date) return content
@@ -235,43 +276,85 @@ export default function DiaryEntries({
               )
             }}
           />
-          <Group gap="lg" mt="md" wrap="wrap">
-            <Group gap="xs">
-              <Text span size="xs" fw={700} c="var(--app-migraine)" aria-hidden>
-                ●
-              </Text>
-              <Text size="xs">Migraine</Text>
-            </Group>
-            <Group gap="xs">
-              <Text
-                span
-                size="xs"
-                fw={700}
-                c="light-dark(var(--mantine-color-sage-7), var(--mantine-color-sage-3))"
+          <Group gap="md" mt="md" wrap="wrap" aria-label="Calendar legend">
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--migraine_free"
                 aria-hidden
-              >
-                ○
-              </Text>
+              />
               <Text size="xs">Migraine-free</Text>
             </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--pain_mild"
+                aria-hidden
+              />
+              <Text size="xs">Mild pain (0–3)</Text>
+            </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--pain_moderate"
+                aria-hidden
+              />
+              <Text size="xs">Moderate (4–6)</Text>
+            </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--pain_severe"
+                aria-hidden
+              />
+              <Text size="xs">Severe (7–10)</Text>
+            </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--migraine_unrated"
+                aria-hidden
+              />
+              <Text size="xs">Migraine, pain not logged</Text>
+            </Group>
+            <Group gap={6}>
+              <span className="calendar-legend-med" aria-hidden>
+                <IconPill size={12} stroke={2.25} />
+              </span>
+              <Text size="xs">Acute medication</Text>
+            </Group>
           </Group>
+          <DiaryMonthSummary
+            monthLabel={visibleMonthLabel}
+            summary={monthSummary}
+          />
         </Box>
         {current && (
           <Paper
             component="section"
             className="diary-day-details"
-            bg="var(--app-intro-background)"
             withBorder
             p="lg"
             aria-label={`Details for ${dateLabel(date)}`}
           >
             <Stack gap="lg">
-              <Stack gap={4}>
-                <Title order={2} size="h3">
-                  Daily details
-                </Title>
-                <Text size="sm" className="diary-details-secondary">
-                  {dateLabel(date)}
+              <Stack gap="sm" className="diary-day-details-header">
+                <Group
+                  justify="space-between"
+                  align="flex-start"
+                  wrap="nowrap"
+                  gap="md"
+                >
+                  <Stack gap={2}>
+                    <Title order={2} size="h3">
+                      Daily details
+                    </Title>
+                    <Text size="sm" className="diary-details-secondary">
+                      {dateLabel(date)}
+                    </Text>
+                  </Stack>
+                  <span
+                    className={`diary-day-details-swatch calendar-day-visual--${calendarDayVisual(current.status, current.pain_severity)}`}
+                    aria-hidden
+                  />
+                </Group>
+                <Text size="sm" fw={500}>
+                  {calendarStatusSummary(current.status, current.pain_severity)}
                 </Text>
               </Stack>
               <DiaryEntryForm
