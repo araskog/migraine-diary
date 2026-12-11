@@ -166,10 +166,32 @@ test('insights narrate rejects missing csrf', async () => {
 
 test('narrate prompt favors conversational wording', () => {
   const prompt = narratePrompt([
-    { kind: 'sleep_duration_mode', value: 'more', label: 'More than usual' },
+    {
+      kind: 'sleep_duration_mode',
+      value: 'more',
+      label: 'More than usual',
+      count: 4,
+      answered: 8,
+    },
   ])
-  assert.match(prompt, /You slept more than usual/)
+  assert.match(prompt, /slept more than usual/)
   assert.match(prompt, /not like a formal report/)
+  assert.match(prompt, /Counting rules/)
+})
+
+test('narrate prompt binds canonical migraine total from diary context', () => {
+  const prompt = narratePrompt(
+  [{ kind: 'weekday_peak', weekday: 'Thursday', count: 4, total: 11 }],
+    {
+      diaryContext: {
+        migraineDays: 11,
+        analysisTimeFrame: 'the last three months',
+        days: [],
+      },
+    },
+  )
+  assert.match(prompt, /Canonical migraine-day total.*11/)
+  assert.match(prompt, /Do not infer cycle start/)
 })
 
 test('narrate prompt guides medication wording on migraine days only', () => {

@@ -236,6 +236,25 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
   }
 }
 
+function narrateCountingRules(diaryContext) {
+  const migraineTotal =
+    diaryContext?.migraineDays != null
+      ? diaryContext.migraineDays
+      : null
+  const totalLine =
+    migraineTotal != null
+      ? `Canonical migraine-day total in this analysis window: ${migraineTotal}. Whenever you mention how many migraine days the patterns cover, use this number—not a count you derive from diary rows.`
+      : `Use each fact object's totals (for example weekday_peak.total, symptom_common.migraineDayCount)—never re-count migraine days from diary rows.`
+  return `Counting rules (must match the numbered insight cards in the app):
+${totalLine}
+- weekday_peak: count and total are migraine days on that weekday vs all migraine days in the window (total must equal the canonical migraine-day total when provided).
+- sleep_duration_mode: count is migraine days with that sleep amount; answered is migraine days where sleep duration was logged (answered can be lower than total). Use the fact's value (less/usual/more) for wording—do not contradict the labeled mode.
+- medication_share: yesCount and answered are migraine days where medication yes/no was answered; answered can be lower than total migraine days.
+- symptom_common: use each item's count with migraineDayCount as the denominator.
+- menstruation_migraine_overlap: use only overlapCount, onPeriodCount, dayBeforeCount, and total from the fact. Do not infer cycle start, end, or length from on_period rows or calendar gaps.
+Do not add second weekday peaks or other numbers that are not in the fact JSON. Do not sum weekday counts as if they should equal total unless a single weekday_peak fact says so.`
+}
+
 export function narratePrompt(facts, options = {}) {
   const { allFacts = null, diaryContext = null } = options
   const allFactsBlock =
@@ -250,21 +269,23 @@ export function narratePrompt(facts, options = {}) {
     diaryContext?.analysisTimeFrame != null
       ? `\nTime scope: Pattern facts and recent diary rows describe only ${diaryContext.analysisTimeFrame}. Treat that as the primary story—say "the last three months" when analysisWindowDays is about 90. Mention the scope once, naturally, instead of vague wording like "so far" with no period.`
       : ''
+  const countingBlock = `\n${narrateCountingRules(diaryContext)}`
   const diaryBlock =
     diaryContext != null
-      ? `\nDiary days loaded in the app (structured fields only; no personal notes or medication names) as JSON:\n${JSON.stringify(diaryContext)}`
+      ? `\nDiary context (structured fields only; for tone and scope—not for re-counting). Prefer fact JSON for all numbers:\n${JSON.stringify(diaryContext)}`
       : ''
   return `Write one short, friendly paragraph summarizing these migraine diary patterns.
 Use only the data provided. Do not diagnose, predict, or invent numbers.
 Speak directly to the reader ("you"). Sound conversational, not like a formal report.
 Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
-Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
-When diary days are provided, weave in sleep, pain, medication taken (yes/no), on_period (menstruation yes/no when logged), and typical symptoms from those rows. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
+Use the exact numerators and denominators from the pattern fact JSON below. When diary context is included, do not recount migraine days, symptoms, or medication from the days array—those rows are context only.
+For sleep_duration_mode, phrase it like "you had your usual amount of sleep on 5 of 8 migraine days" or "you slept more than usual on …" using that fact's count, answered, and value.
+For weekday_peak, phrase it like "Thursday stands out—4 of your 11 migraine days fell on Thursdays" using that fact's weekday, count, and total only (do not list other weekdays unless separate facts exist).
 For medication_share facts, the counts are migraine days only (where you answered whether you took medication). Say it like "you logged taking medication on 2 of 8 migraine days"—not as a share of all diary days. Do not treat medication and migraine as two independent tallies: never imply that taking medication predicts migraines, that migraines only happen when you medicate, or call out that migraines occurred on every day you took medication (that restates the same migraine-day subset).
 When totals are small, stay cautious without claiming strong trends.
 Weave the facts into a single flowing paragraph.
 Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
-${JSON.stringify(facts)}${allFactsBlock}${timeFrameBlock}${comparisonBlock}${diaryBlock}`
+${JSON.stringify(facts)}${allFactsBlock}${countingBlock}${timeFrameBlock}${comparisonBlock}${diaryBlock}`
 }
 
 export async function handleInsightsNarrate(request, env) {
@@ -319,7 +340,7 @@ export async function handleInsightsNarrate(request, env) {
         {
           role: 'system',
           content:
-            'You write brief, conversational observations from supplied diary patterns. Use plain "you" language. No medical claims or diagnoses. Medication counts refer to migraine days only—describe them that way and do not suggest medication caused or coincided with migraines in a surprising way.',
+            'You write brief, conversational observations from supplied diary pattern facts. Use exact counts from the fact JSON and counting rules; never re-tally from diary rows. Use plain "you" language. No medical claims or diagnoses. Medication counts refer to migraine days only—describe them that way and do not suggest medication caused or coincided with migraines in a surprising way.',
         },
         {
           role: 'user',
