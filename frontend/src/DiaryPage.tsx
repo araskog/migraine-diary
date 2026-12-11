@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
@@ -25,6 +25,7 @@ type DiaryPageProps = {
   initialDiaryEntries?: DiaryEntry[]
   onSignedOut: (session: Session, options?: { register?: boolean }) => void
   onSessionRefreshed: (session: Session) => void
+  onDiaryVisible?: () => void
 }
 
 export default function DiaryPage({
@@ -35,7 +36,12 @@ export default function DiaryPage({
   initialDiaryEntries,
   onSignedOut,
   onSessionRefreshed,
+  onDiaryVisible,
 }: DiaryPageProps) {
+  useEffect(() => {
+    onDiaryVisible?.()
+  }, [onDiaryVisible])
+
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [statusSaving, setStatusSaving] = useState(false)

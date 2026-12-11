@@ -22,6 +22,7 @@ function App() {
   const [demoBusy, setDemoBusy] = useState(false)
   const [demoErrors, setDemoErrors] = useState<string[]>([])
   const [formBusy, setFormBusy] = useState(false)
+  const [diaryLoadMessage, setDiaryLoadMessage] = useState('Loading diary')
 
   useEffect(() => {
     let active = true
@@ -48,6 +49,7 @@ function App() {
 
   function openDiary(next: Session) {
     void importDiaryPage()
+    if (!next.user?.isDemo) setDiaryLoadMessage('Loading diary')
     setSession(next)
     setPage(next.user ? 'diary' : 'account')
   }
@@ -61,6 +63,7 @@ function App() {
   async function handleStartDemo() {
     if (!session || demoBusy || formBusy) return
     setDemoBusy(true)
+    setDiaryLoadMessage('Setting up demo')
     setDemoErrors([])
     const [result] = await Promise.all([
       startDemoSession(session.csrfToken),
@@ -128,7 +131,9 @@ function App() {
       )}
       {page === 'diary' && session?.user && (
         <Suspense
-          fallback={<LoadingIndicator fullPage label="Loading diary" />}
+          fallback={
+            <LoadingIndicator fullPage label={diaryLoadMessage} />
+          }
         >
           <DiaryPage
             email={session.user.email}
@@ -138,6 +143,7 @@ function App() {
             initialDiaryEntries={session.diaryEntries}
             onSignedOut={finishSignOut}
             onSessionRefreshed={setSession}
+            onDiaryVisible={() => setDiaryLoadMessage('Loading diary')}
           />
         </Suspense>
       )}
