@@ -97,9 +97,14 @@
   background-color: var(--app-calendar-migraine-unrated);
 }
 
-.diary-entries .calendar-day-visual:not([data-selected]):hover,
-.diary-entries .calendar-day-visual:not([data-selected]):active {
-  filter: brightness(0.97);
+/* One hover treatment: slightly dim the cell; pin fills so Mantine defaults do not win */
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual:not([data-selected]):not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual:not([data-selected]):not(:disabled):active {
+  filter: brightness(0.96);
 }
 
 .diary-entries
@@ -107,6 +112,70 @@
 .diary-entries
   .calendar-day-busy.calendar-day-visual:not([data-selected]):active {
   filter: none;
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--migraine_free:not([data-selected]):not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--migraine_free:not([data-selected]):not(
+    :disabled
+  ):active {
+  background-color: var(--app-calendar-migraine-free);
+  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--pain_mild:not([data-selected]):not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--pain_mild:not([data-selected]):not(:disabled):active {
+  background-color: var(--app-calendar-pain-mild);
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--pain_moderate:not([data-selected]):not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--pain_moderate:not([data-selected]):not(
+    :disabled
+  ):active {
+  background-color: var(--app-calendar-pain-moderate);
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--pain_severe:not([data-selected]):not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--pain_severe:not([data-selected]):not(:disabled):active {
+  background-color: var(--app-calendar-pain-severe);
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--migraine_unrated:not([data-selected]):not(
+    :disabled
+  ):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--migraine_unrated:not([data-selected]):not(
+    :disabled
+  ):active {
+  background-color: var(--app-calendar-migraine-unrated);
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--unrecorded:not([data-selected]):not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--unrecorded:not([data-selected]):not(:disabled):active {
+  background-color: var(--app-calendar-migraine-free);
+  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
 }
 
 .diary-entries [data-selected].calendar-day-visual--unrecorded {
@@ -133,11 +202,6 @@
   box-shadow:
     inset 0 0 0 2px var(--mantine-color-sage-8),
     0 0 0 1px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
-}
-
-.diary-entries .calendar-day-busy:not([data-selected]):hover,
-.diary-entries .calendar-day-busy:not([data-selected]):active {
-  background-color: transparent;
 }
 
 .diary-entries .calendar-legend-swatch {
