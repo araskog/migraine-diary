@@ -10,6 +10,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
+import { IconPill } from '@tabler/icons-react'
 import { DatePicker } from '@mantine/dates'
 import LoadingIndicator from './LoadingIndicator'
 import DiaryEntryForm from './DiaryEntryForm'
@@ -221,8 +222,8 @@ export default function DiaryEntries({
                 <span className="calendar-day">
                   <span>{Number(day.slice(-2))}</span>
                   {showPill ? (
-                    <span className="calendar-day-pill" aria-hidden title="">
-                      💊
+                    <span className="calendar-day-med" aria-hidden title="">
+                      <IconPill size={11} stroke={2.25} />
                     </span>
                   ) : null}
                 </span>
@@ -311,9 +312,12 @@ export default function DiaryEntries({
               />
               <Text size="xs">Migraine, pain not logged</Text>
             </Group>
-            <Text size="xs" c="dimmed">
-              💊 Acute medication
-            </Text>
+            <Group gap={6}>
+              <span className="calendar-legend-med" aria-hidden>
+                <IconPill size={12} stroke={2.25} />
+              </span>
+              <Text size="xs">Acute medication</Text>
+            </Group>
           </Group>
           <DiaryMonthSummary
             monthLabel={visibleMonthLabel}

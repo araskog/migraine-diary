@@ -44,11 +44,25 @@
   line-height: 1.1;
 }
 
-.diary-entries .calendar-day-pill {
-  font-size: 0.5em;
-  line-height: 1;
-  margin-top: 0.1em;
-  opacity: 0.95;
+.diary-entries .calendar-day-med,
+.diary-entries .calendar-legend-med {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-calendar-migraine-mark);
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: var(--mantine-radius-xs);
+}
+
+.diary-entries .calendar-day-med {
+  margin-top: 0.15em;
+  padding: 0.1em 0.2em;
+  line-height: 0;
+}
+
+.diary-entries .calendar-legend-med {
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .diary-entries .future {
