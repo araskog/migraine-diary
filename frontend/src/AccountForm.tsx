@@ -149,7 +149,7 @@ export default function AccountForm({
                   </ThemeIcon>
                 }
               >
-                Get insights on patterns and AI-assisted analysis of potential
+                Get insights and AI-assisted analysis on patterns and potential
                 triggers.
               </List.Item>
             </List>
