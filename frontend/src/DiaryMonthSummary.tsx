@@ -53,7 +53,6 @@ export default function DiaryMonthSummary({
       </Text>
       <Group gap="md" wrap="wrap">
         <Stat label="migraine days" value={summary.migraineDays} />
-        <Stat label="migraine-free days" value={summary.migraineFreeDays} />
         {summary.acuteMedicationDays > 0 ? (
           <Stat
             label="acute medication days"
