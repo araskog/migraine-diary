@@ -166,7 +166,9 @@ def seed_sample_entries(user, *, reference_date):
         by_date[entry_date] = _diary_entry_from_spec(user, entry_date, spec)
     for entry_date, spec in prior_month_migraine_specs(reference_date):
         by_date[entry_date] = _diary_entry_from_spec(user, entry_date, spec)
-    DiaryEntry.objects.bulk_create(by_date.values())
+    entries = list(by_date.values())
+    DiaryEntry.objects.bulk_create(entries)
+    return entries
 
 
 @transaction.atomic
@@ -177,5 +179,6 @@ def create_demo_user(*, reference_date):
         password=make_password(password),
         is_demo=True,
     )
-    seed_sample_entries(user, reference_date=reference_date)
-    return user
+    entries = seed_sample_entries(user, reference_date=reference_date)
+    entries.sort(key=lambda entry: entry.date, reverse=True)
+    return user, entries
