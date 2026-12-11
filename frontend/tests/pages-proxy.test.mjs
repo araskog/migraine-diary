@@ -181,7 +181,7 @@ test('narrate prompt favors conversational wording', () => {
 
 test('narrate prompt binds canonical migraine total from diary context', () => {
   const prompt = narratePrompt(
-  [{ kind: 'weekday_peak', weekday: 'Thursday', count: 4, total: 11 }],
+    [{ kind: 'weekday_peak', weekday: 'Thursday', count: 4, total: 11 }],
     {
       diaryContext: {
         migraineDays: 11,
