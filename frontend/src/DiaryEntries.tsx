@@ -33,6 +33,7 @@ type DiaryEntriesProps = {
   saving: boolean
   dirty: boolean
   menstruationTracking: boolean
+  initialEntries?: DiaryEntry[]
   onDirtyChange: (dirty: boolean) => void
   onSavingChange: (saving: boolean) => void
   onStatusSavingChange: (saving: boolean) => void
@@ -46,19 +47,21 @@ export default function DiaryEntries({
   saving,
   dirty,
   menstruationTracking,
+  initialEntries,
   onDirtyChange,
   onSavingChange,
   onStatusSavingChange,
   onSignedOut,
   onSessionRefreshed,
 }: DiaryEntriesProps) {
-  const [entries, setEntries] = useState<DiaryEntry[]>([])
+  const [entries, setEntries] = useState<DiaryEntry[]>(initialEntries ?? [])
   const [date, setDate] = useState(localDate)
   const [selectionOpened, setSelectionOpened] = useState(false)
   const [revision, setRevision] = useState(0)
   const [pendingDate, setPendingDate] = useState<string | null>(null)
   const [visibleMonth, setVisibleMonth] = useState(localDate)
-  const [loading, setLoading] = useState(true)
+  const [bootstrapped] = useState(() => initialEntries !== undefined)
+  const [loading, setLoading] = useState(initialEntries === undefined)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const today = localDate()
@@ -66,6 +69,7 @@ export default function DiaryEntries({
   const statuses = new Map(entries.map((entry) => [entry.date, entry.status]))
 
   useEffect(() => {
+    if (bootstrapped && attempt === 0) return
     const controller = new AbortController()
     async function load() {
       try {
@@ -79,7 +83,7 @@ export default function DiaryEntries({
     }
     void load()
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, bootstrapped])
 
   if (loading) return <LoadingIndicator fullPage label="Loading diary" />
   if (failed)
