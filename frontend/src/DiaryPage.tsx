@@ -11,6 +11,7 @@ const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
 import { DemoHeaderBrand } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
+import type { DiaryEntry } from './diary'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
 
@@ -21,6 +22,7 @@ type DiaryPageProps = {
   isDemo: boolean
   csrfToken: string
   trackingPreferences: TrackingPreferences
+  initialDiaryEntries?: DiaryEntry[]
   onSignedOut: (session: Session, options?: { register?: boolean }) => void
   onSessionRefreshed: (session: Session) => void
 }
@@ -30,6 +32,7 @@ export default function DiaryPage({
   isDemo,
   csrfToken,
   trackingPreferences,
+  initialDiaryEntries,
   onSignedOut,
   onSessionRefreshed,
 }: DiaryPageProps) {
@@ -182,6 +185,7 @@ export default function DiaryPage({
                 disabled={busy || statusSaving}
                 saving={saving || statusSaving}
                 menstruationTracking={trackingPreferences.menstruationTracking}
+                initialEntries={initialDiaryEntries}
                 onStatusSavingChange={setStatusSaving}
                 dirty={dirty}
                 onDirtyChange={setDirty}

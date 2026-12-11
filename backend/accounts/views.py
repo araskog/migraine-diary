@@ -13,6 +13,9 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from diary.models import DiaryEntry
+from diary.serializers import DiaryEntryOutput
+
 from .demo import create_demo_user
 from .models import PreventiveMedication, User
 
@@ -55,17 +58,24 @@ def tracking_preferences_payload(user):
     }
 
 
+def diary_entries_payload(user):
+    entries = DiaryEntry.objects.filter(user=user).order_by("-date")
+    return DiaryEntryOutput(entries, many=True).data
+
+
 def identity(request):
     if not request.user.is_authenticated:
         return {"user": None, "csrfToken": get_token(request)}
-    return {
+    payload = {
         "user": {
             "email": request.user.email,
             "isDemo": request.user.is_demo,
             "trackingPreferences": tracking_preferences_payload(request.user),
         },
         "csrfToken": get_token(request),
+        "diaryEntries": diary_entries_payload(request.user),
     }
+    return payload
 
 
 class PreventiveMedicationInput(serializers.Serializer):

@@ -1,11 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Button, Container, Stack, Text, Title } from '@mantine/core'
 import LoadingIndicator from './LoadingIndicator'
 import AccountForm from './AccountForm'
 import AppHeader from './AppHeader'
 import DemoInvite from './DemoInvite'
-
-const DiaryPage = lazy(() => import('./DiaryPage'))
+import { DiaryPage, importDiaryPage } from './diaryPageImport'
 import { startDemoSession } from './demo'
 import { getSession } from './session'
 import type { Session } from './session'
@@ -28,7 +27,7 @@ function App() {
     let active = true
     async function restoreSession() {
       try {
-        const next = await getSession()
+        const [next] = await Promise.all([getSession(), importDiaryPage()])
         if (active) {
           setSession(next)
           setPage(next.user ? 'diary' : 'account')
@@ -44,6 +43,7 @@ function App() {
   }, [attempt])
 
   function openDiary(next: Session) {
+    void importDiaryPage()
     setSession(next)
     setPage(next.user ? 'diary' : 'account')
   }
@@ -128,6 +128,7 @@ function App() {
             isDemo={session.user.isDemo}
             csrfToken={session.csrfToken}
             trackingPreferences={session.user.trackingPreferences}
+            initialDiaryEntries={session.diaryEntries}
             onSignedOut={finishSignOut}
             onSessionRefreshed={setSession}
           />
