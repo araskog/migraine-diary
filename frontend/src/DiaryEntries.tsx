@@ -16,16 +16,18 @@ import DiaryEntryForm from './DiaryEntryForm'
 import DiaryStatusPicker from './DiaryStatusPicker'
 import ConfirmDialog from './ConfirmDialog'
 import ErrorMessages from './ErrorMessages'
-import { dateLabel, loadEntries, localDate, statusLabel } from './diary'
+import {
+  calendarDayDescription,
+  calendarDayVisual,
+  calendarDayVisualClass,
+  summarizeVisibleMonth,
+} from './calendarDayVisual'
+import { dateLabel, loadEntries, localDate } from './diary'
+import DiaryMonthSummary from './DiaryMonthSummary'
 import InsightsPanel from './InsightsPanel'
-import type { DiaryEntry, DiaryStatus } from './diary'
+import type { DiaryEntry } from './diary'
 import type { Session } from './session'
 import './DiaryEntries.css'
-
-const statusIcons: Record<DiaryStatus, string> = {
-  migraine: '●',
-  migraine_free: '○',
-}
 
 type DiaryEntriesProps = {
   csrfToken: string
@@ -63,7 +65,12 @@ export default function DiaryEntries({
   const [attempt, setAttempt] = useState(0)
   const today = localDate()
   const current = entries.find((entry) => entry.date === date)
-  const statuses = new Map(entries.map((entry) => [entry.date, entry.status]))
+  const entriesByDate = new Map(entries.map((entry) => [entry.date, entry]))
+  const monthSummary = summarizeVisibleMonth(entries, visibleMonth)
+  const visibleMonthLabel = new Intl.DateTimeFormat(undefined, {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${visibleMonth.slice(0, 7)}-15T12:00:00`))
 
   useEffect(() => {
     const controller = new AbortController()
@@ -161,30 +168,47 @@ export default function DiaryEntries({
             size="lg"
             withCellSpacing={false}
             weekendDays={[]}
-            getDayProps={(day) => ({
-              disabled: day > today,
-              'aria-disabled': disabled || saving || day > today,
-              className:
-                (disabled || saving) && day <= today
-                  ? 'calendar-day-busy'
-                  : undefined,
-              'aria-label': `${dateLabel(day)}, ${day > today ? 'Future date' : statusLabel(statuses.get(day))}`,
-              onClick: () => {
-                if (disabled || saving || day > today) return
-                if (day === date) setSelectionOpened(true)
-              },
-            })}
+            getDayProps={(day) => {
+              const entry = entriesByDate.get(day)
+              const visual = calendarDayVisual(
+                entry?.status,
+                entry?.pain_severity,
+              )
+              const busyClass =
+                (disabled || saving) && day <= today ? 'calendar-day-busy' : ''
+              return {
+                disabled: day > today,
+                'aria-disabled': disabled || saving || day > today,
+                className:
+                  `${calendarDayVisualClass(visual)} ${busyClass}`.trim() ||
+                  undefined,
+                'aria-label': `${dateLabel(day)}, ${
+                  day > today
+                    ? 'Future date'
+                    : calendarDayDescription(
+                        entry?.status,
+                        entry?.pain_severity,
+                        entry?.medication_taken,
+                      )
+                }`,
+                onClick: () => {
+                  if (disabled || saving || day > today) return
+                  if (day === date) setSelectionOpened(true)
+                },
+              }
+            }}
             renderDay={(day) => {
-              const status = statuses.get(day)
+              const entry = entriesByDate.get(day)
+              const showPill =
+                entry?.status === 'migraine' && entry.medication_taken === true
               const content = (
                 <span className="calendar-day">
                   <span>{Number(day.slice(-2))}</span>
-                  <span
-                    className={`calendar-marker ${day > today ? 'future' : (status ?? 'unrecorded')}`}
-                    aria-hidden="true"
-                  >
-                    {status ? statusIcons[status] : null}
-                  </span>
+                  {showPill ? (
+                    <span className="calendar-day-pill" aria-hidden title="">
+                      💊
+                    </span>
+                  ) : null}
                 </span>
               )
               if (day !== date) return content
@@ -235,26 +259,50 @@ export default function DiaryEntries({
               )
             }}
           />
-          <Group gap="lg" mt="md" wrap="wrap">
-            <Group gap="xs">
-              <Text span size="xs" fw={700} c="var(--app-migraine)" aria-hidden>
-                ●
-              </Text>
-              <Text size="xs">Migraine</Text>
-            </Group>
-            <Group gap="xs">
-              <Text
-                span
-                size="xs"
-                fw={700}
-                c="light-dark(var(--mantine-color-sage-7), var(--mantine-color-sage-3))"
+          <Group gap="md" mt="md" wrap="wrap" aria-label="Calendar legend">
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--migraine_free"
                 aria-hidden
-              >
-                ○
-              </Text>
+              />
               <Text size="xs">Migraine-free</Text>
             </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--pain_mild"
+                aria-hidden
+              />
+              <Text size="xs">Mild pain (0–3)</Text>
+            </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--pain_moderate"
+                aria-hidden
+              />
+              <Text size="xs">Moderate (4–6)</Text>
+            </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--pain_severe"
+                aria-hidden
+              />
+              <Text size="xs">Severe (7–10)</Text>
+            </Group>
+            <Group gap={6}>
+              <span
+                className="calendar-legend-swatch calendar-legend-swatch--migraine_unrated"
+                aria-hidden
+              />
+              <Text size="xs">Migraine, pain not logged</Text>
+            </Group>
+            <Text size="xs" c="dimmed">
+              💊 Acute medication
+            </Text>
           </Group>
+          <DiaryMonthSummary
+            monthLabel={visibleMonthLabel}
+            summary={monthSummary}
+          />
         </Box>
         {current && (
           <Paper
