@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import worker, { narratePrompt } from '../public/_worker.js'
+import worker, { narratePrompt, parseNarrateLines } from '../public/_worker.js'
 
 test('API proxy preserves protected writes, cookies and uncached responses', async () => {
   const original = globalThis.fetch
@@ -140,8 +140,8 @@ test('insights narrate requires authentication and AI binding', async () => {
         },
       },
     )
-    assert.match(narrateMessages[0].content, /conversational/)
-    assert.match(narrateMessages[1].content, /not like a formal report/)
+    assert.match(narrateMessages[0].content, /synthesis/)
+    assert.match(narrateMessages[1].content, /Do NOT restate those cards/)
     const body = await withAi.json()
     assert.ok(body.lines.length >= 1)
   } finally {
@@ -164,7 +164,7 @@ test('insights narrate rejects missing csrf', async () => {
   assert.equal(response.status, 403)
 })
 
-test('narrate prompt favors conversational wording', () => {
+test('narrate prompt asks for short synthesis without repeating cards', () => {
   const prompt = narratePrompt([
     {
       kind: 'sleep_duration_mode',
@@ -174,8 +174,9 @@ test('narrate prompt favors conversational wording', () => {
       answered: 8,
     },
   ])
-  assert.match(prompt, /slept more than usual/)
-  assert.match(prompt, /not like a formal report/)
+  assert.match(prompt, /2 sentences maximum/)
+  assert.match(prompt, /Do NOT restate those cards/)
+  assert.match(prompt, /additive only/)
   assert.match(prompt, /Counting rules/)
 })
 
@@ -194,13 +195,21 @@ test('narrate prompt binds canonical migraine total from diary context', () => {
   assert.match(prompt, /Do not infer cycle start/)
 })
 
+test('parseNarrateLines caps length for long model output', () => {
+  const word = 'word'
+  const long = Array.from({ length: 120 }, () => word).join(' ')
+  const lines = parseNarrateLines(`${long}.`)
+  assert.equal(lines.length, 1)
+  assert.ok(lines[0].split(/\s+/).length <= 80)
+})
+
 test('narrate prompt guides medication wording on migraine days only', () => {
   const prompt = narratePrompt([
     { kind: 'medication_share', yesCount: 2, answered: 8, share: 0.25 },
   ])
   assert.match(prompt, /medication_share/)
   assert.match(prompt, /migraine days only/)
-  assert.match(prompt, /not as a share of all diary days/)
+  assert.match(prompt, /independent tallies/)
 })
 
 test('narrate prompt includes analysis time scope when diary context is set', () => {

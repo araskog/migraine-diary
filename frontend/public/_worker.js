@@ -2,7 +2,8 @@ export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
 const MAX_FACTS = 4
 const MAX_ALL_FACTS = 24
 const MAX_NARRATE_DAYS = 400
-const MAX_LINES = 3
+const MAX_LINES = 2
+const MAX_NARRATE_WORDS = 80
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
 const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 
@@ -200,6 +201,21 @@ export function validateNarrateBody(body) {
   }
 }
 
+function truncateToWordBudget(text, maxWords) {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  if (words.length <= maxWords) return text.trim()
+  const truncated = words.slice(0, maxWords).join(' ')
+  const lastStop = Math.max(
+    truncated.lastIndexOf('.'),
+    truncated.lastIndexOf('!'),
+    truncated.lastIndexOf('?'),
+  )
+  if (lastStop > truncated.length * 0.5) {
+    return truncated.slice(0, lastStop + 1).trim()
+  }
+  return `${truncated.replace(/[,;:]\s*$/, '')}…`
+}
+
 export function parseNarrateLines(text) {
   if (typeof text !== 'string' || text.trim() === '') return []
   const byLines = text
@@ -213,7 +229,11 @@ export function parseNarrateLines(text) {
           .split(/(?<=[.!?])\s+/)
           .map((line) => line.trim())
           .filter(Boolean)
-  return lines.slice(0, MAX_LINES)
+  const limited = lines.slice(0, MAX_LINES)
+  if (limited.length === 0) return []
+  const joined = limited.join(' ')
+  const budgeted = truncateToWordBudget(joined, MAX_NARRATE_WORDS)
+  return budgeted ? [budgeted] : []
 }
 
 export async function hasAuthenticatedSession(request, apiOrigin) {
@@ -274,18 +294,22 @@ export function narratePrompt(facts, options = {}) {
     diaryContext != null
       ? `\nDiary context (structured fields only; for tone and scope—not for re-counting). Prefer fact JSON for all numbers:\n${JSON.stringify(diaryContext)}`
       : ''
-  return `Write one short, friendly paragraph summarizing these migraine diary patterns.
-Use only the data provided. Do not diagnose, predict, or invent numbers.
-Speak directly to the reader ("you"). Sound conversational, not like a formal report.
-Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
-Use the exact numerators and denominators from the pattern fact JSON below. When diary context is included, do not recount migraine days, symptoms, or medication from the days array—those rows are context only.
-For sleep_duration_mode, phrase it like "you had your usual amount of sleep on 5 of 8 migraine days" or "you slept more than usual on …" using that fact's count, answered, and value.
-For weekday_peak, phrase it like "Thursday stands out—4 of your 11 migraine days fell on Thursdays" using that fact's weekday, count, and total only (do not list other weekdays unless separate facts exist).
-For medication_share facts, the counts are migraine days only (where you answered whether you took medication). Say it like "you logged taking medication on 2 of 8 migraine days"—not as a share of all diary days. Do not treat medication and migraine as two independent tallies: never imply that taking medication predicts migraines, that migraines only happen when you medicate, or call out that migraines occurred on every day you took medication (that restates the same migraine-day subset).
-When totals are small, stay cautious without claiming strong trends.
-Weave the facts into a single flowing paragraph.
-Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
-${JSON.stringify(facts)}${allFactsBlock}${countingBlock}${timeFrameBlock}${comparisonBlock}${diaryBlock}`
+  return `Write a very short synthesis for migraine diary patterns: 2 sentences maximum, about 40–75 words total.
+
+The reader will see numbered cards directly below that already state each pattern fact (weekday peaks, sleep on migraine days, common symptoms, medication counts, and similar). Do NOT restate those cards. Do not list every symptom, weekday, or count that already appears on a card. Skip reopening medication or sleep statistics unless you connect two patterns in one new sentence.
+
+Your job is additive only: what stands out when the patterns are read together, one cautious takeaway in plain language, or one brief contrast with earlierMonths when clearly supported. Use only the supplied data. Do not diagnose, predict, or invent numbers. When totals are small, stay tentative.
+
+Speak directly to the reader ("you"). Sound warm and direct, not stiff. Avoid filler such as "it's interesting to see", "keeping track over", "based on your logs", "you reported", or "statistics".
+
+If you mention a number, use the exact numerators and denominators from the pattern fact JSON and counting rules below—never re-tally from diary rows. For medication_share facts, counts are migraine days only. Do not treat medication and migraine as independent tallies or imply medication caused migraines.
+
+Use diary context only for synthesis (for example how pain varied), not to walk day by day. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
+${timeFrameBlock}${comparisonBlock}
+Return only the synthesis paragraph—no bullets, numbering, or headings.
+
+Pattern facts shown on the cards as JSON:
+${JSON.stringify(facts)}${allFactsBlock}${countingBlock}${diaryBlock}`
 }
 
 export async function handleInsightsNarrate(request, env) {
@@ -336,11 +360,12 @@ export async function handleInsightsNarrate(request, env) {
 
   try {
     const result = await env.AI.run(NARRATE_MODEL, {
+      max_tokens: 120,
       messages: [
         {
           role: 'system',
           content:
-            'You write brief, conversational observations from supplied diary pattern facts. Use exact counts from the fact JSON and counting rules; never re-tally from diary rows. Use plain "you" language. No medical claims or diagnoses. Medication counts refer to migraine days only—describe them that way and do not suggest medication caused or coincided with migraines in a surprising way.',
+            'You write a very short synthesis (about 40–75 words) from supplied diary patterns. Numbered cards below your text already list each fact—never repeat them. Add only a cautious "read together" takeaway. If you use a number, take it from the fact JSON and counting rules; never re-tally from diary rows. Plain "you" language. No medical claims or diagnoses.',
         },
         {
           role: 'user',
