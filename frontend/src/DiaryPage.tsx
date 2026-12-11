@@ -172,7 +172,7 @@ export default function DiaryPage({
               disabled={busy || statusSaving}
               data={[
                 { label: 'Calendar', value: 'calendar' },
-                { label: 'Pattern insights', value: 'insights' },
+                { label: 'Statistics', value: 'insights' },
               ]}
             />
             {section === 'calendar' ? (
