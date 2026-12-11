@@ -19,14 +19,26 @@
 }
 
 .diary-details-accordion {
-  background-color: var(--app-control-background);
+  background-color: var(--app-insights-surface);
+}
+
+.diary-details-accordion .mantine-Accordion-item {
+  background-color: var(--app-insights-line-surface);
+  border-color: var(--app-insights-border);
+  transition: background-color 150ms ease;
+}
+
+.diary-details-accordion .mantine-Accordion-item[data-active] {
+  background-color: var(--app-insights-surface);
 }
 
 .diary-details-accordion .mantine-Accordion-control {
   padding-inline: var(--mantine-spacing-md);
+  background-color: transparent;
 }
 
 .diary-details-accordion .mantine-Accordion-panel {
   padding: var(--mantine-spacing-md);
   padding-block-start: 0;
+  background-color: var(--app-insights-surface);
 }
