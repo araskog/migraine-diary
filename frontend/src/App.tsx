@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Button, Container, Stack, Text, Title } from '@mantine/core'
 import LoadingIndicator from './LoadingIndicator'
 import AccountForm from './AccountForm'
 import AppHeader from './AppHeader'
 import DemoInvite from './DemoInvite'
-import DiaryPage from './DiaryPage'
+import { DiaryPage, importDiaryPage } from './diaryPageImport'
 import { startDemoSession } from './demo'
 import { getSession } from './session'
 import type { Session } from './session'
@@ -22,12 +22,13 @@ function App() {
   const [demoBusy, setDemoBusy] = useState(false)
   const [demoErrors, setDemoErrors] = useState<string[]>([])
   const [formBusy, setFormBusy] = useState(false)
+  const [diaryLoadMessage, setDiaryLoadMessage] = useState('Loading diary')
 
   useEffect(() => {
     let active = true
     async function restoreSession() {
       try {
-        const next = await getSession()
+        const [next] = await Promise.all([getSession(), importDiaryPage()])
         if (active) {
           setSession(next)
           setPage(next.user ? 'diary' : 'account')
@@ -42,7 +43,13 @@ function App() {
     }
   }, [attempt])
 
+  useEffect(() => {
+    if (page === 'account' && session) void importDiaryPage()
+  }, [page, session])
+
   function openDiary(next: Session) {
+    void importDiaryPage()
+    if (!next.user?.isDemo) setDiaryLoadMessage('Loading diary')
     setSession(next)
     setPage(next.user ? 'diary' : 'account')
   }
@@ -56,8 +63,12 @@ function App() {
   async function handleStartDemo() {
     if (!session || demoBusy || formBusy) return
     setDemoBusy(true)
+    setDiaryLoadMessage('Setting up demo')
     setDemoErrors([])
-    const result = await startDemoSession(session.csrfToken)
+    const [result] = await Promise.all([
+      startDemoSession(session.csrfToken),
+      importDiaryPage(),
+    ])
     if (result.ok) {
       openDiary(result.session)
     } else {
@@ -119,14 +130,20 @@ function App() {
         />
       )}
       {page === 'diary' && session?.user && (
-        <DiaryPage
-          email={session.user.email}
-          isDemo={session.user.isDemo}
-          csrfToken={session.csrfToken}
-          trackingPreferences={session.user.trackingPreferences}
-          onSignedOut={finishSignOut}
-          onSessionRefreshed={setSession}
-        />
+        <Suspense
+          fallback={<LoadingIndicator fullPage label={diaryLoadMessage} />}
+        >
+          <DiaryPage
+            email={session.user.email}
+            isDemo={session.user.isDemo}
+            csrfToken={session.csrfToken}
+            trackingPreferences={session.user.trackingPreferences}
+            initialDiaryEntries={session.diaryEntries}
+            onSignedOut={finishSignOut}
+            onSessionRefreshed={setSession}
+            onDiaryVisible={() => setDiaryLoadMessage('Loading diary')}
+          />
+        </Suspense>
       )}
       {import.meta.env.DEV && (
         <Text c="dimmed" size="xs" mt="xl" ta="center">

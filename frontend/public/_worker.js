@@ -2,7 +2,8 @@ export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
 const MAX_FACTS = 4
 const MAX_ALL_FACTS = 24
 const MAX_NARRATE_DAYS = 400
-const MAX_LINES = 3
+const MAX_LINES = 4
+const MAX_NARRATE_WORDS = 130
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
 const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 
@@ -200,6 +201,21 @@ export function validateNarrateBody(body) {
   }
 }
 
+function truncateToWordBudget(text, maxWords) {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  if (words.length <= maxWords) return text.trim()
+  const truncated = words.slice(0, maxWords).join(' ')
+  const lastStop = Math.max(
+    truncated.lastIndexOf('.'),
+    truncated.lastIndexOf('!'),
+    truncated.lastIndexOf('?'),
+  )
+  if (lastStop > truncated.length * 0.5) {
+    return truncated.slice(0, lastStop + 1).trim()
+  }
+  return `${truncated.replace(/[,;:]\s*$/, '')}…`
+}
+
 export function parseNarrateLines(text) {
   if (typeof text !== 'string' || text.trim() === '') return []
   const byLines = text
@@ -213,7 +229,11 @@ export function parseNarrateLines(text) {
           .split(/(?<=[.!?])\s+/)
           .map((line) => line.trim())
           .filter(Boolean)
-  return lines.slice(0, MAX_LINES)
+  const limited = lines.slice(0, MAX_LINES)
+  if (limited.length === 0) return []
+  const joined = limited.join(' ')
+  const budgeted = truncateToWordBudget(joined, MAX_NARRATE_WORDS)
+  return budgeted ? [budgeted] : []
 }
 
 export async function hasAuthenticatedSession(request, apiOrigin) {
@@ -236,6 +256,25 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
   }
 }
 
+function narrateCountingRules(diaryContext) {
+  const migraineTotal =
+    diaryContext?.migraineDays != null
+      ? diaryContext.migraineDays
+      : null
+  const totalLine =
+    migraineTotal != null
+      ? `Canonical migraine-day total in this analysis window: ${migraineTotal}. Whenever you mention how many migraine days the patterns cover, use this number—not a count you derive from diary rows.`
+      : `Use each fact object's totals (for example weekday_peak.total, symptom_common.migraineDayCount)—never re-count migraine days from diary rows.`
+  return `Counting rules (must match the numbered insight cards in the app):
+${totalLine}
+- weekday_peak: count and total are migraine days on that weekday vs all migraine days in the window (total must equal the canonical migraine-day total when provided).
+- sleep_duration_mode: count is migraine days with that sleep amount; answered is migraine days where sleep duration was logged (answered can be lower than total). Use the fact's value (less/usual/more) for wording—do not contradict the labeled mode.
+- medication_share: yesCount and answered are migraine days where medication yes/no was answered; answered can be lower than total migraine days.
+- symptom_common: use each item's count with migraineDayCount as the denominator.
+- menstruation_migraine_overlap: use only overlapCount, onPeriodCount, dayBeforeCount, and total from the fact. Do not infer cycle start, end, or length from on_period rows or calendar gaps.
+Do not add second weekday peaks or other numbers that are not in the fact JSON. Do not sum weekday counts as if they should equal total unless a single weekday_peak fact says so.`
+}
+
 export function narratePrompt(facts, options = {}) {
   const { allFacts = null, diaryContext = null } = options
   const allFactsBlock =
@@ -250,21 +289,32 @@ export function narratePrompt(facts, options = {}) {
     diaryContext?.analysisTimeFrame != null
       ? `\nTime scope: Pattern facts and recent diary rows describe only ${diaryContext.analysisTimeFrame}. Treat that as the primary story—say "the last three months" when analysisWindowDays is about 90. Mention the scope once, naturally, instead of vague wording like "so far" with no period.`
       : ''
+  const countingBlock = `\n${narrateCountingRules(diaryContext)}`
   const diaryBlock =
     diaryContext != null
-      ? `\nDiary days loaded in the app (structured fields only; no personal notes or medication names) as JSON:\n${JSON.stringify(diaryContext)}`
+      ? `\nDiary context (structured fields only; for tone and scope—not for re-counting). Prefer fact JSON for all numbers:\n${JSON.stringify(diaryContext)}`
       : ''
-  return `Write one short, friendly paragraph summarizing these migraine diary patterns.
-Use only the data provided. Do not diagnose, predict, or invent numbers.
-Speak directly to the reader ("you"). Sound conversational, not like a formal report.
-Avoid stiff phrasing such as "based on your logs", "you reported", "statistics", or "was recorded".
-Prefer natural sentences (for example: "You slept more than usual on 4 of 6 migraine days" or "Monday looks like a peak day for your migraines—3 of your 6 migraine days fell on Mondays").
-When diary days are provided, weave in sleep, pain, medication taken (yes/no), on_period (menstruation yes/no when logged), and typical symptoms from those rows. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
-For medication_share facts, the counts are migraine days only (where you answered whether you took medication). Say it like "you logged taking medication on 2 of 8 migraine days"—not as a share of all diary days. Do not treat medication and migraine as two independent tallies: never imply that taking medication predicts migraines, that migraines only happen when you medicate, or call out that migraines occurred on every day you took medication (that restates the same migraine-day subset).
-When totals are small, stay cautious without claiming strong trends.
-Weave the facts into a single flowing paragraph.
-Return only the paragraph, no bullets or numbering. Highlighted pattern facts as JSON:
-${JSON.stringify(facts)}${allFactsBlock}${timeFrameBlock}${comparisonBlock}${diaryBlock}`
+  return `Write a synthesis paragraph for migraine diary patterns. Scale length to how much additive insight you have—do not pad.
+
+Length guide:
+- If the patterns mostly stand alone with little new to connect: 1–2 sentences (about 35–55 words).
+- If you can meaningfully tie patterns together, add context such as pain spread, or contrast with earlierMonths: up to a short paragraph (about 3–5 sentences, under 120 words).
+Stop when you run out of relevant synthesis; never fill space by restating facts.
+
+The reader will see numbered cards directly below that already state each pattern fact (weekday peaks, sleep on migraine days, common symptoms, medication counts, and similar). Do NOT restate those cards. Do not list every symptom, weekday, or count that already appears on a card. Skip reopening medication or sleep statistics unless you connect two patterns in one new sentence.
+
+Your job is additive only: what stands out when the patterns are read together, cautious takeaways in plain language. Use only the supplied data. Do not diagnose, predict, or invent numbers. When totals are small, stay tentative.
+
+Speak directly to the reader ("you"). Sound warm and direct, not stiff. Avoid filler such as "it's interesting to see", "keeping track over", "based on your logs", "you reported", or "statistics".
+
+If you mention a number, use the exact numerators and denominators from the pattern fact JSON and counting rules below—never re-tally from diary rows. For medication_share facts, counts are migraine days only. Do not treat medication and migraine as independent tallies or imply medication caused migraines.
+
+Use diary context only for synthesis (for example how pain varied), not to walk day by day. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
+${timeFrameBlock}${comparisonBlock}
+Return only the synthesis paragraph—no bullets, numbering, or headings.
+
+Pattern facts shown on the cards as JSON:
+${JSON.stringify(facts)}${allFactsBlock}${countingBlock}${diaryBlock}`
 }
 
 export async function handleInsightsNarrate(request, env) {
@@ -315,11 +365,12 @@ export async function handleInsightsNarrate(request, env) {
 
   try {
     const result = await env.AI.run(NARRATE_MODEL, {
+      max_tokens: 180,
       messages: [
         {
           role: 'system',
           content:
-            'You write brief, conversational observations from supplied diary patterns. Use plain "you" language. No medical claims or diagnoses. Medication counts refer to migraine days only—describe them that way and do not suggest medication caused or coincided with migraines in a surprising way.',
+            'You write a variable-length synthesis from supplied diary patterns: brief when there is little to add beyond the cards, longer only when you have real cross-pattern or month-over-month insight. Numbered cards below already list each fact—never repeat them. If you use a number, take it from the fact JSON and counting rules; never re-tally from diary rows. Plain "you" language. No medical claims or diagnoses.',
         },
         {
           role: 'user',

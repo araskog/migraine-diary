@@ -60,7 +60,7 @@ function isSymptoms(value: unknown): value is string[] {
   )
 }
 
-function isEntry(value: unknown): value is DiaryEntry {
+export function isDiaryEntry(value: unknown): value is DiaryEntry {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -101,7 +101,7 @@ export async function loadEntries(signal: AbortSignal): Promise<DiaryEntry[]> {
     signal,
   })
   const body: unknown = await response.json()
-  if (!response.ok || !Array.isArray(body) || !body.every(isEntry))
+  if (!response.ok || !Array.isArray(body) || !body.every(isDiaryEntry))
     throw new Error('Unable to load diary days.')
   return body
 }
@@ -126,7 +126,7 @@ export async function saveEntry(
     }),
   })
   const body: unknown = await response.json()
-  if (!response.ok || !isEntry(body))
+  if (!response.ok || !isDiaryEntry(body))
     throw new Error('Unable to save diary day.')
   return body
 }

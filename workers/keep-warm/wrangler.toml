@@ -8,3 +8,17 @@ crons = ["2-57/5 * * * *"]
 
 [vars]
 HEALTH_URL = "https://migraine-diary.pages.dev/api/health/"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
+
+[observability.issues]
+enabled = false

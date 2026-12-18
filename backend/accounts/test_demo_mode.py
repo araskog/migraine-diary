@@ -42,9 +42,12 @@ class DemoModeTests(TestCase):
         body = response.json()
         self.assertTrue(body["user"]["isDemo"])
         self.assertTrue(body["user"]["email"].endswith("@demo.session.example.test"))
+        self.assertIn("diaryEntries", body)
+        self.assertGreater(len(body["diaryEntries"]), 5)
         self.assertGreater(DiaryEntry.objects.count(), 5)
         user = User.objects.get(pk=self.client.session["_auth_user_id"])
         self.assertTrue(user.is_demo)
+        self.assertFalse(user.has_usable_password())
         entries = list(
             DiaryEntry.objects.filter(user=user).values_list("date", "status")
         )
