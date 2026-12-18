@@ -9,9 +9,6 @@ export default function DiaryCalendarLegend() {
       className="diary-calendar-legend"
       aria-label="Calendar legend"
     >
-      <Text size="xs" fw={600}>
-        Legend
-      </Text>
       <Group gap="md" wrap="wrap">
         <Group gap={6}>
           <span

@@ -112,7 +112,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-stripe-moderate': theme.colors.migraine[6],
     '--app-calendar-stripe-severe': theme.colors.migraine[8],
     '--app-calendar-stripe-unrated': theme.colors.migraine[2],
-    '--app-calendar-stripe-migraine-free': theme.colors.sage[5],
+    '--app-calendar-stripe-migraine-free': theme.colors.sage[3],
+    '--app-calendar-focus-ring': theme.colors.sage[8],
   },
   dark: {
     '--app-intro-background':
@@ -152,6 +153,6 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-stripe-moderate': theme.colors.migraine[5],
     '--app-calendar-stripe-severe': theme.colors.migraine[7],
     '--app-calendar-stripe-unrated': theme.colors.migraine[2],
-    '--app-calendar-stripe-migraine-free': theme.colors.sage[5],
+    '--app-calendar-stripe-migraine-free': theme.colors.sage[2],
   },
 })
