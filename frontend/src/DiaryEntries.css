@@ -25,11 +25,8 @@
   border-bottom: 1px solid var(--app-insights-border);
 }
 
-.diary-entries .diary-day-details-swatch {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--mantine-radius-sm);
-  flex-shrink: 0;
+.diary-entries .diary-day-details-status {
+  margin-top: var(--mantine-spacing-xs);
 }
 
 .diary-entries .diary-day-details .diary-details-secondary {
@@ -111,12 +108,7 @@
   .calendar-day-visual--pain_severe,
 .diary-entries
   .diary-calendar-column--severity-stripe
-  .calendar-day-visual--migraine_unrated,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--migraine_free,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--pain_mild,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--pain_moderate,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--pain_severe,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--migraine_unrated {
+  .calendar-day-visual--migraine_unrated {
   background-color: var(--app-calendar-tile-surface);
   box-shadow:
     inset var(--app-calendar-stripe-width) 0 0
@@ -126,36 +118,31 @@
 
 .diary-entries
   .diary-calendar-column--severity-stripe
-  .calendar-day-visual--migraine_free,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--migraine_free {
+  .calendar-day-visual--migraine_free {
   --app-calendar-stripe-current: var(--app-calendar-stripe-migraine-free);
 }
 
 .diary-entries
   .diary-calendar-column--severity-stripe
-  .calendar-day-visual--pain_mild,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--pain_mild {
+  .calendar-day-visual--pain_mild {
   --app-calendar-stripe-current: var(--app-calendar-stripe-mild);
 }
 
 .diary-entries
   .diary-calendar-column--severity-stripe
-  .calendar-day-visual--pain_moderate,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--pain_moderate {
+  .calendar-day-visual--pain_moderate {
   --app-calendar-stripe-current: var(--app-calendar-stripe-moderate);
 }
 
 .diary-entries
   .diary-calendar-column--severity-stripe
-  .calendar-day-visual--pain_severe,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--pain_severe {
+  .calendar-day-visual--pain_severe {
   --app-calendar-stripe-current: var(--app-calendar-stripe-severe);
 }
 
 .diary-entries
   .diary-calendar-column--severity-stripe
-  .calendar-day-visual--migraine_unrated,
-.diary-entries .diary-day-details-swatch.calendar-day-visual--migraine_unrated {
+  .calendar-day-visual--migraine_unrated {
   --app-calendar-stripe-current: var(--app-calendar-stripe-unrated);
 }
 
@@ -173,6 +160,13 @@
   opacity: 0.42;
 }
 
+.diary-entries .diary-calendar-column .calendar-day-visual:not(:disabled) {
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease,
+    color 120ms ease;
+}
+
 /* All days (including selected) use neutral gray on hover */
 .diary-entries .diary-calendar-column .calendar-day-visual:not(:disabled):hover,
 .diary-entries
@@ -185,6 +179,15 @@
   );
   box-shadow: none;
   color: var(--mantine-color-text);
+}
+
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--unrecorded:not(:disabled):hover,
+.diary-entries
+  .diary-calendar-column
+  .calendar-day-visual--unrecorded:not(:disabled):active {
+  box-shadow: inset 0 0 0 1px var(--app-calendar-cell-outline);
 }
 
 .diary-entries .calendar-day-busy.calendar-day-visual:hover,
@@ -203,6 +206,10 @@
   .calendar-day-visual:not(.calendar-day-visual--unrecorded):not(
     :disabled
   ):active {
+  background-color: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-5)
+  );
   box-shadow:
     inset var(--app-calendar-stripe-width) 0 0
       var(--app-calendar-stripe-current),
@@ -259,6 +266,10 @@
   [data-selected].calendar-day-visual:not(.calendar-day-visual--unrecorded):not(
     :disabled
   ):active {
+  background-color: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-5)
+  );
   box-shadow:
     inset var(--app-calendar-stripe-width) 0 0
       var(--app-calendar-stripe-current),
