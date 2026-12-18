@@ -50,6 +50,7 @@ createRoot(document.getElementById('root')).render(
         email: session.user.email,
         isDemo: false,
         csrfToken: session.csrfToken,
+        trackingPreferences: session.user.trackingPreferences,
         onSignedOut: () => {
           throw new Error('Unexpected sign-out')
         },
