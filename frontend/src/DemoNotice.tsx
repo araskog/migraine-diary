@@ -11,17 +11,20 @@ export function DemoModeBanner({ busy, onCreateAccount }: DemoModeBannerProps) {
       className="demo-mode-banner"
       radius="md"
       p="sm"
+      withBorder
+      bg="var(--app-demo-banner-bg)"
+      style={{ borderColor: 'var(--app-demo-banner-border)' }}
       aria-label="Demo mode"
     >
       <Group justify="space-between" gap="md" wrap="nowrap">
-        <Text span className="demo-mode-label">
+        <Text span className="demo-mode-label" c="var(--app-demo-banner-label)">
           Demo
         </Text>
         <Button
           className="app-brand-demo"
           color="pink"
           radius="xl"
-          variant="light"
+          variant="filled"
           disabled={busy}
           onClick={onCreateAccount}
         >

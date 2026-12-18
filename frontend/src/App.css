@@ -43,16 +43,8 @@
 }
 
 .app .demo-mode-banner {
-  background: light-dark(
-    var(--mantine-color-pink-0),
-    color-mix(
-      in srgb,
-      var(--mantine-color-pink-9) 22%,
-      var(--mantine-color-dark-7)
-    )
-  );
-  border: 1px solid
-    light-dark(var(--mantine-color-pink-2), var(--mantine-color-pink-8));
+  border-width: 1px;
+  border-style: solid;
 }
 
 .app .demo-mode-label {
@@ -61,7 +53,6 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: light-dark(var(--mantine-color-pink-8), var(--mantine-color-pink-3));
 }
 
 .app .demo-mode-banner .app-brand-demo {
