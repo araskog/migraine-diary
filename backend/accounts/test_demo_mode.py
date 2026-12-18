@@ -1,3 +1,4 @@
+import calendar
 from datetime import date, datetime
 from datetime import timezone as dt_timezone
 from unittest.mock import patch
@@ -6,6 +7,11 @@ from django.test import Client, TestCase
 
 from diary.models import DiaryEntry
 
+from .demo import (
+    MAX_UNRECORDED_DAYS_PER_MONTH,
+    _demo_coverage_start,
+    seed_sample_entries,
+)
 from .models import User
 from .test_helpers import generated_password
 
@@ -148,6 +154,34 @@ class DemoModeTests(TestCase):
             with self.subTest(day=day):
                 self.assertIn(day, migraines)
                 self.assertIsNotNone(migraines[day].pain_severity)
+
+    def test_demo_leaves_at_most_five_unrecorded_days_per_month(self):
+        reference = date(2026, 3, 15)
+        user = User.objects.create(email="coverage@example.test")
+        seed_sample_entries(user, reference_date=reference)
+        start = _demo_coverage_start(reference)
+        month = start.month
+        year = start.year
+        while (year, month) <= (reference.year, reference.month):
+            last_dom = calendar.monthrange(year, month)[1]
+            if (year, month) == (reference.year, reference.month):
+                last_dom = min(last_dom, reference.day)
+            days = [date(year, month, day) for day in range(1, last_dom + 1)]
+            recorded = {
+                entry.date
+                for entry in DiaryEntry.objects.filter(user=user, date__in=days)
+            }
+            unrecorded = len(days) - len(recorded)
+            with self.subTest(year=year, month=month):
+                self.assertLessEqual(
+                    unrecorded,
+                    MAX_UNRECORDED_DAYS_PER_MONTH,
+                )
+            if month == 12:
+                year += 1
+                month = 1
+            else:
+                month += 1
 
     def test_demo_start_uses_client_timezone_for_sample_dates(self):
         response = self.post(
