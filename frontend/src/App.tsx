@@ -78,13 +78,16 @@ function App() {
     setDemoBusy(false)
   }
 
+  const isDemoDiary = page === 'diary' && session?.user?.isDemo
+
   return (
     <Container
       component="main"
       size={960}
       px={{ base: 'md', sm: 'lg' }}
       py="xl"
-      className="app"
+      pt={isDemoDiary ? 0 : undefined}
+      className={isDemoDiary ? 'app app--demo-active' : 'app'}
     >
       {page !== 'diary' && (
         <AppHeader

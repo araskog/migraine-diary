@@ -47,6 +47,35 @@
   border-style: solid;
 }
 
+.app .demo-mode-banner--page-top {
+  width: 100vw;
+  max-width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  border-inline: none;
+  margin-bottom: var(--mantine-spacing-md);
+  box-sizing: border-box;
+}
+
+.app.app--demo-active {
+  overflow-x: clip;
+}
+
+.app .demo-mode-banner__inner {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+@media (min-width: 36em) {
+  .app .demo-mode-banner__inner {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+}
+
+.app.app--demo-active .app-header {
+  padding-top: var(--mantine-spacing-md);
+}
+
 .app .demo-mode-label {
   flex-shrink: 0;
   font-size: var(--mantine-font-size-sm);
