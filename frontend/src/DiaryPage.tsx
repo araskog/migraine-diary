@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
 import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
-import DiaryInsights from './DiaryInsights'
 import AccountSettings from './AccountSettings'
+
+const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
 import { DemoBadge, DemoCreateAccountButton } from './DemoNotice'
 import { DEMO_DISPLAY_NAME } from './demo'
+import type { DiaryEntry } from './diary'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
 
@@ -20,8 +22,10 @@ type DiaryPageProps = {
   isDemo: boolean
   csrfToken: string
   trackingPreferences: TrackingPreferences
+  initialDiaryEntries?: DiaryEntry[]
   onSignedOut: (session: Session, options?: { register?: boolean }) => void
   onSessionRefreshed: (session: Session) => void
+  onDiaryVisible?: () => void
 }
 
 export default function DiaryPage({
@@ -29,9 +33,15 @@ export default function DiaryPage({
   isDemo,
   csrfToken,
   trackingPreferences,
+  initialDiaryEntries,
   onSignedOut,
   onSessionRefreshed,
+  onDiaryVisible,
 }: DiaryPageProps) {
+  useEffect(() => {
+    onDiaryVisible?.()
+  }, [onDiaryVisible])
+
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [statusSaving, setStatusSaving] = useState(false)
@@ -180,6 +190,7 @@ export default function DiaryPage({
                 disabled={busy || statusSaving}
                 saving={saving || statusSaving}
                 menstruationTracking={trackingPreferences.menstruationTracking}
+                initialEntries={initialDiaryEntries}
                 onStatusSavingChange={setStatusSaving}
                 dirty={dirty}
                 onDirtyChange={setDirty}
@@ -188,7 +199,11 @@ export default function DiaryPage({
                 onSessionRefreshed={onSessionRefreshed}
               />
             ) : (
-              <DiaryInsights active />
+              <Suspense
+                fallback={<LoadingIndicator label="Loading pattern insights" />}
+              >
+                <DiaryInsights active />
+              </Suspense>
             )}
           </>
         )}

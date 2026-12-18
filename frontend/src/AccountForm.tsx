@@ -2,18 +2,21 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   Checkbox,
+  List,
   Paper,
   SegmentedControl,
   SimpleGrid,
   Stack,
   Text,
   TextInput,
+  ThemeIcon,
   Title,
   VisuallyHidden,
 } from '@mantine/core'
+import { IconCalendar, IconChartBar, IconNotes } from '@tabler/icons-react'
 import type { FormEvent } from 'react'
 import ErrorMessages from './ErrorMessages'
-import PrivacyNotice, { privacyVersion } from './PrivacyNotice'
+import { PrivacyPolicyLink, privacyVersion } from './PrivacyNotice'
 import { getSession, isSession } from './session'
 import type { Session } from './session'
 
@@ -112,12 +115,44 @@ export default function AccountForm({
     <Stack gap="md" className="account-shell">
       <Paper withBorder className="account-page">
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={0}>
-          <Stack gap="md" className="account-intro">
-            <Title order={2}>Get to know your migraine patterns.</Title>
-            <Text c="dimmed">
-              Track migraine days over time and build a clearer picture of your
-              experience.
-            </Text>
+          <Stack gap="lg" className="account-intro">
+            <Stack gap="md">
+              <Title order={2}>Get to know your migraine patterns.</Title>
+              <Text c="dimmed">
+                Track migraine days over time and build a clearer picture of
+                your experience.
+              </Text>
+            </Stack>
+            <List spacing="sm" size="sm" className="account-intro-points">
+              <List.Item
+                icon={
+                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
+                    <IconCalendar size={16} aria-hidden />
+                  </ThemeIcon>
+                }
+              >
+                Track your migraines in a calendar.
+              </List.Item>
+              <List.Item
+                icon={
+                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
+                    <IconNotes size={16} aria-hidden />
+                  </ThemeIcon>
+                }
+              >
+                Add sleep, symptoms, and medications.
+              </List.Item>
+              <List.Item
+                icon={
+                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
+                    <IconChartBar size={16} aria-hidden />
+                  </ThemeIcon>
+                }
+              >
+                Get insights and AI-assisted analysis on patterns and potential
+                triggers.
+              </List.Item>
+            </List>
           </Stack>
           <Stack gap="lg" className="account-form">
             <Stack gap="xs">
@@ -192,13 +227,20 @@ export default function AccountForm({
                     numbers, or a password similar to your email.
                   </Text>
                 </Stack>
-                <PrivacyNotice />
                 {mode === 'register' && (
                   <Checkbox
                     name="health_consent"
                     required
                     disabled={inactive}
-                    label="I explicitly consent to Migraine Diary storing and using my health entries to provide my diary. I can withdraw consent by deleting my account."
+                    label={
+                      <Text component="span" size="sm">
+                        I explicitly consent to Migraine Diary storing and using
+                        my health entries to provide my diary, as described in
+                        the{' '}
+                        <PrivacyPolicyLink>privacy policy</PrivacyPolicyLink>. I
+                        can withdraw consent by deleting my account.
+                      </Text>
+                    }
                   />
                 )}
                 <ErrorMessages messages={allErrors} />

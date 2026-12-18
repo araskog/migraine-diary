@@ -1,5 +1,5 @@
 import { Anchor, Modal, ScrollArea, Stack, Text } from '@mantine/core'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export const privacyVersion = '2026-11-26'
 
@@ -39,33 +39,51 @@ export function PrivacyPolicyContent() {
   )
 }
 
-type PrivacyNoticeProps = {
-  label?: string
+type PrivacyPolicyModalProps = {
+  opened: boolean
+  onClose: () => void
 }
 
-export default function PrivacyNotice({
-  label = 'Privacy',
-}: PrivacyNoticeProps) {
+export function PrivacyPolicyModal({
+  opened,
+  onClose,
+}: PrivacyPolicyModalProps) {
+  return (
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title="Your privacy"
+      scrollAreaComponent={ScrollArea.Autosize}
+    >
+      <PrivacyPolicyContent />
+    </Modal>
+  )
+}
+
+type PrivacyPolicyLinkProps = {
+  children?: ReactNode
+}
+
+export function PrivacyPolicyLink({
+  children = 'privacy policy',
+}: PrivacyPolicyLinkProps) {
   const [opened, setOpened] = useState(false)
   return (
     <>
       <Anchor
         component="button"
         type="button"
-        size="xs"
-        c="dimmed"
-        onClick={() => setOpened(true)}
+        size="inherit"
+        c="var(--mantine-color-anchor)"
+        onClick={(event) => {
+          event.stopPropagation()
+          event.preventDefault()
+          setOpened(true)
+        }}
       >
-        {label}
+        {children}
       </Anchor>
-      <Modal
-        opened={opened}
-        onClose={() => setOpened(false)}
-        title="Your privacy"
-        scrollAreaComponent={ScrollArea.Autosize}
-      >
-        <PrivacyPolicyContent />
-      </Modal>
+      <PrivacyPolicyModal opened={opened} onClose={() => setOpened(false)} />
     </>
   )
 }

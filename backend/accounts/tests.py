@@ -249,6 +249,12 @@ class TrackingPreferencesTests(AccountTests):
             DEFAULT_TRACKING_PREFERENCES,
         )
 
+    def test_authenticated_session_includes_diary_entries(self):
+        self.register()
+        session = self.client.get("/api/session/").json()
+        self.assertIn("diaryEntries", session)
+        self.assertEqual(session["diaryEntries"], [])
+
     def test_tracking_preferences_update_persists(self):
         self.register()
         started = timezone.localdate().isoformat()

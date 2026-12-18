@@ -41,7 +41,13 @@ export type SessionUser = {
   trackingPreferences: TrackingPreferences
 }
 
-export type Session = { user: SessionUser | null; csrfToken: string }
+import { isDiaryEntry, type DiaryEntry } from './diary'
+
+export type Session = {
+  user: SessionUser | null
+  csrfToken: string
+  diaryEntries?: DiaryEntry[]
+}
 
 export function isSessionUser(value: unknown): value is SessionUser {
   return (
@@ -65,7 +71,16 @@ export function isSession(value: unknown): value is Session {
     !('user' in value)
   )
     return false
-  return value.user === null || isSessionUser(value.user)
+  if (value.user !== null && !isSessionUser(value.user)) return false
+  if ('diaryEntries' in value && value.diaryEntries !== undefined) {
+    if (
+      !Array.isArray(value.diaryEntries) ||
+      !value.diaryEntries.every(isDiaryEntry)
+    ) {
+      return false
+    }
+  }
+  return true
 }
 
 export async function getSession(): Promise<Session> {
