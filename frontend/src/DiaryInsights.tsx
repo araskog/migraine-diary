@@ -317,7 +317,7 @@ export default function DiaryInsights({ active }: DiaryInsightsProps) {
         setInsights(next)
       } catch {
         if (!controller.signal.aborted) {
-          setErrors(['Unable to load pattern insights. Please try again.'])
+          setErrors(['Unable to load statistics. Please try again.'])
           setInsights(null)
         }
       } finally {
@@ -330,7 +330,7 @@ export default function DiaryInsights({ active }: DiaryInsightsProps) {
 
   return (
     <Stack gap="md" className="diary-insights-page">
-      {loading && <LoadingIndicator label="Loading pattern insights" />}
+      {loading && <LoadingIndicator label="Loading statistics" />}
       <ErrorMessages messages={errors} />
       {!loading && insights && <InsightsContent insights={insights} />}
     </Stack>

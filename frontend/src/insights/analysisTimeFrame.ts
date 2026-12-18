@@ -1,4 +1,4 @@
-/** Rolling window used by the pattern-insights API (Pattern insights tab). */
+/** Rolling window used by the pattern-insights API (Statistics tab). */
 export const PATTERN_INSIGHTS_WINDOW_DAYS = 90
 
 export type DiaryAnalysisPeriod = {

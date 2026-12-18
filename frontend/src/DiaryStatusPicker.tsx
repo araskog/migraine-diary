@@ -120,7 +120,7 @@ export default function DiaryStatusPicker({
           variant="subtle"
           justify="flex-start"
           leftSection={
-            <Text span c="var(--app-migraine)" aria-hidden>
+            <Text span c="var(--app-calendar-migraine-mark)" aria-hidden>
               ●
             </Text>
           }
