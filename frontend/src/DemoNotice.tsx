@@ -4,9 +4,9 @@ export function DemoBadge() {
   return (
     <Badge
       className="demo-mode-badge"
-      variant="outline"
-      color="gray"
-      radius="sm"
+      variant="light"
+      color="pink"
+      radius="xl"
       size="sm"
     >
       Demo
