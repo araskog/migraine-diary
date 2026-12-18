@@ -1,9 +1,7 @@
 import calendar
-import secrets
 import uuid
 from datetime import date, timedelta
 
-from django.contrib.auth.hashers import make_password
 from django.db import transaction
 
 from diary.models import DiaryEntry
@@ -173,12 +171,9 @@ def seed_sample_entries(user, *, reference_date):
 
 @transaction.atomic
 def create_demo_user(*, reference_date):
-    password = secrets.token_urlsafe(32)
-    user = User.objects.create(
-        email=demo_email(),
-        password=make_password(password),
-        is_demo=True,
-    )
+    user = User(email=demo_email(), is_demo=True)
+    user.set_unusable_password()
+    user.save()
     entries = seed_sample_entries(user, reference_date=reference_date)
     entries.sort(key=lambda entry: entry.date, reverse=True)
     return user, entries
