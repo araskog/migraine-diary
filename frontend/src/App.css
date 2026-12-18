@@ -38,20 +38,50 @@
   align-items: center;
 }
 
+@media (max-width: 47.99em) {
+  .app .app-brand {
+    flex-wrap: wrap;
+    row-gap: var(--mantine-spacing-xs);
+  }
+}
+
 .app .app-header-actions {
   flex-shrink: 0;
 }
 
+.app .demo-header-strip {
+  flex-shrink: 0;
+  margin-inline-start: clamp(0.35rem, 1.5vw, 0.75rem);
+  padding: 0.18rem 0.28rem 0.18rem 0.38rem;
+  border-radius: var(--mantine-radius-xl);
+  background: light-dark(
+    var(--mantine-color-pink-0),
+    color-mix(in srgb, var(--mantine-color-pink-9) 28%, var(--mantine-color-dark-7))
+  );
+  border: 1px solid
+    light-dark(var(--mantine-color-pink-2), var(--mantine-color-pink-8));
+}
+
+@media (max-width: 47.99em) {
+  .app .demo-header-strip {
+    flex: 1 1 100%;
+    margin-inline-start: 0;
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
 .app .demo-mode-badge {
   flex-shrink: 0;
-  margin-inline-start: 0.25rem;
   text-transform: none;
   font-weight: 600;
   letter-spacing: 0.01em;
+  background: transparent;
 }
 
 .app .demo-create-account {
   flex-shrink: 0;
+  font-weight: 600;
 }
 
 .app .demo-cta-label-short {
