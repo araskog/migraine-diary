@@ -51,27 +51,21 @@
     light-dark(var(--mantine-color-pink-2), var(--mantine-color-pink-8));
 }
 
-.app .demo-mode-banner .demo-mode-badge {
+.app .demo-mode-label {
   flex-shrink: 0;
-  text-transform: none;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.app .demo-mode-banner-copy {
-  min-width: 0;
-  flex: 1 1 12rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: light-dark(
+    var(--mantine-color-pink-8),
+    var(--mantine-color-pink-3)
+  );
 }
 
 .app .demo-mode-banner .app-brand-demo {
   flex-shrink: 0;
   margin-inline-start: auto;
-}
-
-@media (max-width: 36em) {
-  .app .demo-mode-banner-detail {
-    display: none;
-  }
 }
 
 .app .demo-cta-label-short {
