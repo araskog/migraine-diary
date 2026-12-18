@@ -117,6 +117,12 @@ export default function DiaryPage({
           void leaveDemo(intent)
         }}
       />
+      {isDemo ? (
+        <DemoModeBanner
+          busy={activityDisabled}
+          onCreateAccount={() => requestLeave('create-account')}
+        />
+      ) : null}
       <AppHeader
         onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
       >
@@ -163,12 +169,6 @@ export default function DiaryPage({
           />
         ) : (
           <>
-            {isDemo ? (
-              <DemoModeBanner
-                busy={activityDisabled}
-                onCreateAccount={() => requestLeave('create-account')}
-              />
-            ) : null}
             <SegmentedControl
               className="diary-section-toggle"
               value={section}
