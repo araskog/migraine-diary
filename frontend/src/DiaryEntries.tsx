@@ -22,6 +22,7 @@ import {
   calendarDayDescription,
   calendarDayVisual,
   calendarDayVisualClass,
+  calendarStatusSummary,
   summarizeVisibleMonth,
 } from './calendarDayVisual'
 import { dateLabel, loadEntries, localDate } from './diary'
