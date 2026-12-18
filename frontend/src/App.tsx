@@ -131,9 +131,7 @@ function App() {
       )}
       {page === 'diary' && session?.user && (
         <Suspense
-          fallback={
-            <LoadingIndicator fullPage label={diaryLoadMessage} />
-          }
+          fallback={<LoadingIndicator fullPage label={diaryLoadMessage} />}
         >
           <DiaryPage
             email={session.user.email}
