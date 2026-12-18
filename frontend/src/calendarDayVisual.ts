@@ -1,5 +1,19 @@
 import type { DiaryEntry, DiaryStatus } from './diary'
 
+function ymdFromLocalDate(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+export type WeekHeatCell = {
+  date: string
+  visual: CalendarDayVisual
+  inMonth: boolean
+}
+
+function weekdayColumn(date: Date, firstDayOfWeek: number): number {
+  return (date.getDay() - firstDayOfWeek + 7) % 7
+}
+
 export type PainSeverityBand = 'mild' | 'moderate' | 'severe'
 
 export type CalendarDayVisual =
@@ -105,4 +119,55 @@ export function summarizeVisibleMonth(
     else summary.severeDays += 1
   }
   return summary
+}
+
+export function visibleMonthWeekRows(
+  entries: DiaryEntry[],
+  visibleMonth: string,
+  firstDayOfWeek = 1,
+): WeekHeatCell[][] {
+  const entriesByDate = new Map(entries.map((entry) => [entry.date, entry]))
+  const year = Number(visibleMonth.slice(0, 4))
+  const monthIndex = Number(visibleMonth.slice(5, 7)) - 1
+  const firstOfMonth = new Date(year, monthIndex, 1)
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+  const cells: WeekHeatCell[] = []
+
+  const leadingDays = weekdayColumn(firstOfMonth, firstDayOfWeek)
+  for (let offset = leadingDays; offset > 0; offset -= 1) {
+    const date = new Date(year, monthIndex, 1 - offset)
+    cells.push({
+      date: ymdFromLocalDate(date),
+      visual: 'unrecorded',
+      inMonth: false,
+    })
+  }
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = new Date(year, monthIndex, day)
+    const dateKey = ymdFromLocalDate(date)
+    const entry = entriesByDate.get(dateKey)
+    cells.push({
+      date: dateKey,
+      visual: calendarDayVisual(entry?.status, entry?.pain_severity),
+      inMonth: true,
+    })
+  }
+
+  while (cells.length % 7 !== 0) {
+    const last = cells[cells.length - 1]
+    const [y, m, d] = last.date.split('-').map(Number)
+    const date = new Date(y, m - 1, d + 1)
+    cells.push({
+      date: ymdFromLocalDate(date),
+      visual: 'unrecorded',
+      inMonth: false,
+    })
+  }
+
+  const weeks: WeekHeatCell[][] = []
+  for (let index = 0; index < cells.length; index += 7) {
+    weeks.push(cells.slice(index, index + 7))
+  }
+  return weeks
 }

@@ -12,47 +12,57 @@ export default function DiaryCalendarLegend() {
       <Text size="xs" fw={600}>
         Legend
       </Text>
-      <Stack gap={8}>
-        <Stack gap={4}>
-          <Text size="xs" c="dimmed">
-            Migraine day — pain severity
+      <Group gap="md" wrap="wrap">
+        <Group gap={6}>
+          <span
+            className="calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--pain_mild"
+            aria-hidden
+          />
+          <Text size="xs" fw={500}>
+            Mild (0–3)
           </Text>
-          <div className="calendar-legend-severity-ramp" aria-hidden />
-          <Group justify="space-between" gap="xs" wrap="nowrap">
-            <Text size="xs" c="dimmed">
-              Mild 0–3
-            </Text>
-            <Text size="xs" c="dimmed">
-              Moderate 4–6
-            </Text>
-            <Text size="xs" c="dimmed">
-              Severe 7–10
-            </Text>
-          </Group>
-        </Stack>
-        <Group gap="md" wrap="wrap">
-          <Group gap={6}>
-            <span
-              className="calendar-legend-swatch calendar-legend-swatch--migraine_free"
-              aria-hidden
-            />
-            <Text size="xs">Migraine-free</Text>
-          </Group>
-          <Group gap={6}>
-            <span
-              className="calendar-legend-swatch calendar-legend-swatch--migraine_unrated"
-              aria-hidden
-            />
-            <Text size="xs">Pain not logged</Text>
-          </Group>
-          <Group gap={6}>
-            <span className="calendar-legend-med" aria-hidden>
-              <IconPill size={12} stroke={2.25} />
-            </span>
-            <Text size="xs">Acute medication</Text>
-          </Group>
         </Group>
-      </Stack>
+        <Group gap={6}>
+          <span
+            className="calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--pain_moderate"
+            aria-hidden
+          />
+          <Text size="xs" fw={500}>
+            Moderate (4–6)
+          </Text>
+        </Group>
+        <Group gap={6}>
+          <span
+            className="calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--pain_severe"
+            aria-hidden
+          />
+          <Text size="xs" fw={500}>
+            Severe (7–10)
+          </Text>
+        </Group>
+      </Group>
+      <Group gap="md" wrap="wrap">
+        <Group gap={6}>
+          <span
+            className="calendar-legend-swatch calendar-legend-swatch--migraine_free"
+            aria-hidden
+          />
+          <Text size="xs">Migraine-free</Text>
+        </Group>
+        <Group gap={6}>
+          <span
+            className="calendar-legend-swatch calendar-legend-swatch--migraine_unrated"
+            aria-hidden
+          />
+          <Text size="xs">Pain not logged</Text>
+        </Group>
+        <Group gap={6}>
+          <span className="calendar-legend-med" aria-hidden>
+            <IconPill size={12} stroke={2.25} />
+          </span>
+          <Text size="xs">Acute medication</Text>
+        </Group>
+      </Group>
     </Stack>
   )
 }
