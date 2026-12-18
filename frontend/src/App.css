@@ -160,10 +160,7 @@
   font-weight: 500;
   line-height: 1.55;
   letter-spacing: 0.01em;
-  color: light-dark(
-    var(--mantine-color-dark-6),
-    var(--mantine-color-gray-3)
-  );
+  color: light-dark(var(--mantine-color-dark-6), var(--mantine-color-gray-3));
   text-wrap: pretty;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
