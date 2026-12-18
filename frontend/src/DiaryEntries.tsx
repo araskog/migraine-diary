@@ -170,6 +170,7 @@ export default function DiaryEntries({
             maxDate={today}
             size="md"
             withCellSpacing
+            highlightToday={false}
             weekendDays={[]}
             styles={{
               monthCell: {
