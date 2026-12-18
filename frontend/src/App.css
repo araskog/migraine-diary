@@ -142,11 +142,31 @@
 }
 
 .app .account-intro-points {
-  max-width: 22rem;
+  max-width: 23.5rem;
 }
 
-.app .account-intro-points .mantine-List-itemWrapper {
-  align-items: flex-start;
+.app .account-intro-point {
+  align-items: center;
+}
+
+.app .account-intro-point-icon {
+  flex-shrink: 0;
+}
+
+.app .account-intro-point-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  color: light-dark(
+    var(--mantine-color-dark-6),
+    var(--mantine-color-gray-3)
+  );
+  text-wrap: pretty;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .app .account-form {

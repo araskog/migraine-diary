@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   Checkbox,
-  List,
+  Group,
   Paper,
   SegmentedControl,
   SimpleGrid,
@@ -19,6 +19,22 @@ import ErrorMessages from './ErrorMessages'
 import { PrivacyPolicyLink, privacyVersion } from './PrivacyNotice'
 import { getSession, isSession } from './session'
 import type { Session } from './session'
+
+const accountIntroPoints = [
+  {
+    icon: IconCalendar,
+    label: 'Track your migraines in a calendar.',
+  },
+  {
+    icon: IconNotes,
+    label: 'Add sleep, symptoms, and medications.',
+  },
+  {
+    icon: IconChartBar,
+    label:
+      'Get insights and AI-assisted analysis on patterns and potential triggers.',
+  },
+] as const
 
 type AccountFormProps = {
   initialMode?: 'sign-in' | 'register'
@@ -123,36 +139,30 @@ export default function AccountForm({
                 your experience.
               </Text>
             </Stack>
-            <List spacing="sm" size="sm" className="account-intro-points">
-              <List.Item
-                icon={
-                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
-                    <IconCalendar size={16} aria-hidden />
+            <Stack gap="md" className="account-intro-points">
+              {accountIntroPoints.map(({ icon: Icon, label }) => (
+                <Group
+                  key={label}
+                  wrap="nowrap"
+                  align="center"
+                  gap="sm"
+                  className="account-intro-point"
+                >
+                  <ThemeIcon
+                    color="sage"
+                    variant="light"
+                    radius="xl"
+                    size={28}
+                    className="account-intro-point-icon"
+                  >
+                    <Icon size={16} aria-hidden stroke={1.75} />
                   </ThemeIcon>
-                }
-              >
-                Track your migraines in a calendar.
-              </List.Item>
-              <List.Item
-                icon={
-                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
-                    <IconNotes size={16} aria-hidden />
-                  </ThemeIcon>
-                }
-              >
-                Add sleep, symptoms, and medications.
-              </List.Item>
-              <List.Item
-                icon={
-                  <ThemeIcon color="sage" variant="light" radius="xl" size={28}>
-                    <IconChartBar size={16} aria-hidden />
-                  </ThemeIcon>
-                }
-              >
-                Get insights and AI-assisted analysis on patterns and potential
-                triggers.
-              </List.Item>
-            </List>
+                  <Text component="span" className="account-intro-point-label">
+                    {label}
+                  </Text>
+                </Group>
+              ))}
+            </Stack>
           </Stack>
           <Stack gap="lg" className="account-form">
             <Stack gap="xs">
