@@ -44,14 +44,14 @@ export default function DiaryCalendarLegend() {
       <Group gap="md" wrap="wrap">
         <Group gap={6}>
           <span
-            className="calendar-legend-swatch calendar-legend-swatch--migraine_free"
+            className="calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--migraine_free"
             aria-hidden
           />
           <Text size="xs">Migraine-free</Text>
         </Group>
         <Group gap={6}>
           <span
-            className="calendar-legend-swatch calendar-legend-swatch--migraine_unrated"
+            className="calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--migraine_unrated"
             aria-hidden
           />
           <Text size="xs">Pain not logged</Text>

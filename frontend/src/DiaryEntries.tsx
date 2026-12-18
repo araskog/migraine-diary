@@ -12,7 +12,6 @@ import {
 } from '@mantine/core'
 import { IconPill } from '@tabler/icons-react'
 import DiaryCalendarLegend from './DiaryCalendarLegend'
-import DiaryCalendarWeekHeat from './DiaryCalendarWeekHeat'
 import { DatePicker } from '@mantine/dates'
 import LoadingIndicator from './LoadingIndicator'
 import DiaryEntryForm from './DiaryEntryForm'
@@ -278,11 +277,6 @@ export default function DiaryEntries({
                 </Popover>
               )
             }}
-          />
-          <DiaryCalendarWeekHeat
-            entries={entries}
-            visibleMonth={visibleMonth}
-            firstDayOfWeek={1}
           />
           <DiaryCalendarLegend />
           <DiaryMonthSummary

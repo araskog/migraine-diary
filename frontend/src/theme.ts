@@ -106,11 +106,13 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-migraine-free-border': theme.colors.sage[3],
     '--app-calendar-cell-outline':
       'color-mix(in srgb, var(--mantine-color-sage-6) 28%, transparent)',
+    '--app-calendar-stripe-width': '4px',
     '--app-calendar-tile-surface': theme.white,
     '--app-calendar-stripe-mild': theme.colors.migraine[4],
     '--app-calendar-stripe-moderate': theme.colors.migraine[6],
     '--app-calendar-stripe-severe': theme.colors.migraine[8],
     '--app-calendar-stripe-unrated': theme.colors.migraine[2],
+    '--app-calendar-stripe-migraine-free': theme.colors.sage[5],
   },
   dark: {
     '--app-intro-background':
@@ -144,10 +146,12 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-migraine-free-border': theme.colors.sage[6],
     '--app-calendar-cell-outline':
       'color-mix(in srgb, var(--mantine-color-sage-5) 35%, transparent)',
+    '--app-calendar-stripe-width': '4px',
     '--app-calendar-tile-surface': theme.colors.dark[6],
     '--app-calendar-stripe-mild': theme.colors.migraine[3],
     '--app-calendar-stripe-moderate': theme.colors.migraine[5],
     '--app-calendar-stripe-severe': theme.colors.migraine[7],
     '--app-calendar-stripe-unrated': theme.colors.migraine[2],
+    '--app-calendar-stripe-migraine-free': theme.colors.sage[5],
   },
 })

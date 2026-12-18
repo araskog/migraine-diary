@@ -6,7 +6,6 @@ import {
   calendarStatusSummary,
   painSeverityBand,
   summarizeVisibleMonth,
-  visibleMonthWeekRows,
 } from '../src/calendarDayVisual.ts'
 import { emptyDetails } from '../src/diary.ts'
 
@@ -91,16 +90,4 @@ test('visible month summary counts migraine breakdown and medication days', () =
     unratedMigraineDays: 1,
     acuteMedicationDays: 1,
   })
-})
-
-test('visible month week rows align to Monday and cover the month', () => {
-  const weeks = visibleMonthWeekRows([], '2026-03-15', 1)
-  assert.ok(weeks.length >= 4)
-  for (const week of weeks) {
-    assert.equal(week.length, 7)
-  }
-  const inMonth = weeks.flat().filter((cell) => cell.inMonth)
-  assert.equal(inMonth.length, 31)
-  assert.equal(inMonth[0].date, '2026-03-01')
-  assert.equal(inMonth[inMonth.length - 1].date, '2026-03-31')
 })
