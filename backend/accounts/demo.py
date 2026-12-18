@@ -9,6 +9,9 @@ from diary.models import DiaryEntry
 from .models import User
 
 DEMO_EMAIL_DOMAIN = "demo.session.example.test"
+MAX_UNRECORDED_DAYS_PER_MONTH = 5
+# Prefer these calendar days as gaps when they have no seeded entry (stable across demos).
+UNRECORDED_DAY_CANDIDATES = (2, 7, 13, 19, 25, 4, 11, 18, 26, 1, 9, 16, 23, 28)
 
 # Offsets are days before the reference "today" supplied when seeding.
 # Migraines cluster every 7 days so weekday insights are stable; optional fields
@@ -148,6 +151,65 @@ def _diary_entry_from_spec(user, entry_date: date, spec: dict) -> DiaryEntry:
     )
 
 
+def _demo_coverage_start(reference_date: date) -> date:
+    earliest = reference_date - timedelta(
+        days=max(spec["days_ago"] for spec in SAMPLE_ENTRY_SPECS)
+    )
+    for months_before, day, _fields in PRIOR_MONTH_MIGRAINE_SPECS:
+        earliest = min(
+            earliest,
+            _date_in_months_before(reference_date, months_before, day),
+        )
+    return date(earliest.year, earliest.month, 1)
+
+
+def _unrecorded_days_for_month(
+    year: int, month: int, last_day_inclusive: int, by_date: dict[date, DiaryEntry]
+) -> set[date]:
+    gaps: set[date] = set()
+    for day in UNRECORDED_DAY_CANDIDATES:
+        if len(gaps) >= MAX_UNRECORDED_DAYS_PER_MONTH:
+            break
+        if day > last_day_inclusive:
+            continue
+        candidate = date(year, month, day)
+        if candidate not in by_date:
+            gaps.add(candidate)
+    return gaps
+
+
+def _fill_demo_month_coverage(
+    by_date: dict[date, DiaryEntry],
+    user,
+    *,
+    reference_date: date,
+) -> None:
+    start = _demo_coverage_start(reference_date)
+    year, month = start.year, start.month
+    end_year, end_month = reference_date.year, reference_date.month
+
+    while (year, month) <= (end_year, end_month):
+        last_dom = calendar.monthrange(year, month)[1]
+        if (year, month) == (end_year, end_month):
+            last_dom = min(last_dom, reference_date.day)
+        gaps = _unrecorded_days_for_month(year, month, last_dom, by_date)
+        for day in range(1, last_dom + 1):
+            entry_date = date(year, month, day)
+            if entry_date in by_date or entry_date in gaps:
+                continue
+            by_date[entry_date] = _diary_entry_from_spec(
+                user,
+                entry_date,
+                {"status": DiaryEntry.Status.MIGRAINE_FREE},
+            )
+
+        if month == 12:
+            year += 1
+            month = 1
+        else:
+            month += 1
+
+
 def prior_month_migraine_specs(reference_date: date) -> list[tuple[date, dict]]:
     specs = []
     for months_before, day, fields in PRIOR_MONTH_MIGRAINE_SPECS:
@@ -164,6 +226,7 @@ def seed_sample_entries(user, *, reference_date):
         by_date[entry_date] = _diary_entry_from_spec(user, entry_date, spec)
     for entry_date, spec in prior_month_migraine_specs(reference_date):
         by_date[entry_date] = _diary_entry_from_spec(user, entry_date, spec)
+    _fill_demo_month_coverage(by_date, user, reference_date=reference_date)
     entries = list(by_date.values())
     DiaryEntry.objects.bulk_create(entries)
     return entries
