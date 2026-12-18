@@ -1,4 +1,4 @@
-import { Group, Stack, Text } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import type { VisibleMonthSummary } from './calendarDayVisual'
 
 type DiaryMonthSummaryProps = {
@@ -6,44 +6,34 @@ type DiaryMonthSummaryProps = {
   summary: VisibleMonthSummary
 }
 
-function Stat({
-  swatchClass,
-  label,
-  value,
-}: {
-  swatchClass?: string
-  label: string
-  value: number
-}) {
-  return (
-    <Group gap={6} wrap="nowrap">
-      {swatchClass ? (
-        <span className={`month-summary-swatch ${swatchClass}`} aria-hidden />
-      ) : null}
-      <Text size="xs" c="dimmed">
-        <Text span fw={600} c="var(--mantine-color-text)">
-          {value}
-        </Text>{' '}
-        {label}
-      </Text>
-    </Group>
-  )
+function formatBreakdown(summary: VisibleMonthSummary): string | null {
+  const parts: string[] = []
+  if (summary.mildDays > 0) parts.push(`${summary.mildDays} mild`)
+  if (summary.moderateDays > 0) parts.push(`${summary.moderateDays} moderate`)
+  if (summary.severeDays > 0) parts.push(`${summary.severeDays} severe`)
+  if (summary.unratedMigraineDays > 0) {
+    parts.push(`${summary.unratedMigraineDays} pain not logged`)
+  }
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
 export default function DiaryMonthSummary({
   monthLabel,
   summary,
 }: DiaryMonthSummaryProps) {
-  const hasMigraineBreakdown =
-    summary.mildDays +
-      summary.moderateDays +
-      summary.severeDays +
-      summary.unratedMigraineDays >
-    0
+  const breakdown = formatBreakdown(summary)
+  const headline = [
+    `${summary.migraineDays} migraine day${summary.migraineDays === 1 ? '' : 's'}`,
+    summary.acuteMedicationDays > 0
+      ? `${summary.acuteMedicationDays} with acute medication`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <Stack
-      gap="xs"
+      gap={4}
       mt="md"
       className="diary-month-summary"
       aria-label={`${monthLabel} summary`}
@@ -51,40 +41,19 @@ export default function DiaryMonthSummary({
       <Text size="xs" fw={600}>
         {monthLabel}
       </Text>
-      <Group gap="md" wrap="wrap">
-        <Stat label="migraine days" value={summary.migraineDays} />
-        {summary.acuteMedicationDays > 0 ? (
-          <Stat
-            label="acute medication days"
-            value={summary.acuteMedicationDays}
-          />
-        ) : null}
-      </Group>
-      {hasMigraineBreakdown ? (
-        <Group gap="md" wrap="wrap">
-          <Stat
-            swatchClass="month-summary-swatch--pain_mild"
-            label="mild pain"
-            value={summary.mildDays}
-          />
-          <Stat
-            swatchClass="month-summary-swatch--pain_moderate"
-            label="moderate pain"
-            value={summary.moderateDays}
-          />
-          <Stat
-            swatchClass="month-summary-swatch--pain_severe"
-            label="severe pain"
-            value={summary.severeDays}
-          />
-          {summary.unratedMigraineDays > 0 ? (
-            <Stat
-              swatchClass="month-summary-swatch--migraine_unrated"
-              label="pain not logged"
-              value={summary.unratedMigraineDays}
-            />
-          ) : null}
-        </Group>
+      {summary.migraineDays > 0 || summary.acuteMedicationDays > 0 ? (
+        <Text size="xs" c="dimmed">
+          {headline}
+        </Text>
+      ) : (
+        <Text size="xs" c="dimmed">
+          No migraine days recorded
+        </Text>
+      )}
+      {breakdown ? (
+        <Text size="xs" c="dimmed">
+          {breakdown}
+        </Text>
       ) : null}
     </Stack>
   )

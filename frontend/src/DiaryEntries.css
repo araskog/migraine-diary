@@ -78,7 +78,14 @@
 /* Migraine-free: neutral surface — traffic light is migraine severity only */
 .diary-entries .calendar-day-visual--migraine_free {
   background-color: var(--app-calendar-migraine-free);
-  box-shadow: inset 0 0 0 2px var(--app-calendar-migraine-free-border);
+  box-shadow: inset 0 0 0 1px var(--app-calendar-migraine-free-border);
+}
+
+.diary-entries .calendar-day-visual--pain_mild,
+.diary-entries .calendar-day-visual--pain_moderate,
+.diary-entries .calendar-day-visual--pain_severe,
+.diary-entries .calendar-day-visual--migraine_unrated {
+  box-shadow: inset 0 0 0 1px var(--app-calendar-cell-outline);
 }
 
 .diary-entries .calendar-day-visual--pain_mild {
@@ -95,6 +102,20 @@
 
 .diary-entries .calendar-day-visual--migraine_unrated {
   background-color: var(--app-calendar-migraine-unrated);
+}
+
+.diary-entries
+  .calendar-day-visual:not(.calendar-day-visual--unrecorded)
+  .calendar-day
+  > span:first-child {
+  font-weight: 600;
+}
+
+.diary-entries
+  .diary-calendar-column
+  [data-outside]:not([data-disabled])
+  .calendar-day-visual--unrecorded {
+  opacity: 0.42;
 }
 
 /* All days (including selected) use neutral gray on hover */
@@ -147,11 +168,36 @@
   color: var(--mantine-color-text);
 }
 
+.diary-entries .diary-calendar-legend {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--app-insights-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-insights-line-surface);
+}
+
+.diary-entries .calendar-legend-severity-ramp {
+  height: 0.45rem;
+  border-radius: var(--mantine-radius-xs);
+  border: 1px solid var(--app-calendar-cell-outline);
+  background: linear-gradient(
+    to right,
+    var(--app-calendar-pain-mild),
+    var(--app-calendar-pain-moderate),
+    var(--app-calendar-pain-severe)
+  );
+}
+
+.diary-entries .diary-month-summary {
+  padding-top: var(--mantine-spacing-xs);
+  border-top: 1px solid var(--app-insights-border);
+}
+
 .diary-entries .calendar-legend-swatch {
   width: 0.85rem;
   height: 0.85rem;
   border-radius: var(--mantine-radius-xs);
   flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px var(--app-calendar-cell-outline);
 }
 
 .diary-entries .month-summary-swatch {

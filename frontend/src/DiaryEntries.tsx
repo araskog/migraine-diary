@@ -11,6 +11,7 @@ import {
   Title,
 } from '@mantine/core'
 import { IconPill } from '@tabler/icons-react'
+import DiaryCalendarLegend from './DiaryCalendarLegend'
 import { DatePicker } from '@mantine/dates'
 import LoadingIndicator from './LoadingIndicator'
 import DiaryEntryForm from './DiaryEntryForm'
@@ -175,7 +176,7 @@ export default function DiaryEntries({
                 padding: '0.1875rem',
               },
               day: {
-                borderRadius: 'var(--mantine-radius-sm)',
+                borderRadius: 'var(--mantine-radius-md)',
                 minHeight: '2.75rem',
                 height: 'auto',
                 width: '100%',
@@ -276,49 +277,7 @@ export default function DiaryEntries({
               )
             }}
           />
-          <Group gap="md" mt="md" wrap="wrap" aria-label="Calendar legend">
-            <Group gap={6}>
-              <span
-                className="calendar-legend-swatch calendar-legend-swatch--migraine_free"
-                aria-hidden
-              />
-              <Text size="xs">Migraine-free</Text>
-            </Group>
-            <Group gap={6}>
-              <span
-                className="calendar-legend-swatch calendar-legend-swatch--pain_mild"
-                aria-hidden
-              />
-              <Text size="xs">Mild pain (0–3)</Text>
-            </Group>
-            <Group gap={6}>
-              <span
-                className="calendar-legend-swatch calendar-legend-swatch--pain_moderate"
-                aria-hidden
-              />
-              <Text size="xs">Moderate (4–6)</Text>
-            </Group>
-            <Group gap={6}>
-              <span
-                className="calendar-legend-swatch calendar-legend-swatch--pain_severe"
-                aria-hidden
-              />
-              <Text size="xs">Severe (7–10)</Text>
-            </Group>
-            <Group gap={6}>
-              <span
-                className="calendar-legend-swatch calendar-legend-swatch--migraine_unrated"
-                aria-hidden
-              />
-              <Text size="xs">Migraine, pain not logged</Text>
-            </Group>
-            <Group gap={6}>
-              <span className="calendar-legend-med" aria-hidden>
-                <IconPill size={12} stroke={2.25} />
-              </span>
-              <Text size="xs">Acute medication</Text>
-            </Group>
-          </Group>
+          <DiaryCalendarLegend />
           <DiaryMonthSummary
             monthLabel={visibleMonthLabel}
             summary={monthSummary}

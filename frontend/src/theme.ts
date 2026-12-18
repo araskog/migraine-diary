@@ -94,16 +94,18 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-insights-line-shadow':
       '0 1px 2px color-mix(in srgb, var(--mantine-color-sage-9) 4%, transparent)',
     '--app-calendar-pain-mild':
-      'color-mix(in srgb, var(--mantine-color-migraine-2) 38%, var(--mantine-color-sage-0))',
+      'color-mix(in srgb, var(--mantine-color-migraine-3) 32%, var(--mantine-color-white))',
     '--app-calendar-pain-moderate':
-      'color-mix(in srgb, var(--mantine-color-migraine-5) 42%, var(--mantine-color-sage-0))',
+      'color-mix(in srgb, var(--mantine-color-migraine-5) 38%, var(--mantine-color-sage-0))',
     '--app-calendar-pain-severe':
-      'color-mix(in srgb, var(--mantine-color-migraine-8) 48%, var(--mantine-color-sage-1))',
+      'color-mix(in srgb, var(--mantine-color-migraine-8) 44%, var(--mantine-color-migraine-1))',
     '--app-calendar-migraine-unrated':
       'color-mix(in srgb, var(--mantine-color-migraine-1) 55%, var(--mantine-color-sage-0))',
     '--app-calendar-migraine-mark': theme.colors.migraine[8],
     '--app-calendar-migraine-free': theme.colors.sage[0],
     '--app-calendar-migraine-free-border': theme.colors.sage[3],
+    '--app-calendar-cell-outline':
+      'color-mix(in srgb, var(--mantine-color-sage-6) 28%, transparent)',
   },
   dark: {
     '--app-intro-background':
@@ -135,5 +137,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-migraine-mark': theme.colors.migraine[7],
     '--app-calendar-migraine-free': theme.colors.dark[6],
     '--app-calendar-migraine-free-border': theme.colors.sage[6],
+    '--app-calendar-cell-outline':
+      'color-mix(in srgb, var(--mantine-color-sage-5) 35%, transparent)',
   },
 })
