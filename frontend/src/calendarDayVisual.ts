@@ -16,6 +16,15 @@ export function painSeverityBand(painSeverity: number): PainSeverityBand {
   return 'severe'
 }
 
+/** Mantine slider color; aligns with calendar severity stripes in theme.ts */
+export function painSeveritySliderColor(painSeverity: number | null): string {
+  if (painSeverity === null || painSeverity === 0) return 'gray'
+  const band = painSeverityBand(painSeverity)
+  if (band === 'mild') return 'migraine.3'
+  if (band === 'moderate') return 'migraine.6'
+  return 'migraine.8'
+}
+
 export function calendarDayVisual(
   status?: DiaryStatus,
   painSeverity?: number | null,
@@ -29,20 +38,6 @@ export function calendarDayVisual(
 
 export function calendarDayVisualClass(visual: CalendarDayVisual): string {
   return `calendar-day-visual calendar-day-visual--${visual}`
-}
-
-export function calendarStatusSummary(
-  status: DiaryStatus,
-  painSeverity?: number | null,
-): string {
-  if (status === 'migraine_free') return 'Migraine-free day'
-  if (painSeverity === null || painSeverity === undefined) {
-    return 'Migraine day — log pain to show severity color'
-  }
-  const band = painSeverityBand(painSeverity)
-  const bandLabel =
-    band === 'mild' ? 'Mild' : band === 'moderate' ? 'Moderate' : 'Severe'
-  return `Migraine day — ${bandLabel} pain (${painSeverity}/10)`
 }
 
 export function calendarDayDescription(

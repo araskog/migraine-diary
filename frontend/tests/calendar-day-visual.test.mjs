@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import {
   calendarDayDescription,
   calendarDayVisual,
-  calendarStatusSummary,
   painSeverityBand,
+  painSeveritySliderColor,
   summarizeVisibleMonth,
 } from '../src/calendarDayVisual.ts'
 import { emptyDetails } from '../src/diary.ts'
@@ -27,12 +27,12 @@ test('calendar day visual respects status and optional pain', () => {
   assert.equal(calendarDayVisual('migraine', 9), 'pain_severe')
 })
 
-test('calendar status summary describes migraine severity for the details panel', () => {
-  assert.equal(
-    calendarStatusSummary('migraine_free', null),
-    'Migraine-free day',
-  )
-  assert.match(calendarStatusSummary('migraine', 5), /Moderate pain \(5\/10\)/)
+test('pain severity slider color matches calendar stripe bands', () => {
+  assert.equal(painSeveritySliderColor(null), 'gray')
+  assert.equal(painSeveritySliderColor(0), 'gray')
+  assert.equal(painSeveritySliderColor(2), 'migraine.3')
+  assert.equal(painSeveritySliderColor(5), 'migraine.6')
+  assert.equal(painSeveritySliderColor(7), 'migraine.8')
 })
 
 test('calendar day description includes medication when taken', () => {

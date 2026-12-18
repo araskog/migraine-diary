@@ -14,6 +14,7 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
+import { painSeveritySliderColor } from './calendarDayVisual'
 import type { DiaryDetails, DiaryStatus } from './diary'
 import SymptomChipGroups from './SymptomChipGroups'
 import './DiaryDetailsFields.css'
@@ -49,7 +50,7 @@ function PainSeveritySlider({
           max={10}
           step={1}
           value={value ?? 0}
-          color={value === null ? 'gray' : 'sage'}
+          color={painSeveritySliderColor(value)}
           thumbLabel="Worst pain severity"
           thumbValueText={
             value === null ? 'Not answered' : `${value} out of 10`

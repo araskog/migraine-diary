@@ -22,7 +22,6 @@ import {
   calendarDayDescription,
   calendarDayVisual,
   calendarDayVisualClass,
-  calendarStatusSummary,
   summarizeVisibleMonth,
 } from './calendarDayVisual'
 import { dateLabel, loadEntries, localDate } from './diary'
@@ -321,9 +320,6 @@ export default function DiaryEntries({
                     aria-hidden
                   />
                 </Group>
-                <Text size="sm" fw={500}>
-                  {calendarStatusSummary(current.status, current.pain_severity)}
-                </Text>
               </Stack>
               <DiaryEntryForm
                 key={`${date}-${current.status}-${revision}`}
