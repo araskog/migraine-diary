@@ -22,6 +22,7 @@ import {
   calendarDayDescription,
   calendarDayVisual,
   calendarDayVisualClass,
+  calendarStatusSummary,
   summarizeVisibleMonth,
 } from './calendarDayVisual'
 import { dateLabel, loadEntries, localDate } from './diary'
@@ -301,24 +302,30 @@ export default function DiaryEntries({
           {current ? (
             <Stack gap="lg">
               <Stack gap="sm" className="diary-day-details-header">
+                <Stack gap={2}>
+                  <Title order={2} size="h3">
+                    Daily details
+                  </Title>
+                  <Text size="sm" className="diary-details-secondary">
+                    {dateLabel(date)}
+                  </Text>
+                </Stack>
                 <Group
-                  justify="space-between"
-                  align="flex-start"
+                  gap={6}
+                  align="center"
                   wrap="nowrap"
-                  gap="md"
+                  className="diary-day-details-status"
                 >
-                  <Stack gap={2}>
-                    <Title order={2} size="h3">
-                      Daily details
-                    </Title>
-                    <Text size="sm" className="diary-details-secondary">
-                      {dateLabel(date)}
-                    </Text>
-                  </Stack>
                   <span
-                    className={`diary-day-details-swatch calendar-day-visual--${calendarDayVisual(current.status, current.pain_severity)}`}
+                    className={`calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--${calendarDayVisual(current.status, current.pain_severity)}`}
                     aria-hidden
                   />
+                  <Text size="sm" fw={500}>
+                    {calendarStatusSummary(
+                      current.status,
+                      current.pain_severity,
+                    )}
+                  </Text>
                 </Group>
               </Stack>
               <DiaryEntryForm
