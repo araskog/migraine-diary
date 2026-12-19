@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
+import { ActionIcon, Box, Menu, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
 import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
 import AccountSettings from './AccountSettings'
+import DiarySectionNav, { type DiarySection } from './DiarySectionNav'
 
 const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
@@ -14,8 +15,6 @@ import { DEMO_DISPLAY_NAME } from './demo'
 import type { DiaryEntry } from './diary'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
-
-type DiarySection = 'calendar' | 'insights'
 
 type DiaryPageProps = {
   email: string
@@ -157,7 +156,41 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
-      <Stack component="section" gap="lg" className="page diary-page">
+      {!accountOpen ? (
+        <Box
+          className={
+            isDemo
+              ? 'diary-section-toolbar app-chrome-bleed'
+              : 'diary-section-toolbar'
+          }
+        >
+          <Box className={isDemo ? 'app-chrome-inner' : undefined}>
+            <DiarySectionNav
+              variant="header"
+              value={section}
+              disabled={busy || statusSaving}
+              onChange={setSection}
+            />
+          </Box>
+        </Box>
+      ) : null}
+      {!accountOpen ? (
+        <DiarySectionNav
+          variant="dock"
+          value={section}
+          disabled={busy || statusSaving}
+          onChange={setSection}
+        />
+      ) : null}
+      <Stack
+        component="section"
+        gap="md"
+        className={
+          accountOpen
+            ? 'page diary-page'
+            : 'page diary-page diary-page--with-dock'
+        }
+      >
         {accountOpen ? (
           <AccountSettings
             email={email}
@@ -170,20 +203,6 @@ export default function DiaryPage({
           />
         ) : (
           <>
-            <SegmentedControl
-              className="diary-section-toggle"
-              value={section}
-              onChange={(value) => {
-                if (value === 'calendar' || value === 'insights') {
-                  setSection(value)
-                }
-              }}
-              disabled={busy || statusSaving}
-              data={[
-                { label: 'Calendar', value: 'calendar' },
-                { label: 'Statistics', value: 'insights' },
-              ]}
-            />
             {section === 'calendar' ? (
               <DiaryEntries
                 csrfToken={csrfToken}

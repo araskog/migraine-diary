@@ -14,6 +14,7 @@ import { IconMoon, IconSun } from '@tabler/icons-react'
 type AppHeaderProps = {
   bleed?: boolean
   brandExtra?: ReactNode
+  center?: ReactNode
   children?: ReactNode
   onBrandClick?: () => void
 }
@@ -21,6 +22,7 @@ type AppHeaderProps = {
 export default function AppHeader({
   bleed = false,
   brandExtra,
+  center,
   children,
   onBrandClick,
 }: AppHeaderProps) {
@@ -28,44 +30,59 @@ export default function AppHeader({
   const colorScheme = useComputedColorScheme('dark')
   const themeLabel = `Switch to ${colorScheme === 'dark' ? 'light' : 'dark'} mode`
 
-  const body = (
-    <>
-      <Group gap="xs" wrap="nowrap" className="app-brand">
-        {onBrandClick ? (
-          <UnstyledButton
-            type="button"
-            className="app-brand-home"
-            aria-label="Back to diary"
-            onClick={onBrandClick}
-          >
-            <Group gap="xs" wrap="nowrap">
-              <BrandMark />
-              <Text className="app-brand-name">Migraine Diary</Text>
-            </Group>
-          </UnstyledButton>
-        ) : (
+  const brand = (
+    <Group gap="xs" wrap="nowrap" className="app-brand">
+      {onBrandClick ? (
+        <UnstyledButton
+          type="button"
+          className="app-brand-home"
+          aria-label="Back to diary"
+          onClick={onBrandClick}
+        >
           <Group gap="xs" wrap="nowrap">
             <BrandMark />
             <Text className="app-brand-name">Migraine Diary</Text>
           </Group>
-        )}
-        {brandExtra}
-      </Group>
-      <Group gap="xs" wrap="nowrap" className="app-header-actions">
-        <Tooltip label={themeLabel}>
-          <ActionIcon
-            aria-label={themeLabel}
-            onClick={() => toggleColorScheme()}
-          >
-            {colorScheme === 'dark' ? (
-              <IconSun size={22} stroke={1.8} aria-hidden />
-            ) : (
-              <IconMoon size={22} stroke={1.8} aria-hidden />
-            )}
-          </ActionIcon>
-        </Tooltip>
-        {children}
-      </Group>
+        </UnstyledButton>
+      ) : (
+        <Group gap="xs" wrap="nowrap">
+          <BrandMark />
+          <Text className="app-brand-name">Migraine Diary</Text>
+        </Group>
+      )}
+      {brandExtra}
+    </Group>
+  )
+
+  const actions = (
+    <Group gap="xs" wrap="nowrap" className="app-header-actions">
+      <Tooltip label={themeLabel}>
+        <ActionIcon aria-label={themeLabel} onClick={() => toggleColorScheme()}>
+          {colorScheme === 'dark' ? (
+            <IconSun size={22} stroke={1.8} aria-hidden />
+          ) : (
+            <IconMoon size={22} stroke={1.8} aria-hidden />
+          )}
+        </ActionIcon>
+      </Tooltip>
+      {children}
+    </Group>
+  )
+
+  const headerClass = center
+    ? 'app-header app-header--with-center'
+    : 'app-header'
+
+  const body = center ? (
+    <div className="app-header-layout">
+      <div className="app-header-layout__start">{brand}</div>
+      <div className="app-header-layout__center">{center}</div>
+      <div className="app-header-layout__end">{actions}</div>
+    </div>
+  ) : (
+    <>
+      {brand}
+      {actions}
     </>
   )
 
@@ -73,16 +90,28 @@ export default function AppHeader({
     return (
       <Box
         component="header"
-        className="app-header app-header--chrome-bleed app-chrome-bleed"
+        className={`${headerClass} app-header--chrome-bleed app-chrome-bleed`}
       >
-        <Group
-          className="app-chrome-inner"
-          justify="space-between"
-          gap="sm"
-          wrap="nowrap"
-        >
-          {body}
-        </Group>
+        {center ? (
+          <Box className="app-chrome-inner">{body}</Box>
+        ) : (
+          <Group
+            className="app-chrome-inner"
+            justify="space-between"
+            gap="sm"
+            wrap="nowrap"
+          >
+            {body}
+          </Group>
+        )}
+      </Box>
+    )
+  }
+
+  if (center) {
+    return (
+      <Box component="header" className={headerClass}>
+        {body}
       </Box>
     )
   }
@@ -93,7 +122,7 @@ export default function AppHeader({
       justify="space-between"
       gap="sm"
       wrap="nowrap"
-      className="app-header"
+      className={headerClass}
     >
       {body}
     </Group>
