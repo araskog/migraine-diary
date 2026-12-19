@@ -105,11 +105,10 @@ export default function InsightsPanel({
     () => analyzeAllInsightFacts(windowEntries),
     [windowEntries],
   )
-  const isOpen = opened === 'insights'
   const hasFactInsights = analysis.facts.length > 0
 
   useEffect(() => {
-    if (!isOpen || loading) return
+    if (loading) return
     if (analysis.facts.length === 0) {
       setAiSummary(null)
       setHasAiSummary(false)
@@ -147,15 +146,7 @@ export default function InsightsPanel({
     }
     void narrate()
     return () => controller.abort()
-  }, [
-    isOpen,
-    loading,
-    analysis,
-    fingerprint,
-    csrfToken,
-    diaryContext,
-    allFacts,
-  ])
+  }, [loading, analysis, fingerprint, csrfToken, diaryContext, allFacts])
 
   const showAiSummarySlot = hasFactInsights && (wordingBusy || hasAiSummary)
 
@@ -208,16 +199,6 @@ export default function InsightsPanel({
                     {analysis.facts.length === 1 ? 'pattern' : 'patterns'}
                   </Badge>
                 ) : null}
-                {hasAiSummary ? (
-                  <Badge
-                    size="sm"
-                    variant="light"
-                    color="sage"
-                    leftSection={<IconSparkles size={12} stroke={1.75} />}
-                  >
-                    AI SUMMARY
-                  </Badge>
-                ) : null}
               </Group>
             </Group>
           </Accordion.Control>
@@ -227,6 +208,7 @@ export default function InsightsPanel({
                 <LoadingIndicator label="Loading diary" />
               ) : (
                 <>
+                  <InsightLineCards lines={templateLines} />
                   {showAiSummarySlot ? (
                     <Paper
                       radius="md"
@@ -236,7 +218,7 @@ export default function InsightsPanel({
                       <Group
                         gap="sm"
                         wrap="nowrap"
-                        align="center"
+                        align="flex-start"
                         mb="xs"
                         className="insights-panel-ai-summary-heading"
                       >
@@ -249,13 +231,19 @@ export default function InsightsPanel({
                         >
                           <IconSparkles size={16} stroke={1.75} />
                         </ThemeIcon>
-                        <Text
-                          fw={600}
-                          size="sm"
-                          c="light-dark(var(--mantine-color-sage-9), var(--mantine-color-sage-2))"
-                        >
-                          AI assisted summary
-                        </Text>
+                        <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+                          <Text
+                            fw={600}
+                            size="sm"
+                            c="light-dark(var(--mantine-color-sage-9), var(--mantine-color-sage-2))"
+                          >
+                            AI assisted summary
+                          </Text>
+                          <Text size="xs" c="dimmed" lh={1.45}>
+                            Connects the patterns above. Numbered cards are
+                            authoritative for counts.
+                          </Text>
+                        </Stack>
                       </Group>
                       {wordingBusy && !aiSummary ? (
                         <LoadingIndicator label="Preparing AI summary" />
@@ -266,7 +254,6 @@ export default function InsightsPanel({
                       ) : null}
                     </Paper>
                   ) : null}
-                  <InsightLineCards lines={templateLines} />
                   <Box className="insights-panel-disclaimer">
                     <Text size="xs" c="dimmed" lh={1.55}>
                       These observations reflect what you logged. They are not

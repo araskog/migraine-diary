@@ -256,6 +256,312 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
   }
 }
 
+const WEEKDAY_NAMES = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+]
+
+function narratePercent(share) {
+  return `${Math.round(share * 100)}%`
+}
+
+function sleepDurationVerb(value) {
+  switch (value) {
+    case 'more':
+      return 'slept more than usual'
+    case 'less':
+      return 'slept less than usual'
+    case 'usual':
+      return 'had your usual amount of sleep'
+    default:
+      return ''
+  }
+}
+
+function renderAllowedClaim(fact) {
+  switch (fact.kind) {
+    case 'weekday_peak':
+      return `Most migraine days fell on ${fact.weekday} (${fact.count} of ${fact.total}).`
+    case 'sleep_duration_mode':
+      return `On migraine days you ${sleepDurationVerb(fact.value)} on ${fact.count} of ${fact.answered} days (${narratePercent(fact.share)}).`
+    case 'sleep_duration_weekday':
+      return `Among migraine days with ${fact.sleepLabel?.toLowerCase() ?? 'that sleep amount'}, ${fact.cellCount} of ${fact.sleepTotal} fell on ${fact.weekday}.`
+    case 'medication_share':
+      return `Medication was logged on ${fact.yesCount} of ${fact.answered} migraine days (${narratePercent(fact.share)}).`
+    case 'symptom_common': {
+      const parts = (fact.items ?? []).map(
+        (item) => `${item.label} (${item.count} of ${fact.migraineDayCount})`,
+      )
+      if (parts.length === 0) return ''
+      return `Top logged symptoms on migraine days: ${parts.join('; ')}.`
+    }
+    case 'menstruation_migraine_overlap':
+      return `${fact.overlapCount} of ${fact.total} migraine days (${narratePercent(fact.share)}) lined up with logged period timing.`
+    default:
+      return ''
+  }
+}
+
+export function buildAllowedClaims(facts, diaryContext) {
+  const claims = []
+  if (diaryContext?.migraineDays != null) {
+    claims.push(
+      `Canonical migraine-day total in this window: ${diaryContext.migraineDays}.`,
+    )
+  }
+  for (const fact of facts) {
+    const line = renderAllowedClaim(fact)
+    if (line) claims.push(line)
+  }
+  const overview = diaryContext?.symptomOverview
+  if (
+    overview &&
+    overview.migraineDayCount > 0 &&
+    overview.daysWithSymptoms >= 0
+  ) {
+    claims.push(
+      `Days with at least one symptom logged on migraine days: ${overview.daysWithSymptoms} of ${overview.migraineDayCount}.`,
+    )
+  }
+  return claims
+}
+
+function combinedInsightFacts(cardFacts, allFacts) {
+  if (allFacts && allFacts.length > 0) return allFacts
+  return cardFacts
+}
+
+function allowedWeekdaySet(facts) {
+  const allowed = new Set()
+  for (const fact of facts) {
+    if (fact.kind === 'weekday_peak' && typeof fact.weekday === 'string') {
+      allowed.add(fact.weekday)
+    }
+    if (
+      fact.kind === 'sleep_duration_weekday' &&
+      typeof fact.weekday === 'string'
+    ) {
+      allowed.add(fact.weekday)
+    }
+  }
+  return allowed
+}
+
+function allowedFractionSet(facts, diaryContext) {
+  const set = new Set()
+  const add = (numerator, denominator) => {
+    if (
+      typeof numerator === 'number' &&
+      typeof denominator === 'number' &&
+      denominator > 0
+    ) {
+      set.add(`${numerator}/${denominator}`)
+    }
+  }
+  for (const fact of facts) {
+    switch (fact.kind) {
+      case 'weekday_peak':
+        add(fact.count, fact.total)
+        break
+      case 'sleep_duration_mode':
+        add(fact.count, fact.answered)
+        break
+      case 'sleep_duration_weekday':
+        add(fact.cellCount, fact.sleepTotal)
+        break
+      case 'medication_share':
+        add(fact.yesCount, fact.answered)
+        break
+      case 'symptom_common':
+        add(fact.migraineDayCount, fact.migraineDayCount)
+        for (const item of fact.items ?? []) {
+          add(item.count, fact.migraineDayCount)
+        }
+        break
+      case 'menstruation_migraine_overlap':
+        add(fact.overlapCount, fact.total)
+        add(fact.onPeriodCount, fact.total)
+        add(fact.dayBeforeCount, fact.total)
+        break
+      default:
+        break
+    }
+  }
+  if (diaryContext?.migraineDays != null) {
+    add(diaryContext.migraineDays, diaryContext.migraineDays)
+  }
+  const overview = diaryContext?.symptomOverview
+  if (overview?.migraineDayCount > 0) {
+    add(overview.daysWithSymptoms, overview.migraineDayCount)
+  }
+  return set
+}
+
+function allowedPercentSet(facts, diaryContext) {
+  const set = new Set()
+  const addShare = (share) => {
+    if (typeof share === 'number') {
+      set.add(String(Math.round(share * 100)))
+    }
+  }
+  for (const fact of facts) {
+    if (typeof fact.share === 'number') addShare(fact.share)
+    if (typeof fact.conditionalShare === 'number')
+      addShare(fact.conditionalShare)
+    if (typeof fact.baselineShare === 'number') addShare(fact.baselineShare)
+    for (const item of fact.items ?? []) {
+      if (typeof item.shareOfMigraineDays === 'number') {
+        addShare(item.shareOfMigraineDays)
+      }
+    }
+  }
+  const overview = diaryContext?.symptomOverview
+  if (overview?.migraineDayCount > 0) {
+    addShare(overview.daysWithSymptoms / overview.migraineDayCount)
+  }
+  return set
+}
+
+function extractWeekdaysMentioned(text) {
+  return WEEKDAY_NAMES.filter((name) =>
+    new RegExp(`\\b${name}\\b`, 'i').test(text),
+  )
+}
+
+function extractFractionsMentioned(text) {
+  const fractions = []
+  const re = /(\d+)\s+of\s+(\d+)/gi
+  let match = re.exec(text)
+  while (match) {
+    fractions.push({ numerator: Number(match[1]), denominator: Number(match[2]) })
+    match = re.exec(text)
+  }
+  return fractions
+}
+
+function extractPercentsMentioned(text) {
+  const percents = []
+  const re = /(\d+)\s*%/g
+  let match = re.exec(text)
+  while (match) {
+    percents.push(Number(match[1]))
+    match = re.exec(text)
+  }
+  return percents
+}
+
+function sleepModeFact(facts) {
+  return facts.find((fact) => fact.kind === 'sleep_duration_mode') ?? null
+}
+
+function sleepDirectionConflict(text, sleepFact) {
+  if (!sleepFact || typeof sleepFact.value !== 'string') return null
+  const value = sleepFact.value
+  const lessCue =
+    /\b(less sleep|slept less|sleep was less|fewer hours of sleep|shorter sleep|sleep less than usual|slept less than usual|when you sleep less|when your sleep is less)\b/i
+  const moreCue =
+    /\b(more sleep|slept more|sleep was more|extra sleep|longer sleep)\b/i
+  const usualCue =
+    /\b(usual amount of sleep|usual sleep|typical sleep|normal sleep)\b/i
+  const triggerLess =
+    /\b(more likely|often|tend to).{0,60}\bsleep less\b/i
+  if (value !== 'less' && (lessCue.test(text) || triggerLess.test(text))) {
+    return 'sleep-less'
+  }
+  if (value !== 'more' && moreCue.test(text)) return 'sleep-more'
+  if (value !== 'usual' && usualCue.test(text)) return 'sleep-usual'
+  return null
+}
+
+function vagueHalfConflict(text, facts, diaryContext) {
+  if (!/\b(about half|roughly half|around half|half of your)\b/i.test(text)) {
+    return false
+  }
+  let maxSymptomShare = 0
+  for (const fact of facts) {
+    if (fact.kind === 'symptom_common') {
+      for (const item of fact.items ?? []) {
+        if (typeof item.shareOfMigraineDays === 'number') {
+          maxSymptomShare = Math.max(
+            maxSymptomShare,
+            item.shareOfMigraineDays,
+          )
+        }
+      }
+    }
+  }
+  if (maxSymptomShare > 0 && maxSymptomShare < 0.45) return true
+  const overview = diaryContext?.symptomOverview
+  if (overview?.migraineDayCount > 0) {
+    return (
+      overview.daysWithSymptoms / overview.migraineDayCount < 0.45
+    )
+  }
+  return false
+}
+
+export function validateNarrateAgainstFacts(
+  text,
+  cardFacts,
+  diaryContext,
+  allFacts = null,
+) {
+  if (typeof text !== 'string' || text.trim() === '') {
+    return { ok: false, reason: 'empty' }
+  }
+  const facts = combinedInsightFacts(cardFacts, allFacts)
+  const weekdays = extractWeekdaysMentioned(text)
+  const allowedWeekdays = allowedWeekdaySet(facts)
+  if (weekdays.length > 0 && allowedWeekdays.size === 0) {
+    return { ok: false, reason: 'weekday-without-fact' }
+  }
+  for (const weekday of weekdays) {
+    if (!allowedWeekdays.has(weekday)) {
+      return { ok: false, reason: `weekday-${weekday}` }
+    }
+  }
+  const fractions = extractFractionsMentioned(text)
+  const allowedFractions = allowedFractionSet(facts, diaryContext)
+  for (const { numerator, denominator } of fractions) {
+    if (!allowedFractions.has(`${numerator}/${denominator}`)) {
+      return { ok: false, reason: `fraction-${numerator}-of-${denominator}` }
+    }
+  }
+  const percents = extractPercentsMentioned(text)
+  const allowedPercents = allowedPercentSet(facts, diaryContext)
+  for (const percent of percents) {
+    if (!allowedPercents.has(String(percent))) {
+      return { ok: false, reason: `percent-${percent}` }
+    }
+  }
+  const sleepFact = sleepModeFact(facts)
+  const sleepConflict = sleepDirectionConflict(text, sleepFact)
+  if (sleepConflict) {
+    return { ok: false, reason: sleepConflict }
+  }
+  if (/\b(sleep|slept)\b/i.test(text) && !sleepFact) {
+    return { ok: false, reason: 'sleep-without-fact' }
+  }
+  if (vagueHalfConflict(text, facts, diaryContext)) {
+    return { ok: false, reason: 'vague-half' }
+  }
+  return { ok: true }
+}
+
+function diaryContextForPrompt(diaryContext) {
+  if (diaryContext == null) return null
+  const { days, ...rest } = diaryContext
+  return {
+    ...rest,
+    daysInWindow: Array.isArray(days) ? days.length : 0,
+  }
+}
+
 function narrateCountingRules(diaryContext) {
   const migraineTotal =
     diaryContext?.migraineDays != null
@@ -277,6 +583,15 @@ Do not add second weekday peaks or other numbers that are not in the fact JSON. 
 
 export function narratePrompt(facts, options = {}) {
   const { allFacts = null, diaryContext = null } = options
+  const promptContext = diaryContextForPrompt(diaryContext)
+  const allowedClaims = buildAllowedClaims(
+    combinedInsightFacts(facts, allFacts),
+    diaryContext,
+  )
+  const allowedClaimsBlock =
+    allowedClaims.length > 0
+      ? `\nAuthoritative allowed claims (every number or weekday you use must match one of these exactly—never invent others):\n${allowedClaims.map((line) => `- ${line}`).join('\n')}`
+      : ''
   const allFactsBlock =
     allFacts != null && allFacts.length > facts.length
       ? `\nAdditional ranked pattern facts (same kinds, not shown on cards) as JSON:\n${JSON.stringify(allFacts)}`
@@ -291,8 +606,8 @@ export function narratePrompt(facts, options = {}) {
       : ''
   const countingBlock = `\n${narrateCountingRules(diaryContext)}`
   const diaryBlock =
-    diaryContext != null
-      ? `\nDiary context (structured fields only; for tone and scope—not for re-counting). Prefer fact JSON for all numbers:\n${JSON.stringify(diaryContext)}`
+    promptContext != null
+      ? `\nDiary context (aggregates only; per-day rows are omitted—never re-count from this). Use fact JSON and allowed claims for all numbers:\n${JSON.stringify(promptContext)}`
       : ''
   return `Write a synthesis paragraph for migraine diary patterns. Scale length to how much additive insight you have—do not pad.
 
@@ -307,14 +622,39 @@ Your job is additive only: what stands out when the patterns are read together, 
 
 Speak directly to the reader ("you"). Sound warm and direct, not stiff. Avoid filler such as "it's interesting to see", "keeping track over", "based on your logs", "you reported", or "statistics".
 
-If you mention a number, use the exact numerators and denominators from the pattern fact JSON and counting rules below—never re-tally from diary rows. For medication_share facts, counts are migraine days only. Do not treat medication and migraine as independent tallies or imply medication caused migraines.
+If you mention a number, use the exact numerators and denominators from allowed claims and pattern fact JSON—never re-tally. Mention at most one weekday for clustering (the weekday_peak weekday unless a compound fact explicitly names another). For medication_share facts, counts are migraine days only. Do not treat medication and migraine as independent tallies or imply medication caused migraines.
+
+sleep_duration_mode is the most common sleep amount logged on migraine days—not a trigger rule. Do not say migraines are "more likely" on less or more sleep unless value is less or more and you state it as a descriptive pattern, not cause and effect.
 
 Use diary context only for synthesis (for example how pain varied), not to walk day by day. When pattern facts mention menstruation, describe cycle timing cautiously using only the supplied counts.
-${timeFrameBlock}${comparisonBlock}
+${timeFrameBlock}${comparisonBlock}${allowedClaimsBlock}
 Return only the synthesis paragraph—no bullets, numbering, or headings.
 
 Pattern facts shown on the cards as JSON:
 ${JSON.stringify(facts)}${allFactsBlock}${countingBlock}${diaryBlock}`
+}
+
+function narrateModelText(result) {
+  return typeof result === 'string'
+    ? result
+    : (result?.response ?? result?.result?.response ?? '')
+}
+
+async function runNarrate(messages, env) {
+  const result = await env.AI.run(NARRATE_MODEL, {
+    max_tokens: 180,
+    temperature: 0.3,
+    messages,
+  })
+  return narrateModelText(result)
+}
+
+function narrateRetryUserMessage(allowedClaims) {
+  const list =
+    allowedClaims.length > 0
+      ? allowedClaims.map((line) => `- ${line}`).join('\n')
+      : '- Use no numbers.'
+  return `Your previous answer used numbers, weekdays, or sleep directions not supported by the facts. Rewrite in 1–3 short sentences. Either use no numbers at all, or copy numerators, denominators, and weekdays only from:\n${list}`
 }
 
 export async function handleInsightsNarrate(request, env) {
@@ -364,29 +704,50 @@ export async function handleInsightsNarrate(request, env) {
   }
 
   try {
-    const result = await env.AI.run(NARRATE_MODEL, {
-      max_tokens: 180,
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You write a variable-length synthesis from supplied diary patterns: brief when there is little to add beyond the cards, longer only when you have real cross-pattern or month-over-month insight. Numbered cards below already list each fact—never repeat them. If you use a number, take it from the fact JSON and counting rules; never re-tally from diary rows. Plain "you" language. No medical claims or diagnoses.',
-        },
-        {
-          role: 'user',
-          content: narratePrompt(body.facts, {
-            allFacts: body.allFacts,
-            diaryContext: body.diaryContext,
-          }),
-        },
-      ],
-    })
-    const text =
-      typeof result === 'string'
-        ? result
-        : (result?.response ?? result?.result?.response ?? '')
-    const lines = parseNarrateLines(text)
-    if (lines.length === 0) {
+    const promptOptions = {
+      allFacts: body.allFacts,
+      diaryContext: body.diaryContext,
+    }
+    const userPrompt = narratePrompt(body.facts, promptOptions)
+    const allowedClaims = buildAllowedClaims(
+      combinedInsightFacts(body.facts, body.allFacts),
+      body.diaryContext,
+    )
+    const systemMessage = {
+      role: 'system',
+      content:
+        'You write a variable-length synthesis from supplied diary patterns: brief when there is little to add beyond the cards, longer only when you have real cross-pattern or month-over-month insight. Numbered cards below already list each fact—never repeat them. Use only allowed claims and fact JSON for numbers and weekdays; never re-tally. Plain "you" language. No medical claims or diagnoses.',
+    }
+    const messages = [{ ...systemMessage }, { role: 'user', content: userPrompt }]
+    let text = await runNarrate(messages, env)
+    let lines = parseNarrateLines(text)
+    let validation = validateNarrateAgainstFacts(
+      lines[0] ?? text,
+      body.facts,
+      body.diaryContext,
+      body.allFacts,
+    )
+    if (lines.length > 0 && !validation.ok) {
+      text = await runNarrate(
+        [
+          ...messages,
+          { role: 'assistant', content: text },
+          {
+            role: 'user',
+            content: narrateRetryUserMessage(allowedClaims),
+          },
+        ],
+        env,
+      )
+      lines = parseNarrateLines(text)
+      validation = validateNarrateAgainstFacts(
+        lines[0] ?? text,
+        body.facts,
+        body.diaryContext,
+        body.allFacts,
+      )
+    }
+    if (lines.length === 0 || !validation.ok) {
       return Response.json({ useFallback: true })
     }
     return Response.json(
