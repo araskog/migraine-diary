@@ -1,5 +1,25 @@
 # Local configuration and generated files
-.agents/skills/
+.agents/skills/*
+!.agents/skills/code-review/
+!.agents/skills/code-review/**
+!.agents/skills/implement/
+!.agents/skills/implement/**
+!.agents/skills/implement-spec/
+!.agents/skills/implement-spec/**
+!.agents/skills/pr/
+!.agents/skills/pr/**
+!.agents/skills/review-pr/
+!.agents/skills/review-pr/**
+!.agents/skills/tdd/
+!.agents/skills/tdd/**
+!.agents/skills/to-spec/
+!.agents/skills/to-spec/**
+!.agents/skills/to-tickets/
+!.agents/skills/to-tickets/**
+!.agents/skills/triage/
+!.agents/skills/triage/**
+!.agents/skills/writing-for-agents/
+!.agents/skills/writing-for-agents/**
 .env
 .env.*
 !.env.example

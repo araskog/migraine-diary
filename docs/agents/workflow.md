@@ -1,6 +1,6 @@
 # Development Workflow
 
-This repo uses a **three-layer** agent workflow. Layers 1–2 are in git; Matt Pocock skills install locally (see [Skills](#skills)). **`review-pr`** is committed in git (GitHub publication).
+This repo uses a **three-layer** agent workflow. Layers 1–2 are in git; layer-1 and layer-3 **workflow skills** are vendored under `.agents/skills/` (see [Skills](#skills)).
 
 | Layer | What | Where |
 | ----- | ---- | ----- |
@@ -19,9 +19,9 @@ Issue tracker, triage labels, and domain docs: `docs/agents/issue-tracker.md`, `
 
 Agree acceptance criteria once. Record product answers in the issue or spec. Do not change requirements to make review pass.
 
-## Implementation loop (Matt Pocock skills)
+## Implementation loop
 
-Run Matt skills from `.agents/skills/` after [installing](#skills) them.
+Run skills from `.agents/skills/` (committed paths below).
 
 1. **Branch** — Task branch; reuse for the same task.
 2. **`/implement`** or **`/implement-spec`** — [`implement`](../../.agents/skills/implement/SKILL.md), [`implement-spec`](../../.agents/skills/implement-spec/SKILL.md). Prefer **`/tdd`** ([`tdd`](../../.agents/skills/tdd/SKILL.md)) at agreed seams. Read [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) first.
@@ -44,15 +44,7 @@ Re-run **`review-pr`** after meaningful new commits.
 
 ## Skills
 
-Matt Pocock skills are **not** vendored in git (except [`review-pr`](../../.agents/skills/review-pr/SKILL.md)). Install or refresh:
-
-```sh
-npx skills@latest add mattpocock/skills
-```
-
-Restore from the lockfile and environment setup: see [Skills in `AGENTS.md`](../../AGENTS.md#agent-skills).
-
-Pin versions with [`skills-lock.json`](../../skills-lock.json) at the repo root.
+Workflow skills are **in git** under `.agents/skills/` (versions pinned in [`skills-lock.json`](../../skills-lock.json)): intake (`triage`, `to-spec`, `to-tickets`), implementation (`implement`, `implement-spec`, `tdd`, `code-review`, `pr`), publication (`review-pr`), and [`writing-for-agents`](../../.agents/skills/writing-for-agents/SKILL.md) for agent-doc edits. Optional Matt skills: see [Agent skills in `AGENTS.md`](../../AGENTS.md#agent-skills).
 
 ## Concurrent work
 
