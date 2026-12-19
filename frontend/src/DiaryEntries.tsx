@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   Box,
   Button,
-  Group,
   Paper,
   Popover,
   SimpleGrid,
@@ -22,7 +21,6 @@ import {
   calendarDayDescription,
   calendarDayVisual,
   calendarDayVisualClass,
-  calendarStatusSummary,
   summarizeVisibleMonth,
 } from './calendarDayVisual'
 import { dateLabel, loadEntries, localDate } from './diary'
@@ -310,23 +308,6 @@ export default function DiaryEntries({
                     {dateLabel(date)}
                   </Text>
                 </Stack>
-                <Group
-                  gap={6}
-                  align="center"
-                  wrap="nowrap"
-                  className="diary-day-details-status"
-                >
-                  <span
-                    className={`calendar-legend-swatch calendar-legend-swatch--stripe calendar-legend-swatch--${calendarDayVisual(current.status, current.pain_severity)}`}
-                    aria-hidden
-                  />
-                  <Text size="sm" fw={500}>
-                    {calendarStatusSummary(
-                      current.status,
-                      current.pain_severity,
-                    )}
-                  </Text>
-                </Group>
               </Stack>
               <DiaryEntryForm
                 key={`${date}-${current.status}-${revision}`}
