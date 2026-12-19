@@ -19,7 +19,7 @@ Follow the vendored [`code-review`](../code-review/SKILL.md) skill through its a
 
 Sub-agents must not see each other's reports or implementation chat. Reviewers are read-only (no project file edits).
 
-If `code-review` is not installed, tell the user to run `npx skills@latest add mattpocock/skills`.
+If [`.agents/skills/code-review/SKILL.md`](../code-review/SKILL.md) is missing, from the repo root run `npx skills@latest experimental_install -a cursor -y --frozen-lockfile` (see `skills-lock.json` and `AGENTS.md`). Re-read `code-review` and continue. If install fails, stop and tell the user; do not substitute an ad-hoc review or publish axis reports without running `code-review`.
 
 ## 3. Prepare two GitHub review bodies
 
