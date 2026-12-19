@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
+import { ActionIcon, Box, Menu, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
 import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
 import AccountSettings from './AccountSettings'
+import DiarySectionNav, { type DiarySection } from './DiarySectionNav'
 
 const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
@@ -14,8 +15,6 @@ import { DEMO_DISPLAY_NAME } from './demo'
 import type { DiaryEntry } from './diary'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
-
-type DiarySection = 'calendar' | 'insights'
 
 type DiaryPageProps = {
   email: string
@@ -126,6 +125,16 @@ export default function DiaryPage({
       <AppHeader
         bleed={isDemo}
         onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
+        center={
+          accountOpen ? undefined : (
+            <DiarySectionNav
+              className="diary-section-nav--header"
+              value={section}
+              disabled={busy || statusSaving}
+              onChange={setSection}
+            />
+          )
+        }
       >
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
@@ -157,7 +166,7 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
-      <Stack component="section" gap="lg" className="page diary-page">
+      <Stack component="section" gap="md" className="page diary-page">
         {accountOpen ? (
           <AccountSettings
             email={email}
@@ -170,20 +179,13 @@ export default function DiaryPage({
           />
         ) : (
           <>
-            <SegmentedControl
-              className="diary-section-toggle"
-              value={section}
-              onChange={(value) => {
-                if (value === 'calendar' || value === 'insights') {
-                  setSection(value)
-                }
-              }}
-              disabled={busy || statusSaving}
-              data={[
-                { label: 'Calendar', value: 'calendar' },
-                { label: 'Statistics', value: 'insights' },
-              ]}
-            />
+            <Box className="diary-section-nav-mobile">
+              <DiarySectionNav
+                value={section}
+                disabled={busy || statusSaving}
+                onChange={setSection}
+              />
+            </Box>
             {section === 'calendar' ? (
               <DiaryEntries
                 csrfToken={csrfToken}

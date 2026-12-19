@@ -11,6 +11,7 @@
 .app .diary-page {
   max-width: 58.75rem;
   margin-top: var(--mantine-spacing-lg);
+  gap: var(--mantine-spacing-md);
 }
 
 .app .app-header:not(.app-header--chrome-bleed):has(+ .diary-page) {
@@ -40,6 +41,90 @@
 
 .app .app-header-actions {
   flex-shrink: 0;
+}
+
+.app .app-header--with-center {
+  display: block;
+}
+
+.app .app-header-layout {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.app .app-header-layout__start {
+  justify-self: start;
+  min-width: 0;
+}
+
+.app .app-header-layout__center {
+  justify-self: center;
+}
+
+.app .app-header-layout__end {
+  justify-self: end;
+}
+
+.app .diary-section-nav__list {
+  display: inline-flex;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--app-control-background);
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+.app .diary-section-nav__tab {
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--mantine-color-dimmed);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app .diary-section-nav__tab:hover:not(:disabled) {
+  color: var(--mantine-color-text);
+}
+
+.app .diary-section-nav__tab:focus-visible {
+  outline: 2px solid var(--mantine-color-sage-5);
+  outline-offset: 2px;
+}
+
+.app .diary-section-nav__tab--selected {
+  background: light-dark(var(--mantine-color-sage-8), var(--mantine-color-sage-7));
+  color: var(--mantine-color-white);
+  box-shadow: 0 1px 2px
+    color-mix(in srgb, var(--mantine-color-sage-9) 12%, transparent);
+}
+
+.app .diary-section-nav__tab--selected:hover:not(:disabled) {
+  color: var(--mantine-color-white);
+}
+
+.app .diary-section-nav--header {
+  display: none;
+}
+
+.app .diary-section-nav-mobile {
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 48em) {
+  .app .diary-section-nav--header {
+    display: block;
+  }
+
+  .app .diary-section-nav-mobile {
+    display: none;
+  }
 }
 
 .app .demo-mode-banner {
