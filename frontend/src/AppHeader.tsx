@@ -57,10 +57,7 @@ export default function AppHeader({
   const actions = (
     <Group gap="xs" wrap="nowrap" className="app-header-actions">
       <Tooltip label={themeLabel}>
-        <ActionIcon
-          aria-label={themeLabel}
-          onClick={() => toggleColorScheme()}
-        >
+        <ActionIcon aria-label={themeLabel} onClick={() => toggleColorScheme()}>
           {colorScheme === 'dark' ? (
             <IconSun size={22} stroke={1.8} aria-hidden />
           ) : (
@@ -77,11 +74,11 @@ export default function AppHeader({
     : 'app-header'
 
   const body = center ? (
-  <div className="app-header-layout">
-    <div className="app-header-layout__start">{brand}</div>
-    <div className="app-header-layout__center">{center}</div>
-    <div className="app-header-layout__end">{actions}</div>
-  </div>
+    <div className="app-header-layout">
+      <div className="app-header-layout__start">{brand}</div>
+      <div className="app-header-layout__center">{center}</div>
+      <div className="app-header-layout__end">{actions}</div>
+    </div>
   ) : (
     <>
       {brand}
