@@ -41,7 +41,9 @@ Matt Pocock skills install into `.agents/skills/` (gitignored; only [`review-pr`
 
 **Install or refresh:** `npx skills@latest add mattpocock/skills`, or restore from the lockfile: `npx skills@latest experimental_install -a cursor -y --frozen-lockfile`.
 
-**Environment builds:** [`.cursor/environment.json`](.cursor/environment.json) runs the restore command during the image build so every fresh workspace has the same skills on disk. Point your remote agent environment at that file, or run the same restore command once in a fresh VM.
+**Cursor Cloud Agents:** Only [`review-pr`](.agents/skills/review-pr/SKILL.md) is in git; other Matt skills are gitignored. Each agent boot checks out the branch from GitHub, so `.agents/skills/code-review/` and the rest are missing unless restored. On Cloud Agent VMs, run the lockfile restore from the repo root when `code-review` is absent (see [`.cursor/environment.json`](.cursor/environment.json) `start` — idempotent). Personal environments must use that file or equivalent **install** + **start** scripts; build-time **install** alone is not enough after checkout.
+
+**Local / full workspace:** `npx skills@latest experimental_install -a cursor -y --frozen-lockfile` from the repository root.
 
 **In git:** [`review-pr`](.agents/skills/review-pr/SKILL.md) — PR review history on GitHub.
 

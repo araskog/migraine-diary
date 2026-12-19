@@ -1,3 +1,4 @@
 {
-  "install": "npx skills@latest experimental_install -a cursor -y --frozen-lockfile"
+  "install": "[ ! -d '/agent/repos/migraine-diary' ] || cd '/agent/repos/migraine-diary' || exit $?\nnpx skills@latest experimental_install -a cursor -y --frozen-lockfile",
+  "start": "[ ! -d '/agent/repos/migraine-diary' ] || cd '/agent/repos/migraine-diary' || exit $?\ntest -f .agents/skills/code-review/SKILL.md || npx skills@latest experimental_install -a cursor -y --frozen-lockfile"
 }
