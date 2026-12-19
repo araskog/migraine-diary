@@ -215,16 +215,10 @@ test('validateNarrateAgainstFacts rejects contradictory sleep and fractions', ()
   const diaryContext = { migraineDays: 11 }
   const bad =
     'You are more likely to get migraines when you sleep less than usual. Symptoms appear on about half of your migraine days.'
-  assert.equal(
-    validateNarrateAgainstFacts(bad, facts, diaryContext).ok,
-    false,
-  )
+  assert.equal(validateNarrateAgainstFacts(bad, facts, diaryContext).ok, false)
   const good =
     'Together, your patterns lean toward Saturdays and mostly usual sleep on the migraine days you logged sleep for.'
-  assert.equal(
-    validateNarrateAgainstFacts(good, facts, diaryContext).ok,
-    true,
-  )
+  assert.equal(validateNarrateAgainstFacts(good, facts, diaryContext).ok, true)
 })
 
 test('buildAllowedClaims mirrors card-level counts', () => {
