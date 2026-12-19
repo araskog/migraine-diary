@@ -1,4 +1,5 @@
 import { UnstyledButton } from '@mantine/core'
+import { IconCalendar, IconChartBar } from '@tabler/icons-react'
 
 export type DiarySection = 'calendar' | 'insights'
 
@@ -7,11 +8,16 @@ type DiarySectionNavProps = {
   onChange: (value: DiarySection) => void
   disabled?: boolean
   className?: string
+  variant: 'header' | 'dock'
 }
 
-const SECTIONS: { value: DiarySection; label: string }[] = [
-  { value: 'calendar', label: 'Calendar' },
-  { value: 'insights', label: 'Statistics' },
+const SECTIONS: {
+  value: DiarySection
+  label: string
+  icon: typeof IconCalendar
+}[] = [
+  { value: 'calendar', label: 'Calendar', icon: IconCalendar },
+  { value: 'insights', label: 'Statistics', icon: IconChartBar },
 ]
 
 export default function DiarySectionNav({
@@ -19,13 +25,29 @@ export default function DiarySectionNav({
   onChange,
   disabled = false,
   className,
+  variant,
 }: DiarySectionNavProps) {
-  const navClass = ['diary-section-nav', className].filter(Boolean).join(' ')
+  const navClass = [
+    'diary-section-nav',
+    `diary-section-nav--${variant}`,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <nav className={navClass} aria-label="Diary views">
-      <div className="diary-section-nav__list" role="tablist">
+      <div
+        className={
+          variant === 'dock'
+            ? 'diary-section-nav__dock'
+            : 'diary-section-nav__list'
+        }
+        role="tablist"
+      >
         {SECTIONS.map((section) => {
           const selected = value === section.value
+          const Icon = section.icon
           return (
             <UnstyledButton
               key={section.value}
@@ -36,7 +58,16 @@ export default function DiarySectionNav({
               className={`diary-section-nav__tab${selected ? ' diary-section-nav__tab--selected' : ''}`}
               onClick={() => onChange(section.value)}
             >
-              {section.label}
+              {variant === 'dock' ? (
+                <>
+                  <Icon size={22} stroke={1.75} aria-hidden />
+                  <span className="diary-section-nav__dock-label">
+                    {section.label}
+                  </span>
+                </>
+              ) : (
+                section.label
+              )}
             </UnstyledButton>
           )
         })}

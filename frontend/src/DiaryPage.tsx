@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ActionIcon, Box, Menu, Stack, Text } from '@mantine/core'
+import { ActionIcon, Menu, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
@@ -128,7 +128,7 @@ export default function DiaryPage({
         center={
           accountOpen ? undefined : (
             <DiarySectionNav
-              className="diary-section-nav--header"
+              variant="header"
               value={section}
               disabled={busy || statusSaving}
               onChange={setSection}
@@ -166,7 +166,23 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
-      <Stack component="section" gap="md" className="page diary-page">
+      {!accountOpen ? (
+        <DiarySectionNav
+          variant="dock"
+          value={section}
+          disabled={busy || statusSaving}
+          onChange={setSection}
+        />
+      ) : null}
+      <Stack
+        component="section"
+        gap="md"
+        className={
+          accountOpen
+            ? 'page diary-page'
+            : 'page diary-page diary-page--with-dock'
+        }
+      >
         {accountOpen ? (
           <AccountSettings
             email={email}
@@ -179,13 +195,6 @@ export default function DiaryPage({
           />
         ) : (
           <>
-            <Box className="diary-section-nav-mobile">
-              <DiarySectionNav
-                value={section}
-                disabled={busy || statusSaving}
-                onChange={setSection}
-              />
-            </Box>
             {section === 'calendar' ? (
               <DiaryEntries
                 csrfToken={csrfToken}
