@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ActionIcon, Menu, Stack, Text } from '@mantine/core'
+import { ActionIcon, Box, Menu, Stack, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
@@ -125,16 +125,6 @@ export default function DiaryPage({
       <AppHeader
         bleed={isDemo}
         onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
-        center={
-          accountOpen ? undefined : (
-            <DiarySectionNav
-              variant="header"
-              value={section}
-              disabled={busy || statusSaving}
-              onChange={setSection}
-            />
-          )
-        }
       >
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
@@ -166,6 +156,24 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
+      {!accountOpen ? (
+        <Box
+          className={
+            isDemo
+              ? 'diary-section-toolbar app-chrome-bleed'
+              : 'diary-section-toolbar'
+          }
+        >
+          <Box className={isDemo ? 'app-chrome-inner' : undefined}>
+            <DiarySectionNav
+              variant="header"
+              value={section}
+              disabled={busy || statusSaving}
+              onChange={setSection}
+            />
+          </Box>
+        </Box>
+      ) : null}
       {!accountOpen ? (
         <DiarySectionNav
           variant="dock"

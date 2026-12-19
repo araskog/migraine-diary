@@ -66,7 +66,15 @@ export default function DiarySectionNav({
                   </span>
                 </>
               ) : (
-                section.label
+                <>
+                  <Icon
+                    className="diary-section-nav__header-icon"
+                    size={17}
+                    stroke={1.85}
+                    aria-hidden
+                  />
+                  <span>{section.label}</span>
+                </>
               )}
             </UnstyledButton>
           )
