@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   ActionIcon,
+  Box,
   Group,
   Text,
   Tooltip,
@@ -11,12 +12,14 @@ import {
 import { IconMoon, IconSun } from '@tabler/icons-react'
 
 type AppHeaderProps = {
+  bleed?: boolean
   brandExtra?: ReactNode
   children?: ReactNode
   onBrandClick?: () => void
 }
 
 export default function AppHeader({
+  bleed = false,
   brandExtra,
   children,
   onBrandClick,
@@ -25,14 +28,8 @@ export default function AppHeader({
   const colorScheme = useComputedColorScheme('dark')
   const themeLabel = `Switch to ${colorScheme === 'dark' ? 'light' : 'dark'} mode`
 
-  return (
-    <Group
-      component="header"
-      justify="space-between"
-      gap="sm"
-      wrap="nowrap"
-      className="app-header"
-    >
+  const body = (
+    <>
       <Group gap="xs" wrap="nowrap" className="app-brand">
         {onBrandClick ? (
           <UnstyledButton
@@ -69,6 +66,36 @@ export default function AppHeader({
         </Tooltip>
         {children}
       </Group>
+    </>
+  )
+
+  if (bleed) {
+    return (
+      <Box
+        component="header"
+        className="app-header app-header--chrome-bleed app-chrome-bleed"
+      >
+        <Group
+          className="app-chrome-inner"
+          justify="space-between"
+          gap="sm"
+          wrap="nowrap"
+        >
+          {body}
+        </Group>
+      </Box>
+    )
+  }
+
+  return (
+    <Group
+      component="header"
+      justify="space-between"
+      gap="sm"
+      wrap="nowrap"
+      className="app-header"
+    >
+      {body}
     </Group>
   )
 }

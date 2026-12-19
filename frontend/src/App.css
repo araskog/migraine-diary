@@ -1,4 +1,4 @@
-.app .app-header {
+.app .app-header:not(.app-header--chrome-bleed) {
   padding-bottom: var(--mantine-spacing-lg);
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
@@ -13,7 +13,7 @@
   margin-top: var(--mantine-spacing-lg);
 }
 
-.app .app-header:has(+ .diary-page) {
+.app .app-header:not(.app-header--chrome-bleed):has(+ .diary-page) {
   padding-bottom: var(--mantine-spacing-md);
 }
 
@@ -47,33 +47,38 @@
   border-style: solid;
 }
 
-.app .demo-mode-banner--page-top {
+.app .app-chrome-bleed {
   width: 100vw;
   max-width: 100vw;
   margin-inline: calc(50% - 50vw);
-  border-inline: none;
-  margin-bottom: var(--mantine-spacing-md);
   box-sizing: border-box;
 }
 
-.app.app--demo-active {
-  overflow-x: clip;
-}
-
-.app .demo-mode-banner__inner {
+.app .app-chrome-inner {
   max-width: 60rem;
   margin-inline: auto;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding-inline: var(--mantine-spacing-md);
 }
 
 @media (min-width: 36em) {
-  .app .demo-mode-banner__inner {
+  .app .app-chrome-inner {
     padding-inline: var(--mantine-spacing-lg);
   }
 }
 
-.app.app--demo-active .app-header {
+.app .demo-mode-banner--page-top {
+  border-inline: none;
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.app .demo-mode-banner__inner {
+  padding-block: var(--mantine-spacing-sm);
+}
+
+.app .app-header--chrome-bleed {
   padding-top: var(--mantine-spacing-md);
+  padding-bottom: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .app .demo-mode-label {

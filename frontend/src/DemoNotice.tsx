@@ -29,7 +29,7 @@ function DemoModeBannerContent({ busy, onCreateAccount }: DemoModeBannerProps) {
 export function DemoModeBanner({ busy, onCreateAccount }: DemoModeBannerProps) {
   return (
     <Paper
-      className="demo-mode-banner demo-mode-banner--page-top"
+      className="demo-mode-banner demo-mode-banner--page-top app-chrome-bleed"
       radius={0}
       withBorder
       bg="var(--app-demo-banner-bg)"
@@ -37,7 +37,7 @@ export function DemoModeBanner({ busy, onCreateAccount }: DemoModeBannerProps) {
       aria-label="Demo mode"
     >
       <Group
-        className="demo-mode-banner__inner"
+        className="demo-mode-banner__inner app-chrome-inner"
         justify="space-between"
         gap="md"
         wrap="nowrap"
