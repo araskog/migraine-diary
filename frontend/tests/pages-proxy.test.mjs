@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import worker, { narratePrompt, parseNarrateLines } from '../public/_worker.js'
+import worker, {
+  buildAllowedClaims,
+  narratePrompt,
+  parseNarrateLines,
+  validateNarrateAgainstFacts,
+} from '../public/_worker.js'
 
 test('API proxy preserves protected writes, cookies and uncached responses', async () => {
   const original = globalThis.fetch
@@ -134,7 +139,7 @@ test('insights narrate requires authentication and AI binding', async () => {
             narrateMessages = options.messages
             return {
               response:
-                'You slept more than usual on several migraine days. Monday looks like a peak day for your migraines.',
+                'Looking across your recent logs, migraine days have clustered on Monday without much else tying the patterns together yet.',
             }
           },
         },
@@ -172,12 +177,63 @@ test('narrate prompt asks for short synthesis without repeating cards', () => {
       label: 'More than usual',
       count: 4,
       answered: 8,
+      share: 0.5,
     },
   ])
   assert.match(prompt, /Scale length to how much additive insight/)
   assert.match(prompt, /Do NOT restate those cards/)
   assert.match(prompt, /additive only/)
   assert.match(prompt, /Counting rules/)
+  assert.match(prompt, /Authoritative allowed claims/)
+  assert.doesNotMatch(prompt, /"days":\[/)
+})
+
+test('validateNarrateAgainstFacts rejects contradictory sleep and fractions', () => {
+  const facts = [
+    {
+      kind: 'weekday_peak',
+      weekday: 'Saturday',
+      count: 5,
+      total: 11,
+      share: 5 / 11,
+    },
+    {
+      kind: 'sleep_duration_mode',
+      value: 'usual',
+      count: 5,
+      answered: 8,
+      share: 0.625,
+    },
+    {
+      kind: 'symptom_common',
+      migraineDayCount: 11,
+      items: [
+        { label: 'Light sensitivity', count: 3, shareOfMigraineDays: 3 / 11 },
+      ],
+    },
+  ]
+  const diaryContext = { migraineDays: 11 }
+  const bad =
+    'You are more likely to get migraines when you sleep less than usual. Symptoms appear on about half of your migraine days.'
+  assert.equal(
+    validateNarrateAgainstFacts(bad, facts, diaryContext).ok,
+    false,
+  )
+  const good =
+    'Together, your patterns lean toward Saturdays and mostly usual sleep on the migraine days you logged sleep for.'
+  assert.equal(
+    validateNarrateAgainstFacts(good, facts, diaryContext).ok,
+    true,
+  )
+})
+
+test('buildAllowedClaims mirrors card-level counts', () => {
+  const claims = buildAllowedClaims(
+    [{ kind: 'weekday_peak', weekday: 'Monday', count: 3, total: 6 }],
+    { migraineDays: 6 },
+  )
+  assert.ok(claims.some((line) => /Monday \(3 of 6\)/.test(line)))
+  assert.ok(claims.some((line) => /Canonical migraine-day total.*6/.test(line)))
 })
 
 test('narrate prompt binds canonical migraine total from diary context', () => {
