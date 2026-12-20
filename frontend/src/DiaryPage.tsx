@@ -123,7 +123,7 @@ export default function DiaryPage({
         />
       ) : null}
       <AppHeader
-        bleed={isDemo}
+        bleed
         onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
       >
         <Menu position="bottom-end" width={260} shadow="md">
