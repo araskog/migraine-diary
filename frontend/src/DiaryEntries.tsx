@@ -182,6 +182,23 @@ export default function DiaryEntries({
                 height: 'auto',
                 width: '100%',
                 fontSize: 'var(--mantine-font-size-sm)',
+                '&[data-selected]': {
+                  backgroundColor: 'transparent',
+                  color: 'var(--mantine-color-text)',
+                },
+                '&[data-selected]:hover': {
+                  backgroundColor: 'var(--app-calendar-cell-hover)',
+                  color: 'var(--mantine-color-text)',
+                },
+                '&[data-selected]:focus': {
+                  backgroundColor: 'transparent',
+                  color: 'var(--mantine-color-text)',
+                },
+                '&[data-selected]:focus-visible': {
+                  backgroundColor: 'transparent',
+                  outline: '2px solid var(--app-calendar-focus-ring)',
+                  outlineOffset: 2,
+                },
               },
               weekdaysRow: {
                 marginBottom: '0.25rem',
