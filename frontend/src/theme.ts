@@ -94,7 +94,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-insights-line-shadow':
       '0 1px 2px color-mix(in srgb, var(--mantine-color-sage-9) 4%, transparent)',
     '--app-calendar-migraine-mark': theme.colors.migraine[8],
-    '--app-calendar-medication-mark': theme.colors.sage[7],
+    '--app-calendar-medication-fill': theme.colors.migraine[6],
+    '--app-calendar-medication-stroke': theme.colors.migraine[8],
     '--app-calendar-cell-outline':
       'color-mix(in srgb, var(--mantine-color-sage-6) 28%, transparent)',
     '--app-calendar-severity-mild': theme.colors.migraine[3],
@@ -128,7 +129,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-insights-shell-shadow': 'none',
     '--app-insights-line-shadow': 'none',
     '--app-calendar-migraine-mark': theme.colors.migraine[7],
-    '--app-calendar-medication-mark': theme.colors.sage[4],
+    '--app-calendar-medication-fill': theme.colors.migraine[5],
+    '--app-calendar-medication-stroke': theme.colors.migraine[8],
     '--app-calendar-cell-outline':
       'color-mix(in srgb, var(--mantine-color-sage-5) 35%, transparent)',
     '--app-calendar-severity-mild': theme.colors.migraine[2],

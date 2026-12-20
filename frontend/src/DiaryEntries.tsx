@@ -230,7 +230,7 @@ export default function DiaryEntries({
                     ) : null}
                     {showPill ? (
                       <span className="calendar-day-med" title="">
-                        <IconPill size={11} stroke={2.25} />
+                        <IconPill size={11} stroke={1.5} />
                       </span>
                     ) : null}
                   </span>
