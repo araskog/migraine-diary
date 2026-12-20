@@ -16,7 +16,7 @@
 }
 
 .app .app-header:not(.app-header--chrome-bleed):has(+ .diary-section-tabs) {
-  padding-bottom: var(--mantine-spacing-sm);
+  padding-bottom: var(--mantine-spacing-md);
 }
 
 @media (max-width: 47.99em) {
