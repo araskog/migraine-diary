@@ -104,6 +104,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-severity-unrated': theme.colors.migraine[2],
     '--app-calendar-severity-migraine-free': theme.colors.sage[3],
     '--app-calendar-focus-ring': theme.colors.sage[8],
+    '--app-calendar-cell-hover':
+      'color-mix(in srgb, var(--mantine-color-sage-1) 65%, var(--mantine-color-gray-1))',
     '--app-calendar-outside-opacity': '0.38',
     '--app-demo-banner-bg': theme.colors.pink[0],
     '--app-demo-banner-border': theme.colors.pink[2],
@@ -139,6 +141,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-calendar-severity-unrated': theme.colors.migraine[2],
     '--app-calendar-severity-migraine-free': theme.colors.sage[2],
     '--app-calendar-focus-ring': theme.colors.sage[4],
+    '--app-calendar-cell-hover': theme.colors.dark[5],
     '--app-calendar-outside-opacity': '0.34',
     '--app-demo-banner-bg': `color-mix(in srgb, ${theme.colors.pink[9]} 22%, ${theme.colors.dark[7]})`,
     '--app-demo-banner-border': theme.colors.pink[8],
