@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ActionIcon, Menu, SegmentedControl, Stack, Text } from '@mantine/core'
+import { ActionIcon, Menu, Stack, Tabs, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
 import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
 import AccountSettings from './AccountSettings'
+import DiarySectionTabs, { type DiarySection } from './DiarySectionTabs'
 
 const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
@@ -14,8 +15,6 @@ import { DEMO_DISPLAY_NAME } from './demo'
 import type { DiaryEntry } from './diary'
 import { getSession, isSession } from './session'
 import type { Session, TrackingPreferences } from './session'
-
-type DiarySection = 'calendar' | 'insights'
 
 type DiaryPageProps = {
   email: string
@@ -157,8 +156,8 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
-      <Stack component="section" gap="lg" className="page diary-page">
-        {accountOpen ? (
+      {accountOpen ? (
+        <Stack component="section" gap="md" className="page diary-page">
           <AccountSettings
             email={email}
             isDemo={isDemo}
@@ -168,23 +167,20 @@ export default function DiaryPage({
             onSessionRefreshed={onSessionRefreshed}
             onSignedOut={onSignedOut}
           />
-        ) : (
-          <>
-            <SegmentedControl
-              className="diary-section-toggle"
-              value={section}
-              onChange={(value) => {
-                if (value === 'calendar' || value === 'insights') {
-                  setSection(value)
-                }
-              }}
-              disabled={busy || statusSaving}
-              data={[
-                { label: 'Calendar', value: 'calendar' },
-                { label: 'Statistics', value: 'insights' },
-              ]}
-            />
-            {section === 'calendar' ? (
+          <ErrorMessages messages={errors} />
+        </Stack>
+      ) : (
+        <DiarySectionTabs
+          value={section}
+          disabled={busy || statusSaving}
+          onChange={setSection}
+        >
+          <Stack
+            component="section"
+            gap="md"
+            className="page diary-page diary-page--with-dock"
+          >
+            <Tabs.Panel value="calendar">
               <DiaryEntries
                 csrfToken={csrfToken}
                 disabled={busy || statusSaving}
@@ -198,17 +194,18 @@ export default function DiaryPage({
                 onSignedOut={onSignedOut}
                 onSessionRefreshed={onSessionRefreshed}
               />
-            ) : (
+            </Tabs.Panel>
+            <Tabs.Panel value="insights">
               <Suspense
                 fallback={<LoadingIndicator label="Loading pattern insights" />}
               >
                 <DiaryInsights active />
               </Suspense>
-            )}
-          </>
-        )}
-        <ErrorMessages messages={errors} />
-      </Stack>
+            </Tabs.Panel>
+            <ErrorMessages messages={errors} />
+          </Stack>
+        </DiarySectionTabs>
+      )}
     </>
   )
 }
