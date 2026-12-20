@@ -43,7 +43,6 @@ export default function DiarySectionNav({
             ? 'diary-section-nav__dock'
             : 'diary-section-nav__list'
         }
-        role="tablist"
       >
         {SECTIONS.map((section) => {
           const selected = value === section.value
@@ -52,8 +51,7 @@ export default function DiarySectionNav({
             <UnstyledButton
               key={section.value}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              aria-current={selected ? 'page' : undefined}
               disabled={disabled}
               className={`diary-section-nav__tab${selected ? ' diary-section-nav__tab--selected' : ''}`}
               onClick={() => onChange(section.value)}

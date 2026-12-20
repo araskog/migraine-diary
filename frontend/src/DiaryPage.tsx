@@ -157,24 +157,24 @@ export default function DiaryPage({
         </Menu>
       </AppHeader>
       {!accountOpen ? (
-        <Box className="diary-section-toolbar app-chrome-bleed">
-          <Box className="diary-section-toolbar__inner">
-            <DiarySectionNav
-              variant="header"
-              value={section}
-              disabled={busy || statusSaving}
-              onChange={setSection}
-            />
+        <>
+          <Box className="diary-section-toolbar app-chrome-bleed">
+            <Box className="diary-section-toolbar__inner">
+              <DiarySectionNav
+                variant="header"
+                value={section}
+                disabled={busy || statusSaving}
+                onChange={setSection}
+              />
+            </Box>
           </Box>
-        </Box>
-      ) : null}
-      {!accountOpen ? (
-        <DiarySectionNav
-          variant="dock"
-          value={section}
-          disabled={busy || statusSaving}
-          onChange={setSection}
-        />
+          <DiarySectionNav
+            variant="dock"
+            value={section}
+            disabled={busy || statusSaving}
+            onChange={setSection}
+          />
+        </>
       ) : null}
       <Stack
         component="section"

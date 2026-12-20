@@ -45,30 +45,6 @@
   flex-shrink: 0;
 }
 
-.app .app-header--with-center {
-  display: block;
-}
-
-.app .app-header-layout {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-}
-
-.app .app-header-layout__start {
-  justify-self: start;
-  min-width: 0;
-}
-
-.app .app-header-layout__center {
-  justify-self: center;
-}
-
-.app .app-header-layout__end {
-  justify-self: end;
-}
-
 /* Diary section nav — header toolbar (desktop) */
 .app .diary-section-toolbar {
   display: none;
@@ -216,10 +192,8 @@
     margin-bottom: calc(var(--mantine-spacing-xs) * -1);
   }
 
-  @media (min-width: 36em) {
-    .app .diary-section-toolbar__inner {
-      padding-inline: var(--mantine-spacing-lg);
-    }
+  .app .diary-section-toolbar__inner {
+    padding-inline: var(--mantine-spacing-lg);
   }
 
   .app .diary-section-nav--dock {
