@@ -239,10 +239,6 @@ export default function InsightsPanel({
                           >
                             AI assisted summary
                           </Text>
-                          <Text size="xs" c="dimmed" lh={1.45}>
-                            Connects the patterns above. Numbered cards are
-                            authoritative for counts.
-                          </Text>
                         </Stack>
                       </Group>
                       {wordingBusy && !aiSummary ? (
