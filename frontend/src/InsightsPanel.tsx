@@ -39,12 +39,12 @@ function formatAiSummary(lines: string[]): string {
 function InsightLineCards({ lines }: { lines: string[] }) {
   const multiple = lines.length > 1
   return (
-    <Stack gap={multiple ? 'sm' : 0}>
+    <Stack gap={multiple ? 'xs' : 0}>
       {lines.map((line, index) => (
         <Paper
           key={line}
           component="article"
-          p="md"
+          p="sm"
           radius="md"
           className="insights-panel-line"
         >
@@ -105,11 +105,10 @@ export default function InsightsPanel({
     () => analyzeAllInsightFacts(windowEntries),
     [windowEntries],
   )
-  const isOpen = opened === 'insights'
   const hasFactInsights = analysis.facts.length > 0
 
   useEffect(() => {
-    if (!isOpen || loading) return
+    if (loading) return
     if (analysis.facts.length === 0) {
       setAiSummary(null)
       setHasAiSummary(false)
@@ -147,15 +146,7 @@ export default function InsightsPanel({
     }
     void narrate()
     return () => controller.abort()
-  }, [
-    isOpen,
-    loading,
-    analysis,
-    fingerprint,
-    csrfToken,
-    diaryContext,
-    allFacts,
-  ])
+  }, [loading, analysis, fingerprint, csrfToken, diaryContext, allFacts])
 
   const showAiSummarySlot = hasFactInsights && (wordingBusy || hasAiSummary)
 
@@ -208,21 +199,11 @@ export default function InsightsPanel({
                     {analysis.facts.length === 1 ? 'pattern' : 'patterns'}
                   </Badge>
                 ) : null}
-                {hasAiSummary ? (
-                  <Badge
-                    size="sm"
-                    variant="light"
-                    color="sage"
-                    leftSection={<IconSparkles size={12} stroke={1.75} />}
-                  >
-                    AI SUMMARY
-                  </Badge>
-                ) : null}
               </Group>
             </Group>
           </Accordion.Control>
           <Accordion.Panel>
-            <Stack gap="md" className="insights-panel-body">
+            <Stack gap="sm" className="insights-panel-body">
               {loading ? (
                 <LoadingIndicator label="Loading diary" />
               ) : (
@@ -230,18 +211,18 @@ export default function InsightsPanel({
                   {showAiSummarySlot ? (
                     <Paper
                       radius="md"
-                      p="md"
+                      p="sm"
                       className="insights-panel-ai-summary"
                     >
                       <Group
                         gap="sm"
                         wrap="nowrap"
                         align="center"
-                        mb="xs"
+                        mb={aiSummary || wordingBusy ? 'xs' : 0}
                         className="insights-panel-ai-summary-heading"
                       >
                         <ThemeIcon
-                          size={28}
+                          size={26}
                           radius="md"
                           variant="light"
                           color="sage"
@@ -252,6 +233,7 @@ export default function InsightsPanel({
                         <Text
                           fw={600}
                           size="sm"
+                          style={{ flex: 1, minWidth: 0 }}
                           c="light-dark(var(--mantine-color-sage-9), var(--mantine-color-sage-2))"
                         >
                           AI assisted summary
@@ -260,19 +242,13 @@ export default function InsightsPanel({
                       {wordingBusy && !aiSummary ? (
                         <LoadingIndicator label="Preparing AI summary" />
                       ) : aiSummary ? (
-                        <Text size="sm" lh={1.6}>
+                        <Text size="sm" lh={1.55}>
                           {aiSummary}
                         </Text>
                       ) : null}
                     </Paper>
                   ) : null}
                   <InsightLineCards lines={templateLines} />
-                  <Box className="insights-panel-disclaimer">
-                    <Text size="xs" c="dimmed" lh={1.55}>
-                      These observations reflect what you logged. They are not
-                      medical advice and do not prove cause and effect.
-                    </Text>
-                  </Box>
                 </>
               )}
             </Stack>
