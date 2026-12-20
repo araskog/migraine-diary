@@ -122,40 +122,39 @@ export default function DiaryPage({
           onCreateAccount={() => requestLeave('create-account')}
         />
       ) : null}
-      <AppHeader
-        bleed={isDemo}
-        onBrandClick={accountOpen ? () => setAccountOpen(false) : undefined}
-      >
-        <Menu position="bottom-end" width={260} shadow="md">
-          <Menu.Target>
-            <ActionIcon aria-label="Account menu" aria-expanded={accountOpen}>
-              <IconUser size={22} stroke={1.8} aria-hidden />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>
-              {isDemo ? 'Demo account' : 'Signed in as'}
-              <Text
-                size="sm"
-                c="var(--mantine-color-text)"
-                style={{ overflowWrap: 'anywhere' }}
+      {accountOpen ? (
+        <AppHeader bleed={isDemo} onBrandClick={() => setAccountOpen(false)}>
+          <Menu position="bottom-end" width={260} shadow="md">
+            <Menu.Target>
+              <ActionIcon aria-label="Account menu" aria-expanded={accountOpen}>
+                <IconUser size={22} stroke={1.8} aria-hidden />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>
+                {isDemo ? 'Demo account' : 'Signed in as'}
+                <Text
+                  size="sm"
+                  c="var(--mantine-color-text)"
+                  style={{ overflowWrap: 'anywhere' }}
+                >
+                  {isDemo ? DEMO_DISPLAY_NAME : email}
+                </Text>
+              </Menu.Label>
+              <Menu.Divider />
+              <Menu.Item disabled={activityDisabled} onClick={openAccount}>
+                Account settings
+              </Menu.Item>
+              <Menu.Item
+                disabled={activityDisabled}
+                onClick={() => requestLeave('sign-out')}
               >
-                {isDemo ? DEMO_DISPLAY_NAME : email}
-              </Text>
-            </Menu.Label>
-            <Menu.Divider />
-            <Menu.Item disabled={activityDisabled} onClick={openAccount}>
-              Account settings
-            </Menu.Item>
-            <Menu.Item
-              disabled={activityDisabled}
-              onClick={() => requestLeave('sign-out')}
-            >
-              {busy ? <LoadingIndicator label="Signing out" /> : 'Sign out'}
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </AppHeader>
+                {busy ? <LoadingIndicator label="Signing out" /> : 'Sign out'}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </AppHeader>
+      ) : null}
       {accountOpen ? (
         <Stack component="section" gap="md" className="page diary-page">
           <AccountSettings
@@ -174,6 +173,38 @@ export default function DiaryPage({
           value={section}
           disabled={busy || statusSaving}
           onChange={setSection}
+          headerBleed={isDemo}
+          headerActions={
+            <Menu position="bottom-end" width={260} shadow="md">
+              <Menu.Target>
+                <ActionIcon aria-label="Account menu">
+                  <IconUser size={22} stroke={1.8} aria-hidden />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>
+                  {isDemo ? 'Demo account' : 'Signed in as'}
+                  <Text
+                    size="sm"
+                    c="var(--mantine-color-text)"
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
+                    {isDemo ? DEMO_DISPLAY_NAME : email}
+                  </Text>
+                </Menu.Label>
+                <Menu.Divider />
+                <Menu.Item disabled={activityDisabled} onClick={openAccount}>
+                  Account settings
+                </Menu.Item>
+                <Menu.Item
+                  disabled={activityDisabled}
+                  onClick={() => requestLeave('sign-out')}
+                >
+                  {busy ? <LoadingIndicator label="Signing out" /> : 'Sign out'}
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          }
         >
           <Stack
             component="section"

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Box, Tabs } from '@mantine/core'
 import { IconCalendar, IconChartBar } from '@tabler/icons-react'
+import AppHeader from './AppHeader'
 
 export type DiarySection = 'calendar' | 'insights'
 
@@ -8,6 +9,9 @@ type DiarySectionTabsProps = {
   value: DiarySection
   onChange: (value: DiarySection) => void
   disabled?: boolean
+  headerBleed?: boolean
+  onBrandClick?: () => void
+  headerActions?: ReactNode
   children: ReactNode
 }
 
@@ -19,8 +23,44 @@ export default function DiarySectionTabs({
   value,
   onChange,
   disabled = false,
+  headerBleed = false,
+  onBrandClick,
+  headerActions,
   children,
 }: DiarySectionTabsProps) {
+  const tabList = (
+    <Tabs.List aria-label="Diary views">
+      <Tabs.Tab
+        value="calendar"
+        disabled={disabled}
+        leftSection={
+          <IconCalendar
+            className="diary-section-tabs__icon"
+            size={22}
+            stroke={1.75}
+            aria-hidden
+          />
+        }
+      >
+        Calendar
+      </Tabs.Tab>
+      <Tabs.Tab
+        value="insights"
+        disabled={disabled}
+        leftSection={
+          <IconChartBar
+            className="diary-section-tabs__icon"
+            size={22}
+            stroke={1.75}
+            aria-hidden
+          />
+        }
+      >
+        Statistics
+      </Tabs.Tab>
+    </Tabs.List>
+  )
+
   return (
     <Tabs
       value={value}
@@ -37,39 +77,14 @@ export default function DiarySectionTabs({
         panel: 'diary-section-tabs__panel',
       }}
     >
-      <Box className="diary-section-toolbar app-chrome-bleed">
-        <Box className="diary-section-toolbar__inner">
-          <Tabs.List aria-label="Diary views">
-            <Tabs.Tab
-              value="calendar"
-              disabled={disabled}
-              leftSection={
-                <IconCalendar
-                  className="diary-section-tabs__icon"
-                  size={22}
-                  stroke={1.75}
-                  aria-hidden
-                />
-              }
-            >
-              Calendar
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="insights"
-              disabled={disabled}
-              leftSection={
-                <IconChartBar
-                  className="diary-section-tabs__icon"
-                  size={22}
-                  stroke={1.75}
-                  aria-hidden
-                />
-              }
-            >
-              Statistics
-            </Tabs.Tab>
-          </Tabs.List>
-        </Box>
+      <Box className="diary-section-chrome app-chrome-bleed">
+        <AppHeader
+          bleed={headerBleed}
+          center={tabList}
+          onBrandClick={onBrandClick}
+        >
+          {headerActions}
+        </AppHeader>
       </Box>
       {children}
     </Tabs>

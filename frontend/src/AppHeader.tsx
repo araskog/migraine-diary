@@ -14,6 +14,7 @@ import { IconMoon, IconSun } from '@tabler/icons-react'
 type AppHeaderProps = {
   bleed?: boolean
   brandExtra?: ReactNode
+  center?: ReactNode
   children?: ReactNode
   onBrandClick?: () => void
 }
@@ -21,6 +22,7 @@ type AppHeaderProps = {
 export default function AppHeader({
   bleed = false,
   brandExtra,
+  center,
   children,
   onBrandClick,
 }: AppHeaderProps) {
@@ -28,61 +30,76 @@ export default function AppHeader({
   const colorScheme = useComputedColorScheme('dark')
   const themeLabel = `Switch to ${colorScheme === 'dark' ? 'light' : 'dark'} mode`
 
-  const body = (
-    <>
-      <Group gap="xs" wrap="nowrap" className="app-brand">
-        {onBrandClick ? (
-          <UnstyledButton
-            type="button"
-            className="app-brand-home"
-            aria-label="Back to diary"
-            onClick={onBrandClick}
-          >
-            <Group gap="xs" wrap="nowrap">
-              <BrandMark />
-              <Text className="app-brand-name">Migraine Diary</Text>
-            </Group>
-          </UnstyledButton>
-        ) : (
+  const brand = (
+    <Group gap="xs" wrap="nowrap" className="app-brand">
+      {onBrandClick ? (
+        <UnstyledButton
+          type="button"
+          className="app-brand-home"
+          aria-label="Back to diary"
+          onClick={onBrandClick}
+        >
           <Group gap="xs" wrap="nowrap">
             <BrandMark />
             <Text className="app-brand-name">Migraine Diary</Text>
           </Group>
-        )}
-        {brandExtra}
-      </Group>
-      <Group gap="xs" wrap="nowrap" className="app-header-actions">
-        <Tooltip label={themeLabel}>
-          <ActionIcon
-            aria-label={themeLabel}
-            onClick={() => toggleColorScheme()}
-          >
-            {colorScheme === 'dark' ? (
-              <IconSun size={22} stroke={1.8} aria-hidden />
-            ) : (
-              <IconMoon size={22} stroke={1.8} aria-hidden />
-            )}
-          </ActionIcon>
-        </Tooltip>
-        {children}
-      </Group>
+        </UnstyledButton>
+      ) : (
+        <Group gap="xs" wrap="nowrap">
+          <BrandMark />
+          <Text className="app-brand-name">Migraine Diary</Text>
+        </Group>
+      )}
+      {brandExtra}
+    </Group>
+  )
+
+  const actions = (
+    <Group gap="xs" wrap="nowrap" className="app-header-actions">
+      <Tooltip label={themeLabel}>
+        <ActionIcon aria-label={themeLabel} onClick={() => toggleColorScheme()}>
+          {colorScheme === 'dark' ? (
+            <IconSun size={22} stroke={1.8} aria-hidden />
+          ) : (
+            <IconMoon size={22} stroke={1.8} aria-hidden />
+          )}
+        </ActionIcon>
+      </Tooltip>
+      {children}
+    </Group>
+  )
+
+  const body = (
+    <>
+      {brand}
+      {actions}
     </>
   )
 
-  if (bleed) {
+  const headerClass = [
+    'app-header',
+    bleed ? 'app-header--chrome-bleed app-chrome-bleed' : '',
+    center ? 'app-header--with-center-nav' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const inner = center ? (
+    <Box className="app-header__layout">
+      <Box className="app-header__start">{brand}</Box>
+      <Box className="app-header__center">{center}</Box>
+      <Box className="app-header__end">{actions}</Box>
+    </Box>
+  ) : (
+    body
+  )
+
+  const useChromeInner = bleed || Boolean(center)
+
+  if (useChromeInner) {
     return (
-      <Box
-        component="header"
-        className="app-header app-header--chrome-bleed app-chrome-bleed"
-      >
-        <Group
-          className="app-chrome-inner"
-          justify="space-between"
-          gap="sm"
-          wrap="nowrap"
-        >
-          {body}
-        </Group>
+      <Box component="header" className={headerClass}>
+        <Box className="app-chrome-inner">{inner}</Box>
       </Box>
     )
   }
@@ -93,9 +110,9 @@ export default function AppHeader({
       justify="space-between"
       gap="sm"
       wrap="nowrap"
-      className="app-header"
+      className={headerClass}
     >
-      {body}
+      {inner}
     </Group>
   )
 }
