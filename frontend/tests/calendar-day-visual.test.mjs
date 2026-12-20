@@ -27,7 +27,7 @@ test('calendar day visual respects status and optional pain', () => {
   assert.equal(calendarDayVisual('migraine', 9), 'pain_severe')
 })
 
-test('pain severity slider color matches calendar stripe bands', () => {
+test('pain severity slider color matches calendar severity bands', () => {
   assert.equal(painSeveritySliderColor(null), 'gray')
   assert.equal(painSeveritySliderColor(0), 'gray')
   assert.equal(painSeveritySliderColor(2), 'migraine.3')
