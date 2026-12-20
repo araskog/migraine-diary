@@ -83,9 +83,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--app-calendar-medication-mark);
   line-height: 0;
-  opacity: 0.92;
+  opacity: 0.95;
+}
+
+.diary-entries .calendar-day-med svg {
+  fill: var(--app-calendar-medication-fill);
+  stroke: var(--app-calendar-medication-stroke);
+  color: var(--app-calendar-medication-stroke);
 }
 
 .diary-entries .future {

@@ -20,10 +20,8 @@ import {
   calendarDayDescription,
   calendarDayVisual,
   calendarDayVisualClass,
-  summarizeVisibleMonth,
 } from './calendarDayVisual'
 import { dateLabel, loadEntries, localDate } from './diary'
-import DiaryMonthSummary from './DiaryMonthSummary'
 import InsightsPanel from './InsightsPanel'
 import type { DiaryEntry } from './diary'
 import type { Session } from './session'
@@ -76,12 +74,6 @@ export default function DiaryEntries({
     }
     return map
   }, [entries])
-  const monthSummary = summarizeVisibleMonth(entries, visibleMonth)
-  const visibleMonthLabel = new Intl.DateTimeFormat(undefined, {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(`${visibleMonth.slice(0, 7)}-15T12:00:00`))
-
   useEffect(() => {
     if (bootstrapped && attempt === 0) return
     const controller = new AbortController()
@@ -238,7 +230,7 @@ export default function DiaryEntries({
                     ) : null}
                     {showPill ? (
                       <span className="calendar-day-med" title="">
-                        <IconPill size={11} stroke={2.25} />
+                        <IconPill size={11} stroke={1.5} />
                       </span>
                     ) : null}
                   </span>
@@ -291,10 +283,6 @@ export default function DiaryEntries({
                 </Popover>
               )
             }}
-          />
-          <DiaryMonthSummary
-            monthLabel={visibleMonthLabel}
-            summary={monthSummary}
           />
         </Box>
         <Paper
