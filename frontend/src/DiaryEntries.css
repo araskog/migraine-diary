@@ -83,7 +83,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--app-calendar-migraine-mark);
+  color: var(--app-calendar-medication-mark);
   line-height: 0;
   opacity: 0.92;
 }
