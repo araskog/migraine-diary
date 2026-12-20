@@ -157,14 +157,8 @@ export default function DiaryPage({
         </Menu>
       </AppHeader>
       {!accountOpen ? (
-        <Box
-          className={
-            isDemo
-              ? 'diary-section-toolbar app-chrome-bleed'
-              : 'diary-section-toolbar'
-          }
-        >
-          <Box className={isDemo ? 'app-chrome-inner' : undefined}>
+        <Box className="diary-section-toolbar app-chrome-bleed">
+          <Box className="diary-section-toolbar__inner">
             <DiarySectionNav
               variant="header"
               value={section}

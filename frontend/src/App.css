@@ -72,6 +72,17 @@
 /* Diary section nav — header toolbar (desktop) */
 .app .diary-section-toolbar {
   display: none;
+  background: light-dark(
+    var(--mantine-color-gray-1),
+    color-mix(in srgb, var(--mantine-color-dark-6) 92%, black)
+  );
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.app .diary-section-toolbar__inner {
+  max-width: 58.75rem;
+  margin-inline: auto;
+  padding-inline: var(--mantine-spacing-md);
 }
 
 .app .diary-section-nav--header {
@@ -79,73 +90,50 @@
 }
 
 .app .diary-section-nav--header .diary-section-nav__list {
-  display: inline-flex;
-  gap: 0.125rem;
-  padding: 0.25rem;
-  border-radius: var(--mantine-radius-xl);
-  border: 1px solid var(--mantine-color-default-border);
-  background: light-dark(
-    var(--mantine-color-sage-0),
-    var(--mantine-color-dark-6)
-  );
-  box-shadow: 0 1px 0
-    color-mix(in srgb, var(--mantine-color-sage-9) 4%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-xl);
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .app .diary-section-nav--header .diary-section-nav__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.95rem;
-  border-radius: var(--mantine-radius-lg);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-  letter-spacing: 0.015em;
-  line-height: 1.2;
-  color: var(--mantine-color-dimmed);
+  padding: 0.9rem 0 0.72rem;
+  border-radius: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  color: light-dark(var(--mantine-color-dark-6), var(--mantine-color-gray-2));
+  border-bottom: 4px solid transparent;
+  margin-bottom: -1px;
   transition:
-    background-color 120ms ease,
     color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.app .diary-section-nav--header .diary-section-nav__header-icon {
-  opacity: 0.82;
+    border-color 120ms ease,
+    font-weight 120ms ease;
 }
 
 .app .diary-section-nav--header .diary-section-nav__tab:hover:not(:disabled) {
   color: var(--mantine-color-text);
-  background: light-dark(
-    color-mix(in srgb, white 70%, var(--mantine-color-sage-1)),
-    var(--mantine-color-dark-5)
-  );
 }
 
 .app .diary-section-nav--header .diary-section-nav__tab--selected {
-  color: light-dark(white, var(--mantine-color-sage-0));
-  background: light-dark(
-    var(--mantine-color-sage-8),
-    var(--mantine-color-sage-7)
-  );
-  box-shadow: 0 1px 2px
-    color-mix(in srgb, var(--mantine-color-sage-9) 18%, transparent);
-}
-
-.app
-  .diary-section-nav--header
-  .diary-section-nav__tab--selected
-  .diary-section-nav__header-icon {
-  opacity: 1;
+  font-weight: 700;
+  color: var(--mantine-color-text);
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--app-color-positive);
 }
 
 .app
   .diary-section-nav--header
   .diary-section-nav__tab--selected:hover:not(:disabled) {
-  color: light-dark(white, var(--mantine-color-sage-0));
-  background: light-dark(
-    var(--mantine-color-sage-8),
-    var(--mantine-color-sage-7)
-  );
+  color: var(--mantine-color-text);
+  background: transparent;
 }
 
 /* Diary section nav — dock (mobile) */
@@ -223,18 +211,14 @@
 
 @media (min-width: 48em) {
   .app .diary-section-toolbar {
-    display: flex;
-    justify-content: center;
-    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md)
-      var(--mantine-spacing-md);
-    border-bottom: 1px solid var(--mantine-color-default-border);
+    display: block;
     margin-bottom: calc(var(--mantine-spacing-xs) * -1);
   }
 
-  .app .diary-section-toolbar .app-chrome-inner {
-    display: flex;
-    justify-content: center;
-    width: 100%;
+  @media (min-width: 36em) {
+    .app .diary-section-toolbar__inner {
+      padding-inline: var(--mantine-spacing-lg);
+    }
   }
 
   .app .diary-section-nav--dock {
