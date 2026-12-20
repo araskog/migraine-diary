@@ -64,6 +64,18 @@ export const theme = createTheme({
       '#294e3c',
       '#203f31',
     ],
+    amber: [
+      '#fff8e1',
+      '#ffecb3',
+      '#ffe082',
+      '#ffd54f',
+      '#ffca28',
+      '#ffc107',
+      '#ffb300',
+      '#ffa000',
+      '#ff8f00',
+      '#ff6f00',
+    ],
   },
 })
 
