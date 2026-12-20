@@ -81,9 +81,3 @@
   background: var(--app-insights-line-surface);
   box-shadow: var(--app-insights-line-shadow);
 }
-
-.insights-panel-disclaimer {
-  margin-block-start: var(--mantine-spacing-xs);
-  padding-block-start: var(--mantine-spacing-md);
-  border-block-start: 1px solid var(--app-insights-border);
-}
