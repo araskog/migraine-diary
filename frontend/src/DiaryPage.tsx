@@ -123,10 +123,7 @@ export default function DiaryPage({
         />
       ) : null}
       {accountOpen ? (
-        <AppHeader
-          bleed={isDemo}
-          onBrandClick={() => setAccountOpen(false)}
-        >
+        <AppHeader bleed={isDemo} onBrandClick={() => setAccountOpen(false)}>
           <Menu position="bottom-end" width={260} shadow="md">
             <Menu.Target>
               <ActionIcon aria-label="Account menu" aria-expanded={accountOpen}>

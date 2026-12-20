@@ -57,10 +57,7 @@ export default function AppHeader({
   const actions = (
     <Group gap="xs" wrap="nowrap" className="app-header-actions">
       <Tooltip label={themeLabel}>
-        <ActionIcon
-          aria-label={themeLabel}
-          onClick={() => toggleColorScheme()}
-        >
+        <ActionIcon aria-label={themeLabel} onClick={() => toggleColorScheme()}>
           {colorScheme === 'dark' ? (
             <IconSun size={22} stroke={1.8} aria-hidden />
           ) : (

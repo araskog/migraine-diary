@@ -45,12 +45,15 @@
 }
 
 /* Diary section — mobile bottom dock + desktop icon nav in header center */
-.app .diary-section-chrome .app-header--with-center-nav:not(.app-header--chrome-bleed) {
+.app
+  .diary-section-chrome
+  .app-header--with-center-nav:not(.app-header--chrome-bleed) {
   border-bottom: 1px solid
     var(--app-chrome-border, var(--mantine-color-default-border));
 }
 
 .app .app-header__layout {
+  position: relative;
   width: 100%;
 }
 
@@ -142,27 +145,39 @@
 
 @media (min-width: 48em) {
   .app .app-header--with-center-nav .app-header__layout {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: stretch;
+    justify-content: space-between;
     gap: var(--mantine-spacing-lg);
+    min-height: 3.25rem;
   }
 
   .app .app-header--with-center-nav .app-header__start {
-    justify-self: start;
+    position: relative;
+    z-index: 1;
     min-width: 0;
     align-self: center;
   }
 
   .app .app-header--with-center-nav .app-header__center {
-    justify-self: center;
-    align-self: stretch;
+    position: absolute;
+    inset-inline: 0;
     display: flex;
+    justify-content: center;
     align-items: stretch;
+    pointer-events: none;
+  }
+
+  .app
+    .app-header--with-center-nav
+    .app-header__center
+    .diary-section-tabs__list {
+    pointer-events: auto;
   }
 
   .app .app-header--with-center-nav .app-header__end {
-    justify-self: end;
+    position: relative;
+    z-index: 1;
     align-self: center;
   }
 
