@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ActionIcon, Box, Menu, Stack, Text } from '@mantine/core'
+import { ActionIcon, Menu, Stack, Tabs, Text } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import LoadingIndicator from './LoadingIndicator'
 import AppHeader from './AppHeader'
 import ErrorMessages from './ErrorMessages'
 import DiaryEntries from './DiaryEntries'
 import AccountSettings from './AccountSettings'
-import DiarySectionNav, { type DiarySection } from './DiarySectionNav'
+import DiarySectionTabs, { type DiarySection } from './DiarySectionTabs'
 
 const DiaryInsights = lazy(() => import('./DiaryInsights'))
 import ConfirmDialog from './ConfirmDialog'
@@ -156,36 +156,8 @@ export default function DiaryPage({
           </Menu.Dropdown>
         </Menu>
       </AppHeader>
-      {!accountOpen ? (
-        <>
-          <Box className="diary-section-toolbar app-chrome-bleed">
-            <Box className="diary-section-toolbar__inner">
-              <DiarySectionNav
-                variant="header"
-                value={section}
-                disabled={busy || statusSaving}
-                onChange={setSection}
-              />
-            </Box>
-          </Box>
-          <DiarySectionNav
-            variant="dock"
-            value={section}
-            disabled={busy || statusSaving}
-            onChange={setSection}
-          />
-        </>
-      ) : null}
-      <Stack
-        component="section"
-        gap="md"
-        className={
-          accountOpen
-            ? 'page diary-page'
-            : 'page diary-page diary-page--with-dock'
-        }
-      >
-        {accountOpen ? (
+      {accountOpen ? (
+        <Stack component="section" gap="md" className="page diary-page">
           <AccountSettings
             email={email}
             isDemo={isDemo}
@@ -195,9 +167,20 @@ export default function DiaryPage({
             onSessionRefreshed={onSessionRefreshed}
             onSignedOut={onSignedOut}
           />
-        ) : (
-          <>
-            {section === 'calendar' ? (
+          <ErrorMessages messages={errors} />
+        </Stack>
+      ) : (
+        <DiarySectionTabs
+          value={section}
+          disabled={busy || statusSaving}
+          onChange={setSection}
+        >
+          <Stack
+            component="section"
+            gap="md"
+            className="page diary-page diary-page--with-dock"
+          >
+            <Tabs.Panel value="calendar">
               <DiaryEntries
                 csrfToken={csrfToken}
                 disabled={busy || statusSaving}
@@ -211,17 +194,18 @@ export default function DiaryPage({
                 onSignedOut={onSignedOut}
                 onSessionRefreshed={onSessionRefreshed}
               />
-            ) : (
+            </Tabs.Panel>
+            <Tabs.Panel value="insights">
               <Suspense
                 fallback={<LoadingIndicator label="Loading pattern insights" />}
               >
                 <DiaryInsights active />
               </Suspense>
-            )}
-          </>
-        )}
-        <ErrorMessages messages={errors} />
-      </Stack>
+            </Tabs.Panel>
+            <ErrorMessages messages={errors} />
+          </Stack>
+        </DiarySectionTabs>
+      )}
     </>
   )
 }
