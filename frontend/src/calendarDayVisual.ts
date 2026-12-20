@@ -16,7 +16,7 @@ export function painSeverityBand(painSeverity: number): PainSeverityBand {
   return 'severe'
 }
 
-/** Mantine slider color; aligns with calendar severity stripes in theme.ts */
+/** Mantine slider color; aligns with calendar severity dots in theme.ts */
 export function painSeveritySliderColor(painSeverity: number | null): string {
   if (painSeverity === null || painSeverity === 0) return 'gray'
   const band = painSeverityBand(painSeverity)

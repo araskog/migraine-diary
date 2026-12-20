@@ -10,7 +10,6 @@ import {
   Title,
 } from '@mantine/core'
 import { IconPill } from '@tabler/icons-react'
-import DiaryCalendarLegend from './DiaryCalendarLegend'
 import { DatePicker } from '@mantine/dates'
 import LoadingIndicator from './LoadingIndicator'
 import DiaryEntryForm from './DiaryEntryForm'
@@ -137,7 +136,7 @@ export default function DiaryEntries({
             setPendingDate(null)
           }}
         />
-        <Box className="diary-calendar-column diary-calendar-column--severity-stripe">
+        <Box className="diary-calendar-column diary-calendar-column--severity-dot">
           <DatePicker
             aria-label="Diary calendar"
             value={date}
@@ -180,7 +179,7 @@ export default function DiaryEntries({
               },
               day: {
                 borderRadius: 'var(--mantine-radius-md)',
-                minHeight: '2.75rem',
+                minHeight: '2.35rem',
                 height: 'auto',
                 width: '100%',
                 fontSize: 'var(--mantine-font-size-sm)',
@@ -220,16 +219,28 @@ export default function DiaryEntries({
             }}
             renderDay={(day) => {
               const entry = entriesByDate.get(day)
+              const visual = calendarDayVisual(
+                entry?.status,
+                entry?.pain_severity,
+              )
+              const showDot = visual !== 'unrecorded'
               const showPill =
                 entry?.status === 'migraine' && entry.medication_taken === true
               const content = (
                 <span className="calendar-day">
                   <span>{Number(day.slice(-2))}</span>
-                  {showPill ? (
-                    <span className="calendar-day-med" aria-hidden title="">
-                      <IconPill size={11} stroke={2.25} />
-                    </span>
-                  ) : null}
+                  <span className="calendar-day-markers" aria-hidden>
+                    {showDot ? (
+                      <span
+                        className={`calendar-day-dot calendar-day-dot--${visual}`}
+                      />
+                    ) : null}
+                    {showPill ? (
+                      <span className="calendar-day-med" title="">
+                        <IconPill size={11} stroke={2.25} />
+                      </span>
+                    ) : null}
+                  </span>
                 </span>
               )
               if (day !== date) return content
@@ -280,7 +291,6 @@ export default function DiaryEntries({
               )
             }}
           />
-          <DiaryCalendarLegend />
           <DiaryMonthSummary
             monthLabel={visibleMonthLabel}
             summary={monthSummary}
