@@ -26,7 +26,7 @@ Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md]
 - Analyze **migraine days** only for pattern facts.
 - Minimum migraine days before any pattern facts (and narrate): **1** (`N_min`).
 - Compound sleep-duration × weekday facts still require at least **5** migraine days (`N_compound`) for a stable weekday baseline.
-- At most **4** insight lines (`K`), including a reserved slot for common symptoms when symptom data exists.
+- At most **3** insight lines (`K`), including a reserved slot for common symptoms when symptom data exists. Lines are the highest-scoring ranked facts.
 - Compound sleep-duration × weekday facts require at least **3** supporting days and **1.5×** lift over baseline weekday share.
 
 Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medication_taken` (when answered), `on_period` (when answered), and symptom catalog codes on migraine days. Pattern facts may include **menstruation overlap**: migraine days on a logged period day or the calendar day before a logged period day, when at least two period days are logged in the window.
@@ -49,7 +49,7 @@ Optional narrate payload **`diaryContext`**: diary days in the 90-day window (st
 |---|---|
 | DI1 | On the calendar view, a collapsible Insights panel is available while signed in. |
 | DI2 | With no migraine days recorded, the panel asks the user to log migraine days; no narrate request is sent. With one or more migraine days and at least one ranked fact, narrate may run (subject to fallback rules). |
-| DI3 | With enough data, the user sees up to four numbered pattern observations (template wording), including common symptoms when logged, and a non-medical disclaimer. When narrate succeeds, an **AI assisted summary** paragraph appears above those observations. |
+| DI3 | With enough data, the user sees up to three numbered pattern observations (template wording), including common symptoms when logged when it ranks among the top patterns. When narrate succeeds, an **AI assisted summary** paragraph appears above those observations. |
 | DI4 | Template wording works without Workers AI (local Vite dev and narrate failures); numbered observations stay visible. |
 | DI5 | When narrate succeeds in production, the summary reflects only supplied facts (no new clinical claims); narrate failure omits the summary block without breaking the page or hiding templates. |
 | DI6 | Narrate requests include no personal notes or medication names; only structured fact objects and per-day optional fields listed above (including `on_period` when answered). |
