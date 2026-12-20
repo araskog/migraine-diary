@@ -76,6 +76,7 @@
     var(--mantine-color-gray-1),
     color-mix(in srgb, var(--mantine-color-dark-6) 92%, black)
   );
+  border-top: 1px solid var(--mantine-color-default-border);
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
