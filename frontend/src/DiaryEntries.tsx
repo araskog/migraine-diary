@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Box,
   Button,
@@ -69,6 +69,13 @@ export default function DiaryEntries({
   const today = localDate()
   const current = entries.find((entry) => entry.date === date)
   const entriesByDate = new Map(entries.map((entry) => [entry.date, entry]))
+  const dayVisualByDate = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof calendarDayVisual>>()
+    for (const entry of entries) {
+      map.set(entry.date, calendarDayVisual(entry.status, entry.pain_severity))
+    }
+    return map
+  }, [entries])
   const monthSummary = summarizeVisibleMonth(entries, visibleMonth)
   const visibleMonthLabel = new Intl.DateTimeFormat(undefined, {
     month: 'long',
@@ -136,7 +143,7 @@ export default function DiaryEntries({
             setPendingDate(null)
           }}
         />
-        <Box className="diary-calendar-column diary-calendar-column--severity-dot">
+        <Box className="diary-calendar-column">
           <DatePicker
             aria-label="Diary calendar"
             value={date}
@@ -190,10 +197,7 @@ export default function DiaryEntries({
             }}
             getDayProps={(day) => {
               const entry = entriesByDate.get(day)
-              const visual = calendarDayVisual(
-                entry?.status,
-                entry?.pain_severity,
-              )
+              const visual = dayVisualByDate.get(day) ?? 'unrecorded'
               const busyClass =
                 (disabled || saving) && day <= today ? 'calendar-day-busy' : ''
               return {
@@ -219,10 +223,7 @@ export default function DiaryEntries({
             }}
             renderDay={(day) => {
               const entry = entriesByDate.get(day)
-              const visual = calendarDayVisual(
-                entry?.status,
-                entry?.pain_severity,
-              )
+              const visual = dayVisualByDate.get(day) ?? 'unrecorded'
               const showDot = visual !== 'unrecorded'
               const showPill =
                 entry?.status === 'migraine' && entry.medication_taken === true

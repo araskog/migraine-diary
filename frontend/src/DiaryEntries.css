@@ -60,23 +60,23 @@
 }
 
 .diary-entries .calendar-day-dot--migraine_free {
-  background-color: var(--app-calendar-stripe-migraine-free);
+  background-color: var(--app-calendar-severity-migraine-free);
 }
 
 .diary-entries .calendar-day-dot--pain_mild {
-  background-color: var(--app-calendar-stripe-mild);
+  background-color: var(--app-calendar-severity-mild);
 }
 
 .diary-entries .calendar-day-dot--pain_moderate {
-  background-color: var(--app-calendar-stripe-moderate);
+  background-color: var(--app-calendar-severity-moderate);
 }
 
 .diary-entries .calendar-day-dot--pain_severe {
-  background-color: var(--app-calendar-stripe-severe);
+  background-color: var(--app-calendar-severity-severe);
 }
 
 .diary-entries .calendar-day-dot--migraine_unrated {
-  background-color: var(--app-calendar-stripe-unrated);
+  background-color: var(--app-calendar-severity-unrated);
 }
 
 .diary-entries .calendar-day-med {
