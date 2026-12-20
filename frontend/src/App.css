@@ -1,6 +1,7 @@
 .app .app-header:not(.app-header--chrome-bleed) {
   padding-bottom: var(--mantine-spacing-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid
+    var(--app-chrome-border, var(--mantine-color-default-border));
 }
 
 .app .page {
@@ -125,18 +126,21 @@
 
 @media (min-width: 48em) {
   .app .diary-section-toolbar {
-    background: light-dark(
-      var(--mantine-color-gray-1),
-      color-mix(in srgb, var(--mantine-color-dark-6) 92%, black)
-    );
-    border-top: 1px solid var(--mantine-color-default-border);
-    border-bottom: 1px solid var(--mantine-color-default-border);
-    margin-bottom: calc(var(--mantine-spacing-xs) * -1);
+    background: var(--app-chrome-nav-bg);
+    border-top: none;
+    border-bottom: 1px solid var(--app-chrome-border);
+    margin-bottom: 0;
   }
 
   .app .diary-section-toolbar__inner {
-    max-width: 58.75rem;
-    padding-inline: var(--mantine-spacing-lg);
+    max-width: 60rem;
+    padding-inline: var(--mantine-spacing-md);
+  }
+
+  @media (min-width: 36em) {
+    .app .diary-section-toolbar__inner {
+      padding-inline: var(--mantine-spacing-lg);
+    }
   }
 
   .app .diary-section-tabs__list {
@@ -167,13 +171,13 @@
     letter-spacing: 0.01em;
     line-height: 1.25;
     color: light-dark(var(--mantine-color-dark-6), var(--mantine-color-gray-2));
-    border-bottom: 4px solid transparent;
+    border-bottom: 3px solid transparent;
     margin-bottom: -1px;
     background: transparent;
   }
 
   .app .diary-section-tabs__tab[data-active] {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--mantine-color-text);
     background: transparent;
     border-bottom-color: var(--app-color-positive);
@@ -188,7 +192,7 @@
     padding-bottom: 0;
   }
 
-  .app .app-header:not(.app-header--chrome-bleed):has(+ .diary-section-tabs) {
+  .app .app-header:has(+ .diary-section-tabs) {
     padding-bottom: var(--mantine-spacing-sm);
     border-bottom: none;
   }
@@ -230,7 +234,8 @@
 .app .app-header--chrome-bleed {
   padding-top: var(--mantine-spacing-md);
   padding-bottom: var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid
+    var(--app-chrome-border, var(--mantine-color-default-border));
 }
 
 .app .demo-mode-label {

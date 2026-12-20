@@ -126,6 +126,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-demo-banner-bg': theme.colors.pink[0],
     '--app-demo-banner-border': theme.colors.pink[2],
     '--app-demo-banner-label': theme.colors.pink[8],
+    '--app-chrome-nav-bg': theme.colors.gray[2],
+    '--app-chrome-border': theme.colors.gray[3],
   },
   dark: {
     '--app-intro-background':
@@ -163,5 +165,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
     '--app-demo-banner-bg': `color-mix(in srgb, ${theme.colors.pink[9]} 22%, ${theme.colors.dark[7]})`,
     '--app-demo-banner-border': theme.colors.pink[8],
     '--app-demo-banner-label': theme.colors.pink[3],
+    '--app-chrome-nav-bg': theme.colors.dark[6],
+    '--app-chrome-border': theme.colors.dark[4],
   },
 })
