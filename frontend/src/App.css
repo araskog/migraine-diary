@@ -336,6 +336,11 @@
   line-height: 1.2;
 }
 
+.app .connection-notice {
+  max-width: 52.5rem;
+  margin: var(--mantine-spacing-xl) auto 0;
+}
+
 .app .account-shell {
   max-width: 52.5rem;
   margin: var(--mantine-spacing-xl) auto 0;
@@ -391,6 +396,7 @@
 }
 
 @media (max-width: 47.99em) {
+  .app .connection-notice,
   .app .account-shell {
     max-width: 27.5rem;
     margin-top: var(--mantine-spacing-lg);
