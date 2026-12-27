@@ -29,7 +29,7 @@ Vercel uses API-only Django settings with explicit allowed hosts and trusted fro
 
 Production traffic uses [Migraine Diary](https://migraine-diary.pages.dev/) on Cloudflare Pages.
 
-On free tiers, Neon suspends compute after about five minutes of inactivity and Vercel serverless cold-starts after idle time. A dedicated Cloudflare Worker ([`workers/keep-warm`](../workers/keep-warm/)) keeps **Vercel only** warm: every five minutes (`2-57/5 * * * *`) it requests `GET /api/session/` without cookies through the same Cloudflare Pages origin as browsers. That path runs Django without querying the database.
+On free tiers, Neon suspends compute after about five minutes of inactivity and Vercel serverless cold-starts after idle time. A dedicated Cloudflare Worker ([`workers/keep-warm`](../workers/keep-warm/)) keeps **Vercel only** warm: every ten minutes (`2-52/10 * * * *`) it requests `GET /api/session/` without cookies through the same Cloudflare Pages origin as browsers. That path runs Django without querying the database.
 
 Neon must be left to suspend. The free plan allows 100 CU-hours per project each month; compute that never suspends uses about 180 even at the smallest 0.25 CU size, and exhausting the allowance takes the diary offline until the next billing period. Never poll `GET /api/health/` or any other database-backed endpoint on a short schedule. The first database request after a quiet period therefore waits briefly for Neon to resume.
 
