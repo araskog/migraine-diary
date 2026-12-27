@@ -11,6 +11,8 @@ import { getSession } from './session'
 import type { Session } from './session'
 import './App.css'
 
+const SESSION_WAIT_MS = 5000
+
 function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [page, setPage] = useState<'loading' | 'account' | 'diary'>('loading')
@@ -25,9 +27,23 @@ function App() {
 
   useEffect(() => {
     let active = true
+    const request = new AbortController()
+    // Do not hold back the homepage when the connection hangs.
+    const limit = setTimeout(() => {
+      stop()
+      setPage('account')
+    }, SESSION_WAIT_MS)
+    function stop() {
+      active = false
+      clearTimeout(limit)
+      request.abort()
+    }
     async function restoreSession() {
       try {
-        const [next] = await Promise.all([getSession(), importDiaryPage()])
+        const [next] = await Promise.all([
+          getSession(request.signal),
+          importDiaryPage(),
+        ])
         if (active) {
           setSession(next)
           setPage(next.user ? 'diary' : 'account')
@@ -35,12 +51,12 @@ function App() {
       } catch {
         // The homepage needs no saved data, so show it without a session.
         if (active) setPage('account')
+      } finally {
+        clearTimeout(limit)
       }
     }
     void restoreSession()
-    return () => {
-      active = false
-    }
+    return stop
   }, [])
 
   useEffect(() => {

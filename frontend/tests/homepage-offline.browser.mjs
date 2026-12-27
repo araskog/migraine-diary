@@ -64,8 +64,8 @@ function open(response) {
   )
 }
 
-async function waitFor(check, message) {
-  const deadline = performance.now() + 3000
+async function waitFor(check, message, limit = 3000) {
+  const deadline = performance.now() + limit
   while (!check()) {
     if (performance.now() > deadline) throw new Error(message)
     await new Promise((resolve) => setTimeout(resolve, 16))
@@ -99,6 +99,15 @@ const checks = {
     await waitFor(homepage, 'Homepage is missing')
     assert(shows('Unable to connect'), 'Connection notice is missing')
     assert(action('Try the demo'), 'Demo invitation is missing')
+  },
+  'Homepage shows within about five seconds when the API hangs': async () => {
+    const answers = []
+    open(() => new Promise((resolve) => answers.push(resolve)))
+    await waitFor(homepage, 'Homepage is missing', 6000)
+    assert(shows('Unable to connect'), 'Connection notice is missing')
+    answers.forEach((resolve) => resolve(Response.json(signedIn)))
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    assert(homepage(), 'A late answer interrupted the visitor')
   },
   'Signing in reports the outage and sends no credentials': async () => {
     open(down)
