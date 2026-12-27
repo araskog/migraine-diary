@@ -28,7 +28,7 @@ export default function ConnectionNotice({
           size="sm"
           variant="light"
           loading={busy}
-          disabled={disabled && !busy}
+          disabled={disabled}
           onClick={onRetry}
         >
           Try again

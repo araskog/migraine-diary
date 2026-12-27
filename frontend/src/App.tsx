@@ -52,6 +52,7 @@ function App() {
   function openDiary(next: Session) {
     void importDiaryPage()
     if (!next.user?.isDemo) setDiaryLoadMessage('Loading diary')
+    setDemoErrors([])
     setSession(next)
     setPage(next.user ? 'diary' : 'account')
   }
@@ -67,7 +68,8 @@ function App() {
     setReconnecting(true)
     setDemoErrors([])
     try {
-      openDiary(await getSession())
+      const [next] = await Promise.all([getSession(), importDiaryPage()])
+      openDiary(next)
     } catch {
       // The connection notice stays visible, so the visitor can try again.
     } finally {
@@ -95,7 +97,8 @@ function App() {
         openDiary(result.session)
       } else {
         setDemoErrors(result.errors)
-        setSession(await getSession())
+        // Keep the demo's own errors if the session cannot be refreshed.
+        setSession(await getSession().catch(() => null))
       }
     } catch {
       setDemoErrors(['Unable to connect. Please try again.'])
@@ -133,7 +136,7 @@ function App() {
       {page === 'account' && !session && (
         <ConnectionNotice
           busy={reconnecting}
-          disabled={accountBusy}
+          disabled={demoBusy || formBusy}
           onRetry={() => {
             void handleReconnect()
           }}

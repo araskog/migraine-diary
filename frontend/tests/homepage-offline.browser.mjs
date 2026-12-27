@@ -27,10 +27,15 @@ const down = () => new Response('<h1>Server Error (500)</h1>', { status: 500 })
 
 let sessionResponse = down
 let writes = []
+let demoRejected = false
 window.fetch = async (url, options) => {
   if (url === '/api/session/') return sessionResponse()
   if (options?.method === 'POST') {
     writes.push({ url, token: options.headers['X-CSRFToken'] })
+    if (url === '/api/demo/start/' && demoRejected) {
+      sessionResponse = down
+      return Response.json({ detail: 'Demo rejected.' }, { status: 400 })
+    }
     return url === '/api/sign-in/'
       ? Response.json({ detail: 'Synthetic rejection.' }, { status: 400 })
       : down()
@@ -44,6 +49,7 @@ function open(response) {
   root?.unmount()
   sessionResponse = response
   writes = []
+  demoRejected = false
   root = createRoot(document.getElementById('root'))
   root.render(
     createElement(
@@ -126,6 +132,22 @@ const checks = {
       'Demo failure is not reported',
     )
     await waitFor(() => idle('Try the demo'), 'Demo cannot be retried')
+  },
+  'A rejected demo keeps its own error when the connection drops': async () => {
+    open(() => Response.json(anonymous))
+    await waitFor(homepage, 'Homepage is missing')
+    demoRejected = true
+    action('Try the demo').click()
+    await waitFor(() => shows('Demo rejected.'), 'Demo error was replaced')
+    await waitFor(() => idle('Try the demo'), 'Demo cannot be retried')
+  },
+  'Signing in is not replaced by an existing session': async () => {
+    open(down)
+    await waitFor(homepage, 'Homepage is missing')
+    sessionResponse = () => Response.json(signedIn)
+    signIn()
+    await waitFor(() => shows('Synthetic rejection.'), 'Sign-in was not sent')
+    assert(writes[0].token === 'signed-in', 'Sign-in used a stale token')
   },
   'Signing in works once the connection returns': async () => {
     open(down)

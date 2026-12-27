@@ -96,10 +96,6 @@ export default function AccountForm({
       let token = csrfToken
       if (token === undefined) {
         const current = await getSession()
-        if (current.user) {
-          onAuthenticated(current)
-          return
-        }
         onSessionRefreshed(current)
         token = current.csrfToken
       }
