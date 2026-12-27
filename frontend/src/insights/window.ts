@@ -1,7 +1,7 @@
 import type { DiaryEntry } from '../diary.ts'
-import { PATTERN_INSIGHTS_WINDOW_DAYS } from './analysisTimeFrame.ts'
 
-export { PATTERN_INSIGHTS_WINDOW_DAYS }
+/** Rolling window used by the pattern-insights API (Statistics tab). */
+export const PATTERN_INSIGHTS_WINDOW_DAYS = 90
 
 export function windowStartDate(today: string, windowDays: number): string {
   const anchor = Date.parse(`${today}T12:00:00`)

@@ -1,10 +1,9 @@
 export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
-const MAX_FACTS = 4
 const MAX_NARRATE_DAYS = 400
-const MAX_LINES = 4
-const MAX_NARRATE_WORDS = 80
+const MAX_EARLIER_MONTHS = 4
+const MAX_NARRATE_WORDS = 110
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
-const NARRATE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
+const NARRATE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 
 const narrationCounts = new Map()
 
@@ -27,52 +26,13 @@ function withinNarrateBudget(sessionId) {
   return true
 }
 
-export function isInsightFact(value) {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'kind' in value &&
-    typeof value.kind === 'string'
-  )
-}
-
 function isEarlierMonth(value) {
   return (
     typeof value === 'object' &&
     value !== null &&
     typeof value.month === 'string' &&
-    typeof value.label === 'string' &&
     typeof value.recordedDays === 'number' &&
-    typeof value.migraineDays === 'number' &&
-    typeof value.migraineFreeDays === 'number'
-  )
-}
-
-const MAX_EARLIER_MONTHS = 36
-
-function isSymptomOverview(value) {
-  if (typeof value !== 'object' || value === null) return false
-  if (
-    !('migraineDayCount' in value) ||
-    typeof value.migraineDayCount !== 'number'
-  ) {
-    return false
-  }
-  if (
-    !('daysWithSymptoms' in value) ||
-    typeof value.daysWithSymptoms !== 'number'
-  ) {
-    return false
-  }
-  if (!Array.isArray(value.items)) return false
-  return value.items.every(
-    (item) =>
-      typeof item === 'object' &&
-      item !== null &&
-      typeof item.code === 'string' &&
-      typeof item.label === 'string' &&
-      typeof item.count === 'number' &&
-      typeof item.shareOfMigraineDays === 'number',
+    typeof value.migraineDays === 'number'
   )
 }
 
@@ -81,13 +41,10 @@ function isNarrateDiaryDay(value) {
     typeof value === 'object' &&
     value !== null &&
     typeof value.date === 'string' &&
-    typeof value.weekday === 'string' &&
     (value.status === 'migraine' || value.status === 'migraine_free') &&
     (value.sleep_duration === null ||
       typeof value.sleep_duration === 'string') &&
     (value.sleep === null || typeof value.sleep === 'string') &&
-    (value.medication_taken === null ||
-      typeof value.medication_taken === 'boolean') &&
     (value.on_period === null || typeof value.on_period === 'boolean') &&
     (value.pain_severity === null || typeof value.pain_severity === 'number') &&
     Array.isArray(value.symptoms) &&
@@ -96,76 +53,19 @@ function isNarrateDiaryDay(value) {
 }
 
 export function isDiaryContext(value) {
-  if (typeof value !== 'object' || value === null) return false
-  if (!('recordedDays' in value) || typeof value.recordedDays !== 'number') {
-    return false
-  }
-  if (!('migraineDays' in value) || typeof value.migraineDays !== 'number') {
-    return false
-  }
-  if (
-    !('migraineFreeDays' in value) ||
-    typeof value.migraineFreeDays !== 'number'
-  ) {
-    return false
-  }
-  if (
-    !('periodStart' in value) ||
-    (value.periodStart !== null && typeof value.periodStart !== 'string')
-  ) {
-    return false
-  }
-  if (
-    !('periodEnd' in value) ||
-    (value.periodEnd !== null && typeof value.periodEnd !== 'string')
-  ) {
-    return false
-  }
-  if (
-    !('calendarSpanDays' in value) ||
-    (value.calendarSpanDays !== null &&
-      typeof value.calendarSpanDays !== 'number')
-  ) {
-    return false
-  }
-  if (
-    !('analysisTimeFrame' in value) ||
-    typeof value.analysisTimeFrame !== 'string' ||
-    value.analysisTimeFrame.length > 512
-  ) {
-    return false
-  }
-  if (
-    !('analysisWindowDays' in value) ||
-    typeof value.analysisWindowDays !== 'number'
-  ) {
-    return false
-  }
-  if (
-    typeof value.windowStart !== 'string' ||
-    typeof value.windowEnd !== 'string'
-  ) {
-    return false
-  }
-  if (!Array.isArray(value.earlierMonths)) return false
-  if (
-    value.earlierMonths.length > MAX_EARLIER_MONTHS ||
-    !value.earlierMonths.every(isEarlierMonth)
-  ) {
-    return false
-  }
-  if (!Array.isArray(value.days) || value.days.length > MAX_NARRATE_DAYS) {
-    return false
-  }
-  if (!value.days.every(isNarrateDiaryDay)) return false
-  if (
-    value.symptomOverview !== null &&
-    value.symptomOverview !== undefined &&
-    !isSymptomOverview(value.symptomOverview)
-  ) {
-    return false
-  }
-  return true
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof value.analysisWindowDays === 'number' &&
+    value.analysisWindowDays > 0 &&
+    typeof value.windowStart === 'string' &&
+    Array.isArray(value.earlierMonths) &&
+    value.earlierMonths.length <= MAX_EARLIER_MONTHS &&
+    value.earlierMonths.every(isEarlierMonth) &&
+    Array.isArray(value.days) &&
+    value.days.length <= MAX_NARRATE_DAYS &&
+    value.days.every(isNarrateDiaryDay)
+  )
 }
 
 export function validateNarrateBody(body) {
@@ -173,50 +73,31 @@ export function validateNarrateBody(body) {
   if (typeof body.fingerprint !== 'string' || body.fingerprint.length > 128) {
     return null
   }
-  if (!Array.isArray(body.facts) || body.facts.length === 0) return null
-  if (body.facts.length > MAX_FACTS) return null
-  if (!body.facts.every(isInsightFact)) return null
-  const diaryContext =
-    body.diaryContext === undefined
-      ? null
-      : isDiaryContext(body.diaryContext)
-        ? body.diaryContext
-        : null
-  if (body.diaryContext !== undefined && !diaryContext) return null
-  return {
-    fingerprint: body.fingerprint,
-    facts: body.facts,
-    diaryContext,
-  }
+  if (!isDiaryContext(body.diaryContext)) return null
+  return { fingerprint: body.fingerprint, diaryContext: body.diaryContext }
 }
 
-function truncateToWordBudget(text, maxWords) {
-  const words = text.trim().split(/\s+/).filter(Boolean)
-  if (words.length <= maxWords) return text.trim()
-  const truncated = words.slice(0, maxWords).join(' ')
+/** Keeps whole sentences only, within the word limit. */
+function wholeSentences(text, maxWords) {
+  const limited = text.trim().split(/\s+/).slice(0, maxWords).join(' ')
   const lastStop = Math.max(
-    truncated.lastIndexOf('.'),
-    truncated.lastIndexOf('!'),
-    truncated.lastIndexOf('?'),
+    limited.lastIndexOf('.'),
+    limited.lastIndexOf('!'),
+    limited.lastIndexOf('?'),
   )
-  if (lastStop > truncated.length * 0.5) {
-    return truncated.slice(0, lastStop + 1).trim()
-  }
-  return `${truncated.replace(/[,;:]\s*$/, '')}…`
+  return limited.slice(0, lastStop + 1)
 }
 
-export function parseNarrateLines(text) {
-  if (typeof text !== 'string' || text.trim() === '') return []
-  const lines = text
+export function parseNarrateText(text) {
+  if (typeof text !== 'string') return ''
+  const joined = text
     .split(/\n+/)
-    .map((line) => line.replace(/^[-*]\s*/, '').trim())
-    // Small models sometimes add a lead-in such as "Here is the summary:".
+    .map((line) => line.replace(/^[-*]\s+/, '').trim())
+    // Models sometimes add a lead-in such as "Here is the summary:".
     .filter((line) => line !== '' && !line.endsWith(':'))
-  const limited = lines.slice(0, MAX_LINES)
-  if (limited.length === 0) return []
-  const joined = limited.join(' ').replace(/^["“]|["”]$/g, '')
-  const budgeted = truncateToWordBudget(joined, MAX_NARRATE_WORDS)
-  return budgeted ? [budgeted] : []
+    .join(' ')
+    .replace(/^["“]|["”]$/g, '')
+  return wholeSentences(joined, MAX_NARRATE_WORDS)
 }
 
 export async function hasAuthenticatedSession(request, apiOrigin) {
@@ -244,37 +125,76 @@ const FEW_MIGRAINE_DAYS = 8
 // Minimum days on each side of a comparison, and the gap that counts as clear.
 const MIN_CONTRAST_DAYS = 5
 const MIN_CONTRAST_GAP = 0.3
-const MIN_PAIN_DAYS = 3
+const MIN_PAIN_DAYS = 4
 const MIN_PAIN_GAP = 1.5
 const MIN_PAIR_DAYS = 4
 const MIN_PAIR_GAP = 0.5
+const MIN_RUN_MIGRAINE_DAYS = 6
+const MIN_RUN_SHARE = 0.6
+const MIN_RUN_SHARE_ABOVE_CHANCE = 0.25
+const MIN_TREND_RECORDED_DAYS = 10
+const MIN_TREND_DAYS_GAP = 4
+const MIN_MONTH_RECORDED_DAYS = 15
+const MIN_MONTH_DAYS_GAP = 2
+const MIN_CHANGE_RATIO = 1.5
+// How many standard errors a gap must be, so that random variation rarely
+// passes. Higher where more combinations are tried.
+const MIN_CHANGE_DEVIATIONS = 2
+const MIN_CONTRAST_DEVIATIONS = 2.5
+const MIN_PAIN_DEVIATIONS = 3.5
+const MIN_PAIR_DEVIATIONS = 3
 const DAY_MS = 86_400_000
 
-/** `has` returns null when the day holds no answer, so gaps never count as "no". */
+const SLEEP_WORDS = /\b(?:sle(?:ep|pt)|nights?)/i
+
+/**
+ * `has` returns null when the day holds no answer, so gaps never count as
+ * "no". `mentions` are the ideas a summary must contain to state the trait.
+ */
 const DAY_TRAITS = [
   {
     clause: 'you slept less than usual',
     has: (day) => day.sleep_duration && day.sleep_duration === 'less',
+    mentions: [SLEEP_WORDS, /\b(?:less|short\w*|fewer|little|lack)\b/i],
   },
   {
     clause: 'you slept more than usual',
     has: (day) => day.sleep_duration && day.sleep_duration === 'more',
+    mentions: [
+      SLEEP_WORDS,
+      /\b(?:more than (?:you )?usual\w*|more sleep|long\w*|extra)\b/i,
+    ],
   },
   {
     clause: 'you slept poorly',
     has: (day) => day.sleep && day.sleep === 'poor',
+    mentions: [
+      SLEEP_WORDS,
+      /\b(?:poor\w*|bad\w*|worse|rough\w*|restless|broken)\b/i,
+    ],
   },
-  { clause: 'you were on your period', has: (day) => day.on_period },
+  {
+    clause: 'you were on your period',
+    has: (day) => day.on_period,
+    mentions: [/\b(?:your periods?|period days?|menstrua\w+)\b/i],
+  },
 ]
 
 function symptomTraits(migraineDays) {
   const labels = new Set(migraineDays.flatMap((day) => day.symptoms))
-  return [...labels].sort().map((label) => ({
-    label,
-    clause: `${label.toLowerCase()} was logged`,
-    has: (day) =>
-      day.symptoms.length > 0 ? day.symptoms.includes(label) : null,
-  }))
+  return [...labels].sort().map((label) => {
+    // "Light sensitivity" may be reworded as "sensitivity to light".
+    const words = label.match(/[a-z]+/gi) ?? []
+    return {
+      label,
+      clause: `${label.toLowerCase()} was logged`,
+      has: (day) =>
+        day.symptoms.length > 0 ? day.symptoms.includes(label) : null,
+      mentions: words
+        .slice(0, 1)
+        .map((word) => new RegExp(`\\b${word.slice(0, 5)}`, 'i')),
+    }
+  })
 }
 
 function splitByTrait(days, trait) {
@@ -291,13 +211,43 @@ function shareWith(days, trait) {
   return { answered, share: answered > 0 ? withTrait.length / answered : 0 }
 }
 
-/** Returns the note with the widest gap, or null. */
+/** The gap between two shares, in standard errors. */
+function shareDeviations(a, b) {
+  const total = a.answered + b.answered
+  const pooled = (a.share * a.answered + b.share * b.answered) / total
+  const error = Math.sqrt(
+    pooled * (1 - pooled) * (1 / a.answered + 1 / b.answered),
+  )
+  return error === 0 ? 0 : (a.share - b.share) / error
+}
+
+const mean = (values) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length
+
+/** The gap between two averages, in standard errors. */
+function meanDeviations(a, b) {
+  const squares = (values) =>
+    values.reduce((sum, value) => sum + (value - mean(values)) ** 2, 0)
+  // Few, nearly equal ratings would otherwise look unrealistically certain.
+  const variance = Math.max(
+    1,
+    (squares(a) + squares(b)) / (a.length + b.length - 2),
+  )
+  return (
+    (mean(a) - mean(b)) / Math.sqrt(variance * (1 / a.length + 1 / b.length))
+  )
+}
+
+/** Returns the note least likely to be chance, or null. */
 function strongest(candidates) {
-  return candidates.reduce(
-    (best, candidate) =>
-      best === null || candidate.gap > best.gap ? candidate : best,
+  const best = candidates.reduce(
+    (current, candidate) =>
+      current === null || candidate.deviations > current.deviations
+        ? candidate
+        : current,
     null,
-  )?.note
+  )
+  return best && best.note
 }
 
 /** What sets migraine days apart from migraine-free days. */
@@ -306,35 +256,71 @@ function contrastNote(migraineDays, freeDays) {
     DAY_TRAITS.flatMap((trait) => {
       const migraine = shareWith(migraineDays, trait)
       const free = shareWith(freeDays, trait)
-      const gap = migraine.share - free.share
       if (
         Math.min(migraine.answered, free.answered) < MIN_CONTRAST_DAYS ||
-        gap < MIN_CONTRAST_GAP
+        migraine.share - free.share < MIN_CONTRAST_GAP
       ) {
         return []
       }
-      const note = `It was more common that ${trait.clause} on migraine days than on migraine-free days.`
-      return [{ gap, note }]
+      const deviations = shareDeviations(migraine, free)
+      if (deviations < MIN_CONTRAST_DEVIATIONS) return []
+      const note = {
+        text: `It was more common that ${trait.clause} on migraine days than on migraine-free days.`,
+        expects: [
+          ...trait.mentions,
+          /\b(?:more(?! than (?:you )?usual)|often|frequently|tend\w*)\b/i,
+        ],
+      }
+      return [{ deviations, note }]
     }),
   )
 }
 
+const HIGHER_PAIN =
+  /\b(?:higher|worse|stronger|harsher|harder|tougher|hurt more|more (?:severe|intense|painful|pain))\b/i
+const LOWER_PAIN =
+  /\b(?:lower|milder|weaker|gentler|easier|hurt less|less (?:severe|intense|painful|pain))\b/i
+
 /** What the more or less painful migraine days have in common. */
 function painNote(migraineDays) {
   const rated = migraineDays.filter((day) => day.pain_severity !== null)
-  const average = (days) =>
-    days.reduce((sum, day) => sum + day.pain_severity, 0) / days.length
+  const ratings = (days) => days.map((day) => day.pain_severity)
   return strongest(
     [...DAY_TRAITS, ...symptomTraits(rated)].flatMap((trait) => {
       const { withTrait, without } = splitByTrait(rated, trait)
       if (Math.min(withTrait.length, without.length) < MIN_PAIN_DAYS) return []
-      const difference = average(withTrait) - average(without)
-      if (Math.abs(difference) < MIN_PAIN_GAP) return []
-      const direction = difference > 0 ? 'higher' : 'lower'
-      const note = `Pain was rated ${direction} on migraine days when ${trait.clause} than on other migraine days.`
-      return [{ gap: Math.abs(difference), note }]
+      const difference = mean(ratings(withTrait)) - mean(ratings(without))
+      const deviations = Math.abs(
+        meanDeviations(ratings(withTrait), ratings(without)),
+      )
+      if (
+        Math.abs(difference) < MIN_PAIN_GAP ||
+        deviations < MIN_PAIN_DEVIATIONS
+      ) {
+        return []
+      }
+      const higher = difference > 0
+      const note = {
+        text: `Pain was rated ${higher ? 'higher' : 'lower'} on migraine days when ${trait.clause} than on other migraine days.`,
+        expects: [...trait.mentions, higher ? HIGHER_PAIN : LOWER_PAIN],
+      }
+      return [{ deviations, note }]
     }),
   )
+}
+
+/** How clearly `trait` goes with `other`, in standard errors; 0 if unclear. */
+function pairDeviations(days, trait, other) {
+  const { withTrait, without } = splitByTrait(days, other)
+  const together = shareWith(withTrait, trait)
+  const apart = shareWith(without, trait)
+  if (
+    Math.min(together.answered, apart.answered) < MIN_PAIR_DAYS ||
+    together.share - apart.share < MIN_PAIR_GAP
+  ) {
+    return 0
+  }
+  return shareDeviations(together, apart)
 }
 
 /** A symptom that goes together with another symptom, sleep or period. */
@@ -343,20 +329,29 @@ function pairNote(migraineDays) {
   return strongest(
     symptoms.flatMap((symptom, index) =>
       [...DAY_TRAITS, ...symptoms.slice(index + 1)].flatMap((other) => {
-        const { withTrait, without } = splitByTrait(migraineDays, other)
-        const together = shareWith(withTrait, symptom)
-        const apart = shareWith(without, symptom)
-        const gap = together.share - apart.share
-        if (
-          Math.min(together.answered, apart.answered) < MIN_PAIR_DAYS ||
-          gap < MIN_PAIR_GAP
-        ) {
-          return []
-        }
+        const oneWay = pairDeviations(migraineDays, symptom, other)
+        // Two symptoms "go together" only when it holds both ways.
+        const deviations = other.label
+          ? Math.min(oneWay, pairDeviations(migraineDays, other, symptom))
+          : oneWay
+        if (deviations < MIN_PAIR_DEVIATIONS) return []
+        const mentions = [...symptom.mentions, ...other.mentions]
         const note = other.label
-          ? `${symptom.label} and ${other.label.toLowerCase()} tended to be logged on the same migraine days.`
-          : `${symptom.label} was logged more often on migraine days when ${other.clause} than on other migraine days.`
-        return [{ gap, note }]
+          ? {
+              text: `${symptom.label} and ${other.label.toLowerCase()} tended to be logged on the same migraine days.`,
+              expects: [
+                ...mentions,
+                /\b(?:together|same|both|alongside|accompan\w+|pair\w*|hand in hand|side by side|along with)\b/i,
+              ],
+            }
+          : {
+              text: `${symptom.label} was logged more often on migraine days when ${other.clause} than on other migraine days.`,
+              expects: [
+                ...mentions,
+                /\b(?:more(?! than (?:you )?usual)|often|frequently|tend\w*)\b/i,
+              ],
+            }
+        return [{ deviations, note }]
       }),
     ),
   )
@@ -364,58 +359,130 @@ function pairNote(migraineDays) {
 
 const dayNumber = (date) => Math.round(Date.parse(date) / DAY_MS)
 
-/** Whether migraine days come in runs, unless they are too frequent to tell. */
+/** Whether migraine days come in runs, clearly more than chance would give. */
 function runNote(migraineDays, windowDays) {
-  if (migraineDays.length < 6 || migraineDays.length > windowDays / 3) {
-    return null
-  }
+  if (migraineDays.length < MIN_RUN_MIGRAINE_DAYS) return null
   const numbers = new Set(migraineDays.map((day) => dayNumber(day.date)))
   const adjacent = [...numbers].filter(
     (number) => numbers.has(number - 1) || numbers.has(number + 1),
   )
-  return adjacent.length / numbers.size >= 0.6
-    ? 'Most of your migraine days came right before or after another migraine day, rather than on their own.'
-    : null
+  const share = adjacent.length / numbers.size
+  const byChance = 1 - (1 - numbers.size / windowDays) ** 2
+  if (share < Math.max(MIN_RUN_SHARE, byChance + MIN_RUN_SHARE_ABOVE_CHANCE)) {
+    return null
+  }
+  return {
+    text: 'Most of your migraine days came right before or after another migraine day, rather than on their own.',
+    expects: [
+      /\b(?:before or after|next to|back[- ]to[- ]back|in a row|consecutive|runs?|clusters?|clustered|close together|followed|stretches)\b/i,
+    ],
+  }
 }
+
+const MORE_FREQUENT =
+  /\b(?:more|increas\w+|ris(?:e|en|ing)|rose|climb\w*|picked up|went up|gone up)\b/i
+const LESS_FREQUENT =
+  /\b(?:fewer|less|decreas\w+|declin\w+|drop\w*|eas(?:ed|ing)|went down|gone down|quieter)\b/i
+
+/**
+ * Compares two periods. Both the number of migraine days and their share of
+ * the recorded days must differ, so patchy logging does not read as change. `months` is how many months the
+ * averages cover, when the counts are per month.
+ */
+function clearChange(before, after, minGap, months = 1) {
+  const deviation = Math.sqrt(
+    (before.migraineDays + after.migraineDays) / months,
+  )
+  const moreThan = (a, b) =>
+    a.migraineDays - b.migraineDays >=
+      Math.max(minGap, deviation * MIN_CHANGE_DEVIATIONS) &&
+    a.migraineDays >= b.migraineDays * MIN_CHANGE_RATIO &&
+    a.migraineDays / a.recordedDays >=
+      (b.migraineDays / b.recordedDays) * MIN_CHANGE_RATIO
+  if (moreThan(after, before)) {
+    return { word: 'more', expects: [MORE_FREQUENT] }
+  }
+  if (moreThan(before, after)) {
+    return { word: 'fewer', expects: [LESS_FREQUENT] }
+  }
+  return null
+}
+
+const countDays = (days) => ({
+  recordedDays: days.length,
+  migraineDays: days.filter((day) => day.status === 'migraine').length,
+})
 
 /** Whether migraine days became more or less frequent within the window. */
 function trendNote(days, windowStart, windowDays) {
   const middle = dayNumber(windowStart) + windowDays / 2
-  const early = days.filter((day) => dayNumber(day.date) < middle)
-  const late = days.filter((day) => dayNumber(day.date) >= middle)
-  if (Math.min(early.length, late.length) < MIN_CONTRAST_DAYS) return null
-  const migraines = (part) =>
-    part.filter((day) => day.status === 'migraine').length
-  const gap = migraines(late) - migraines(early)
-  const smaller = Math.min(migraines(late), migraines(early))
-  if (Math.abs(gap) < 4 || Math.abs(gap) < smaller) return null
-  return `You logged ${gap > 0 ? 'more' : 'fewer'} migraine days in the later part of this period than in the earlier part.`
+  const early = countDays(days.filter((day) => dayNumber(day.date) < middle))
+  const late = countDays(days.filter((day) => dayNumber(day.date) >= middle))
+  if (
+    Math.min(early.recordedDays, late.recordedDays) < MIN_TREND_RECORDED_DAYS
+  ) {
+    return null
+  }
+  const change = clearChange(early, late, MIN_TREND_DAYS_GAP)
+  return (
+    change && {
+      text: `You logged ${change.word} migraine days in the later part of this period than in the earlier part.`,
+      expects: change.expects,
+    }
+  )
 }
 
-/** Compares logged migraine days per month; null unless the gap is clear. */
-function earlierMonthsNote(diaryContext) {
+/** The `count` calendar months before the given one, as "YYYY-MM". */
+function monthsBefore(yearMonth, count) {
+  const [year, month] = yearMonth.split('-').map(Number)
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.UTC(year, month - 2 - index, 1)).toISOString().slice(0, 7),
+  )
+}
+
+/** Compares the window, per month, with the full months right before it. */
+function earlierMonthsNote({
+  days,
+  earlierMonths,
+  windowStart,
+  analysisWindowDays,
+}) {
   // The month in which the window starts is only partly "earlier".
-  const windowMonth = diaryContext.windowStart.slice(0, 7)
-  const months = diaryContext.earlierMonths
-    .filter((month) => month.month < windowMonth)
-    .slice(-3)
+  const recentMonths = monthsBefore(windowStart.slice(0, 7), 3)
+  const months = earlierMonths.filter(
+    (month) =>
+      recentMonths.includes(month.month) &&
+      month.recordedDays >= MIN_MONTH_RECORDED_DAYS,
+  )
   if (months.length < 2) return null
-  const earlier =
-    months.reduce((sum, month) => sum + month.migraineDays, 0) / months.length
-  const recent =
-    diaryContext.migraineDays / (diaryContext.analysisWindowDays / 30)
-  if (Math.abs(recent - earlier) < 2) return null
-  if (Math.max(recent, earlier) < Math.min(recent, earlier) * 1.5) return null
-  return `You logged ${recent > earlier ? 'more' : 'fewer'} migraine days per month in this period than in the months before it.`
+  const perMonth = (key) =>
+    months.reduce((sum, month) => sum + month[key], 0) / months.length
+  const before = {
+    recordedDays: perMonth('recordedDays'),
+    migraineDays: perMonth('migraineDays'),
+  }
+  const total = countDays(days)
+  const windowMonths = analysisWindowDays / 30
+  const after = {
+    recordedDays: total.recordedDays / windowMonths,
+    migraineDays: total.migraineDays / windowMonths,
+  }
+  if (after.recordedDays < MIN_MONTH_RECORDED_DAYS) return null
+  const change = clearChange(before, after, MIN_MONTH_DAYS_GAP, months.length)
+  return (
+    change && {
+      text: `You logged ${change.word} migraine days per month in this period than in the months before it.`,
+      expects: change.expects,
+    }
+  )
 }
 
 /**
  * Findings that need days to be compared with each other, which neither the
- * numbered cards nor the Statistics tab do. The model only rephrases them, so
- * it never has to interpret a number. Empty when nothing stands out clearly.
+ * numbered cards nor the Statistics tab do. The model puts them into words.
+ * Empty when nothing stands out clearly.
  */
 export function buildInsightNotes(diaryContext) {
-  if (!diaryContext) return []
   const { days, windowStart, analysisWindowDays } = diaryContext
   const migraineDays = days.filter((day) => day.status === 'migraine')
   const freeDays = days.filter((day) => day.status === 'migraine_free')
@@ -431,169 +498,139 @@ export function buildInsightNotes(diaryContext) {
     .slice(0, MAX_NOTES)
 }
 
-const NUMBER_WORDS =
-  'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve'
-
-const STYLE_RULES = [
-  { reason: 'number', pattern: /\d|%|\bper ?cent\b/i },
+/** Wording that is never allowed, with the hint for a second attempt. */
+const VOICE_RULES = [
   {
-    reason: 'number',
-    pattern: new RegExp(
-      `\\b(?:${NUMBER_WORDS})\\s+(?:(?:out )?of|days?|times|migraines?)\\b`,
-      'i',
-    ),
+    pattern: /\d|%|\bper ?cent\b/i,
+    hint: 'It used a number or percentage. Use none.',
   },
   {
-    reason: 'reader-awareness',
     pattern:
       /\byou(?:['’]ve| have| may| might| may have| might have| will|['’]ll)?\s+(?:(?:also|probably|likely|already)\s+)?(?:notic|observ|spotted|realized|discovered)/i,
+    hint: 'It claimed the reader had noticed something. Say what the diary shows instead.',
   },
   {
-    reason: 'filler',
     pattern:
       /\b(?:worth (?:exploring|noting|considering|investigating|keeping|looking)|interesting(?:ly)?|explor(?:e|ing) further|based on your (?:logs|data|diary))\b/i,
+    hint: 'It used a filler phrase.',
   },
   {
-    reason: 'cause',
+    pattern:
+      /\b(?:should|try to|try \w+ing|consider(?:ing)?|recommend\w*|advi[cs]e\w*|doctors?|make sure|might help|could help)\b/i,
+    hint: 'It gave advice. Only describe what the diary shows.',
+  },
+  {
     pattern:
       /\b(?:caus(?:e|es|ed|ing)|trigger\w*|leads? to|led to|due to|because)\b/i,
+    hint: 'It suggested a cause. Only describe what was logged.',
   },
   {
-    reason: 'overstated',
     pattern:
-      /\b(?:always|half|(?:nearly|almost) (?:all|every)|every (?:one|single|migraine)|all (?:of )?(?:your|the|these|those))\b/i,
+      /\b(?:always|(?:about|around|roughly|nearly) half|half of your|every (?:one|single|migraine))\b/i,
+    hint: 'It overstated how often something happened.',
   },
   {
-    reason: 'weekday',
     pattern:
       /\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)s?\b/i,
+    hint: 'It named a weekday that is not in the findings.',
   },
-  { reason: 'placeholder', pattern: /[[\]{}]/ },
+  { pattern: /[[\]{}]/, hint: 'It contained a placeholder in brackets.' },
 ]
 
-/** Wording that may appear only when a note says the same thing. */
-const SUPPORTED_WORDING = [
-  {
-    reason: 'most',
-    pattern: /\b(?:most(?!\s+(?:often|common|frequent))|mostly|majority)\b/i,
-    support: /\bmost of\b/i,
-  },
-  {
-    reason: 'pain-higher',
-    pattern:
-      /\b(?:higher|worse|stronger|more (?:severe|intense|painful|pain))\b/i,
-    support: /rated higher/i,
-  },
-  {
-    reason: 'pain-lower',
-    pattern:
-      /\b(?:lower|milder|weaker|less (?:severe|intense|painful|pain))\b/i,
-    support: /rated lower/i,
-  },
-  {
-    reason: 'more-migraine-days',
-    pattern: /\b(?:more migraines?|increas(?:e|ed|ing))\b/i,
-    support: /\bmore migraine days\b/i,
-  },
-  {
-    reason: 'fewer-migraine-days',
-    pattern: /\b(?:fewer migraines?|decreas(?:e|ed|ing))\b/i,
-    support: /\bfewer migraine days\b/i,
-  },
-  {
-    reason: 'sleep-less',
-    pattern:
-      /\b(?:less sleep|slept (?:less|shorter)|sle(?:ep|eping) (?:was )?(?:less|shorter)|fewer hours of sleep|shorter sleep)\b/i,
-    support: /slept less than usual/i,
-  },
-  {
-    reason: 'sleep-more',
-    pattern:
-      /\b(?:more sleep|slept (?:more|longer)|sle(?:ep|eping) (?:was )?(?:more|longer)|extra sleep|longer sleep)\b/i,
-    support: /slept more than usual/i,
-  },
-  {
-    reason: 'sleep',
-    pattern: /\b(?:sleep|sleeping|slept)\b/i,
-    support: /\b(?:sleep|slept)\b/i,
-  },
-]
-
-export function validateNarrateText(text, notes) {
-  if (typeof text !== 'string' || text.trim() === '') {
-    return { ok: false, reason: 'empty' }
-  }
-  const broken = STYLE_RULES.find(({ pattern }) => pattern.test(text))
-  if (broken) return { ok: false, reason: broken.reason }
-  const noteText = notes.join('\n')
-  const unsupported = SUPPORTED_WORDING.find(
-    ({ pattern, support }) => pattern.test(text) && !support.test(noteText),
+/** Returns what is wrong with the text, or null when it can be shown. */
+export function findNarrateProblem(text, notes) {
+  if (text === '') return 'It was empty or had no complete sentence.'
+  const broken = VOICE_RULES.find(({ pattern }) => pattern.test(text))
+  if (broken) return broken.hint
+  const unclear = notes.find(
+    ({ expects }) => !expects.every((pattern) => pattern.test(text)),
   )
-  if (unsupported) return { ok: false, reason: unsupported.reason }
-  return { ok: true }
+  return unclear ? `It did not clearly say this: "${unclear.text}"` : null
 }
 
-const NARRATE_SYSTEM_PROMPT = `You write the short summary at the top of a migraine diary. You sound like a thoughtful friend who has read the diary: calm, clear and specific. You describe what was logged. You never diagnose, explain causes or give advice.`
+const NARRATE_SYSTEM_PROMPT =
+  'You write the analysis at the top of a personal migraine diary. You write like a thoughtful friend who has read the whole diary: warm, clear and specific. You never diagnose, explain causes or give advice.'
 
-export function narratePrompt(notes, diaryContext = null) {
+const noteList = (notes) => notes.map((note) => `- ${note.text}`).join('\n')
+
+export function narratePrompt(notes, diaryContext) {
   const period =
-    diaryContext?.analysisWindowDays === 90
+    diaryContext.analysisWindowDays === 90
       ? 'the last three months'
       : 'the recent period'
+  const migraineDays = countDays(diaryContext.days).migraineDays
   const tentative =
-    diaryContext?.migraineDays != null &&
-    diaryContext.migraineDays < FEW_MIGRAINE_DAYS
-      ? '\n- Few migraine days are logged, so say that this is an early impression.'
+    migraineDays < FEW_MIGRAINE_DAYS
+      ? '\n- There are few migraine days so far, so make clear that this is an early impression.'
       : ''
-  return `Rewrite these findings from ${period} as one short, natural paragraph for the person who keeps the diary.
+  return `Here is what stands out in someone's migraine diary from ${period}:
 
-Notes:
-${notes.map((note) => `- ${note}`).join('\n')}
+${noteList(notes)}
 
-How to write it:
-- One to three sentences, at most 60 words. Fewer notes means fewer sentences.
-- Start with the most striking note, not with an introduction. Mention ${period} once.
-- Speak to the reader as "you". Tell them what the diary shows; never say what they have noticed, seen or felt.
-- Use everyday words. Join related notes smoothly instead of listing them.
-- Use no digits, percentages or counts. Keep every comparison intact: what is higher, lower, more or fewer, and compared with what.
-- Add nothing that is not in the notes. Do not link one note to another or say that one thing led to another.
-- End when the notes are covered. No advice and no closing remark.${tentative}
+Write a short analysis of this for them.
 
-Bad: "You've noticed a pattern in your migraines. You experienced [symptom] on [number]% of those days, which might be worth exploring further."
-Good: "Over ${period}, your pain was rated [higher or lower] on migraine days when [something] than on the others. [Another note, in plain words]."
+- Write two to four flowing sentences, at most 90 words. With one finding, two sentences are enough.
+- Put the findings in your own words. Do not copy their phrasing or list them one by one.
+- Begin with what stands out most, and let the sentences follow naturally from each other. Where it follows from the findings, say in everyday words what they add up to.
+- Cover every finding and keep its meaning exact: what was higher, lower, more or fewer, and compared with what.
+- Speak to the reader as "you" and describe what the diary shows. Never say what they have noticed or felt.
+- Use no digits, percentages or counts, and add no new facts, causes, advice or closing remark.${tentative}
 
-Return only the paragraph.`
+Return only the analysis.`
 }
 
-function narrateModelText(result) {
-  return typeof result === 'string'
-    ? result
-    : (result?.response ?? result?.result?.response ?? '')
+export function narrateCheckPrompt(text, notes) {
+  return `Findings from a migraine diary:
+${noteList(notes)}
+
+Text written about them:
+"${text}"
+
+Check the text strictly against the findings. It is WRONG if it reverses or exaggerates a finding, compares the wrong days, mentions a symptom, habit or pattern that is not in the findings, says that one thing causes another, or gives advice. Different wording and a careful plain-language summary of the findings are fine.
+
+Answer with one word: OK or WRONG.`
 }
 
-async function runNarrate(messages, env) {
-  const result = await env.AI.run(NARRATE_MODEL, {
-    max_tokens: 180,
-    temperature: 0.3,
-    messages,
-  })
-  return narrateModelText(result)
+async function runModel(env, messages, options) {
+  const result = await env.AI.run(NARRATE_MODEL, { ...options, messages })
+  const text =
+    typeof result === 'string'
+      ? result
+      : (result?.response ?? result?.result?.response)
+  return typeof text === 'string' ? text : ''
 }
 
-const RETRY_HINTS = {
-  number: 'It used a number or percentage. Use none.',
-  'reader-awareness':
-    'It claimed the reader had noticed something. Say what the diary shows instead.',
-  filler: 'It used a filler phrase or suggestion. Only describe the notes.',
-  cause: 'It suggested a cause. Only describe what was logged.',
-  placeholder: 'It contained a placeholder in brackets. Use the real notes.',
-}
-
-function narrateRetryUserMessage(reason) {
-  const hint =
-    RETRY_HINTS[reason] ??
-    'It said something the notes do not support. Keep to the comparisons in the notes.'
-  return `That version cannot be used. ${hint} Write the paragraph again and return only the paragraph.`
+/** Has the model write the analysis, then checks it. Null when it fails. */
+async function writeAnalysis(env, notes, diaryContext) {
+  const messages = [
+    { role: 'system', content: NARRATE_SYSTEM_PROMPT },
+    { role: 'user', content: narratePrompt(notes, diaryContext) },
+  ]
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const reply = await runModel(env, messages, {
+      max_tokens: 220,
+      temperature: 0.6,
+    })
+    const text = parseNarrateText(reply)
+    let problem = findNarrateProblem(text, notes)
+    if (!problem) {
+      const verdict = await runModel(
+        env,
+        [{ role: 'user', content: narrateCheckPrompt(text, notes) }],
+        { max_tokens: 5, temperature: 0 },
+      )
+      if (/^\W*OK\b/i.test(verdict)) return text
+      problem = 'It said something that the findings do not support.'
+    }
+    messages.push(
+      { role: 'assistant', content: reply },
+      {
+        role: 'user',
+        content: `That version cannot be used. ${problem} Write the analysis again and return only the analysis.`,
+      },
+    )
+  }
+  return null
 }
 
 export async function handleInsightsNarrate(request, env) {
@@ -644,30 +681,10 @@ export async function handleInsightsNarrate(request, env) {
   }
 
   try {
-    const messages = [
-      { role: 'system', content: NARRATE_SYSTEM_PROMPT },
-      { role: 'user', content: narratePrompt(notes, body.diaryContext) },
-    ]
-    let text = await runNarrate(messages, env)
-    let lines = parseNarrateLines(text)
-    let validation = validateNarrateText(lines[0], notes)
-    if (lines.length > 0 && !validation.ok) {
-      text = await runNarrate(
-        [
-          ...messages,
-          { role: 'assistant', content: text },
-          { role: 'user', content: narrateRetryUserMessage(validation.reason) },
-        ],
-        env,
-      )
-      lines = parseNarrateLines(text)
-      validation = validateNarrateText(lines[0], notes)
-    }
-    if (lines.length === 0 || !validation.ok) {
-      return Response.json({ useFallback: true })
-    }
+    const text = await writeAnalysis(env, notes, body.diaryContext)
+    if (!text) return Response.json({ useFallback: true })
     return Response.json(
-      { lines },
+      { lines: [text] },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch {

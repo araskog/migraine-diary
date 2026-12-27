@@ -15,20 +15,26 @@ UNRECORDED_DAY_CANDIDATES = (2, 7, 13, 19, 25, 4, 11, 18, 26, 1, 9, 16, 23, 28)
 
 # Offsets are days before the reference "today" supplied when seeding.
 # Migraines cluster every 7 days so weekday insights are stable; optional fields
-# support three ranked narrate facts (weekday, sleep duration, medication).
+# support three ranked pattern cards (weekday, sleep duration, medication).
+# Short nights go with migraine days and with more pain, so that the AI summary
+# has clear findings to write about.
 SAMPLE_ENTRY_SPECS = [
     {"days_ago": 29, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {
         "days_ago": 28,
         "status": DiaryEntry.Status.MIGRAINE,
-        "pain_severity": 6,
+        "pain_severity": 8,
+        "sleep": DiaryEntry.Sleep.POOR,
+        "sleep_duration": DiaryEntry.SleepDuration.LESS,
         "medication_taken": False,
     },
     {"days_ago": 26, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {
         "days_ago": 21,
         "status": DiaryEntry.Status.MIGRAINE,
-        "pain_severity": 5,
+        "pain_severity": 7,
+        "sleep": DiaryEntry.Sleep.POOR,
+        "sleep_duration": DiaryEntry.SleepDuration.LESS,
         "medication_taken": False,
         "symptoms": ["nausea", "light_sensitivity"],
     },
@@ -36,7 +42,7 @@ SAMPLE_ENTRY_SPECS = [
     {
         "days_ago": 14,
         "status": DiaryEntry.Status.MIGRAINE,
-        "pain_severity": 7,
+        "pain_severity": 5,
         "sleep_duration": DiaryEntry.SleepDuration.USUAL,
         "medication_taken": True,
         "medication_name": "Sample reliever",
@@ -53,7 +59,9 @@ SAMPLE_ENTRY_SPECS = [
     {
         "days_ago": 7,
         "status": DiaryEntry.Status.MIGRAINE,
-        "pain_severity": 5,
+        "pain_severity": 8,
+        "sleep": DiaryEntry.Sleep.POOR,
+        "sleep_duration": DiaryEntry.SleepDuration.LESS,
         "medication_taken": False,
         "symptoms": ["nausea", "fatigue"],
     },
@@ -101,7 +109,7 @@ PRIOR_MONTH_MIGRAINE_SPECS = [
         1,
         6,
         {
-            "pain_severity": 6,
+            "pain_severity": 5,
             "medication_taken": True,
             "medication_name": "Sample reliever",
             "sleep": DiaryEntry.Sleep.OKAY,
@@ -113,7 +121,7 @@ PRIOR_MONTH_MIGRAINE_SPECS = [
         1,
         16,
         {
-            "pain_severity": 3,
+            "pain_severity": 7,
             "sleep": DiaryEntry.Sleep.POOR,
             "sleep_duration": DiaryEntry.SleepDuration.LESS,
             "symptoms": ["neck_pain"],
@@ -200,7 +208,10 @@ def _fill_demo_month_coverage(
             by_date[entry_date] = _diary_entry_from_spec(
                 user,
                 entry_date,
-                {"status": DiaryEntry.Status.MIGRAINE_FREE},
+                {
+                    "status": DiaryEntry.Status.MIGRAINE_FREE,
+                    "sleep_duration": DiaryEntry.SleepDuration.USUAL,
+                },
             )
 
         if month == 12:

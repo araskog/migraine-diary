@@ -1,4 +1,4 @@
-import type { InsightFact, NarrateDiaryContext } from './types.ts'
+import type { NarrateDiaryContext } from './types.ts'
 
 type NarrateResponse =
   | { lines: string[]; useFallback?: undefined }
@@ -6,12 +6,10 @@ type NarrateResponse =
 
 export async function fetchNarratedInsightLines(
   fingerprint: string,
-  facts: InsightFact[],
+  diaryContext: NarrateDiaryContext,
   csrfToken: string,
   signal?: AbortSignal,
-  diaryContext?: NarrateDiaryContext | null,
 ): Promise<string[] | null> {
-  if (facts.length === 0) return null
   try {
     const response = await fetch('/api/insights/narrate/', {
       method: 'POST',
@@ -21,8 +19,7 @@ export async function fetchNarratedInsightLines(
       },
       body: JSON.stringify({
         fingerprint,
-        facts,
-        ...(diaryContext ? { diaryContext } : {}),
+        diaryContext,
       }),
       cache: 'no-store',
       signal,

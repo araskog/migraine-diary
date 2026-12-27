@@ -125,10 +125,9 @@ export default function InsightsPanel({
       const digest = await hashInsightsFingerprint(fingerprint)
       const aiLines = await fetchNarratedInsightLines(
         digest,
-        analysis.facts,
+        diaryContext,
         csrfToken,
         controller.signal,
-        diaryContext,
       )
       if (controller.signal.aborted) return
       if (aiLines && aiLines.length > 0) {
