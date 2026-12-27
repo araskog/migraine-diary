@@ -11,7 +11,6 @@ import {
 } from '@mantine/core'
 import { IconBulb, IconSparkles } from '@tabler/icons-react'
 import {
-  analyzeAllInsightFacts,
   analyzeInsightFacts,
   buildInsightsFingerprint,
   buildNarrateDiaryContext,
@@ -101,10 +100,6 @@ export default function InsightsPanel({
     () => buildNarrateDiaryContext(entries, today),
     [entries, today],
   )
-  const allFacts = useMemo(
-    () => analyzeAllInsightFacts(windowEntries),
-    [windowEntries],
-  )
   const hasFactInsights = analysis.facts.length > 0
 
   useEffect(() => {
@@ -134,7 +129,6 @@ export default function InsightsPanel({
         csrfToken,
         controller.signal,
         diaryContext,
-        allFacts,
       )
       if (controller.signal.aborted) return
       if (aiLines && aiLines.length > 0) {
@@ -146,7 +140,7 @@ export default function InsightsPanel({
     }
     void narrate()
     return () => controller.abort()
-  }, [loading, analysis, fingerprint, csrfToken, diaryContext, allFacts])
+  }, [loading, analysis, fingerprint, csrfToken, diaryContext])
 
   const showAiSummarySlot = hasFactInsights && (wordingBusy || hasAiSummary)
 

@@ -242,14 +242,6 @@ function collectInsightCandidates(entries: DiaryEntry[]): InsightFact[] {
   return candidates
 }
 
-export function analyzeAllInsightFacts(entries: DiaryEntry[]): InsightFact[] {
-  const migraine = migraineDays(entries)
-  if (migraine.length < MIN_MIGRAINE_DAYS) return []
-  return dedupeFacts(collectInsightCandidates(entries)).sort(
-    (a, b) => b.score - a.score,
-  )
-}
-
 export function analyzeInsightFacts(entries: DiaryEntry[]): InsightAnalysis {
   const migraine = migraineDays(entries)
   const migraineDayCount = migraine.length

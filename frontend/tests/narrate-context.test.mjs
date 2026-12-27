@@ -30,11 +30,10 @@ test('narrate diary context includes loaded days without personal notes', () => 
   assert.match(context.analysisTimeFrame, /2026-01-06/)
 })
 
-test('validate narrate body accepts diary context and all facts', () => {
+test('validate narrate body accepts diary context', () => {
   const body = validateNarrateBody({
     fingerprint: 'abc',
     facts: [{ kind: 'weekday_peak', weekday: 'Monday', count: 2, total: 3 }],
-    allFacts: [{ kind: 'medication_share', yesCount: 1, answered: 2 }],
     diaryContext: {
       analysisWindowDays: 90,
       recordedDays: 1,

@@ -10,7 +10,6 @@ export async function fetchNarratedInsightLines(
   csrfToken: string,
   signal?: AbortSignal,
   diaryContext?: NarrateDiaryContext | null,
-  allFacts?: InsightFact[],
 ): Promise<string[] | null> {
   if (facts.length === 0) return null
   try {
@@ -23,7 +22,6 @@ export async function fetchNarratedInsightLines(
       body: JSON.stringify({
         fingerprint,
         facts,
-        ...(allFacts && allFacts.length > 0 ? { allFacts } : {}),
         ...(diaryContext ? { diaryContext } : {}),
       }),
       cache: 'no-store',

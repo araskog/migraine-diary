@@ -77,80 +77,108 @@ test('static requests use Pages assets and invalid API configuration fails close
   assert.equal(unavailable.status, 503)
 })
 
-test('insights narrate requires authentication and AI binding', async () => {
+const WINDOW_START = '2025-10-08'
+
+function diaryDay(offset, fields) {
+  const date = new Date(Date.parse(WINDOW_START) + offset * 86_400_000)
+  return {
+    date: date.toISOString().slice(0, 10),
+    weekday: 'Monday',
+    sleep_duration: null,
+    sleep: null,
+    medication_taken: null,
+    on_period: null,
+    pain_severity: null,
+    symptoms: [],
+    ...fields,
+  }
+}
+
+/** Days spaced evenly over the window, so they show no trend. */
+function spread(count, fields, shift = 0) {
+  const step = Math.floor(88 / count)
+  return Array.from({ length: count }, (_, index) =>
+    diaryDay(index * step + shift, fields),
+  )
+}
+
+function contextFor(days) {
+  const migraineDays = days.filter((day) => day.status === 'migraine').length
+  return {
+    analysisWindowDays: 90,
+    recordedDays: days.length,
+    migraineDays,
+    migraineFreeDays: days.length - migraineDays,
+    windowStart: WINDOW_START,
+    windowEnd: '2026-01-05',
+    periodStart: null,
+    periodEnd: null,
+    calendarSpanDays: null,
+    analysisTimeFrame: 'the last three months',
+    days,
+    symptomOverview: null,
+    earlierMonths: [],
+  }
+}
+
+const goodSummary =
+  'Over the last three months, your pain was rated higher on migraine days when you slept less than usual than on the others.'
+
+const painfulShortSleep = [
+  ...spread(3, {
+    status: 'migraine',
+    sleep_duration: 'less',
+    pain_severity: 8,
+  }),
+  ...spread(
+    3,
+    { status: 'migraine', sleep_duration: 'usual', pain_severity: 5 },
+    10,
+  ),
+]
+
+/** Sends a narrate request; without replies the AI binding is missing. */
+async function narrate(days, replies, user = { email: 'demo@test.example' }) {
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
-    if (url.pathname === '/api/session/') {
-      return Response.json({
-        user: { email: 'demo@test.example', isDemo: true },
-      })
-    }
-    throw new Error(`Unexpected fetch: ${url.href}`)
+    assert.equal(url.pathname, '/api/session/')
+    return Response.json({ user })
   }
-  const facts = [
-    {
-      kind: 'weekday_peak',
-      weekday: 'Monday',
-      count: 3,
-      total: 5,
-      share: 0.6,
-      score: 1.8,
+  const calls = []
+  const AI = {
+    run: async (_model, options) => {
+      calls.push(options.messages)
+      return { response: replies[calls.length - 1] }
     },
-  ]
+  }
   try {
-    const withoutAi = await worker.fetch(
+    const response = await worker.fetch(
       new Request('https://diary.example.test/api/insights/narrate/', {
         method: 'POST',
-        headers: {
-          cookie: 'sessionid=synthetic',
-          'x-csrftoken': 'token',
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({ fingerprint: 'abc', facts }),
+        headers: { cookie: 'sessionid=synthetic', 'x-csrftoken': 'token' },
+        body: JSON.stringify({
+          fingerprint: 'abc',
+          facts: [{ kind: 'weekday_peak' }],
+          diaryContext: contextFor(days),
+        }),
       }),
-      { API_ORIGIN: 'https://api.example.test' },
+      { API_ORIGIN: 'https://api.example.test', ...(replies ? { AI } : {}) },
     )
-    assert.equal(withoutAi.status, 200)
-    assert.deepEqual(await withoutAi.json(), { useFallback: true })
-
-    globalThis.fetch = async (url) => {
-      if (url.pathname === '/api/session/') {
-        return Response.json({
-          user: { email: 'demo@test.example', isDemo: true },
-        })
-      }
-      throw new Error(`Unexpected fetch: ${url.href}`)
-    }
-    let narrateMessages
-    const withAi = await worker.fetch(
-      new Request('https://diary.example.test/api/insights/narrate/', {
-        method: 'POST',
-        headers: {
-          cookie: 'sessionid=synthetic',
-          'x-csrftoken': 'token',
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({ fingerprint: 'abc', facts }),
-      }),
-      {
-        API_ORIGIN: 'https://api.example.test',
-        AI: {
-          run: async (_model, options) => {
-            narrateMessages = options.messages
-            return {
-              response:
-                'Over the last three months, your migraine days have fallen on Mondays more than any other weekday.',
-            }
-          },
-        },
-      },
-    )
-    assert.match(narrateMessages[1].content, /fell on Monday more often/)
-    const body = await withAi.json()
-    assert.ok(body.lines.length >= 1)
+    return { calls, status: response.status, body: await response.json() }
   } finally {
     globalThis.fetch = original
   }
+}
+
+test('insights narrate requires authentication and AI binding', async () => {
+  const signedOut = await narrate(painfulShortSleep, [goodSummary], null)
+  assert.equal(signedOut.status, 401)
+  assert.equal(signedOut.calls.length, 0)
+  const withoutAi = await narrate(painfulShortSleep, null)
+  assert.equal(withoutAi.status, 200)
+  assert.deepEqual(withoutAi.body, { useFallback: true })
+  const withAi = await narrate(painfulShortSleep, [goodSummary])
+  assert.deepEqual(withAi.body, { lines: [goodSummary] })
 })
 
 test('insights narrate rejects missing csrf', async () => {
@@ -168,54 +196,77 @@ test('insights narrate rejects missing csrf', async () => {
   assert.equal(response.status, 403)
 })
 
-const symptomAndSleepFacts = [
-  {
-    kind: 'symptom_common',
-    migraineDayCount: 8,
-    items: [{ label: 'Neck pain', count: 4 }],
-  },
-  { kind: 'medication_share', yesCount: 6, answered: 8, share: 0.75 },
-  {
-    kind: 'sleep_duration_mode',
-    value: 'more',
-    count: 5,
-    answered: 7,
-    share: 5 / 7,
-  },
-]
+test('insight notes compare migraine days with migraine-free days', () => {
+  const shortSleep = { sleep_duration: 'less' }
+  const usualSleep = { sleep_duration: 'usual' }
+  const migraine = spread(5, { status: 'migraine', ...shortSleep })
+  const free = spread(5, { status: 'migraine_free', ...usualSleep }, 1)
+  assert.deepEqual(buildInsightNotes(contextFor([...migraine, ...free])), [
+    'It was more common that you slept less than usual on migraine days than on migraine-free days.',
+  ])
+  // Unanswered sleep on migraine-free days is not evidence of usual sleep.
+  const unanswered = free.map((day) => ({ ...day, sleep_duration: null }))
+  assert.deepEqual(
+    buildInsightNotes(contextFor([...migraine, ...unanswered])),
+    [],
+  )
+})
 
-test('insight notes put frequencies into words with the right denominator', () => {
-  const notes = buildInsightNotes(symptomAndSleepFacts, null, {
-    migraineDays: 8,
+test('insight notes connect pain with what else was logged', () => {
+  const poor = spread(3, { status: 'migraine', sleep: 'poor' })
+  const okay = spread(3, { status: 'migraine', sleep: 'okay' }, 10)
+  const withPain = (days, pain_severity) =>
+    days.map((day) => ({ ...day, pain_severity }))
+  assert.deepEqual(
+    buildInsightNotes(contextFor([...withPain(poor, 8), ...withPain(okay, 5)])),
+    [
+      'Pain was rated higher on migraine days when you slept poorly than on other migraine days.',
+    ],
+  )
+  assert.deepEqual(
+    buildInsightNotes(contextFor([...withPain(poor, 6), ...withPain(okay, 5)])),
+    [],
+  )
+})
+
+test('insight notes find symptoms that go together', () => {
+  const both = spread(4, {
+    status: 'migraine',
+    symptoms: ['Nausea', 'Neck pain'],
   })
-  assert.deepEqual(notes, [
-    'Neck pain was logged on about half of your migraine days.',
-    'You took medication on most of the migraine days where you logged it.',
-    'You slept more than usual on most of the migraine days where you logged sleep.',
+  const neither = spread(4, { status: 'migraine', symptoms: ['Fatigue'] }, 10)
+  assert.deepEqual(buildInsightNotes(contextFor([...both, ...neither])), [
+    'Nausea and neck pain tended to be logged on the same migraine days.',
   ])
 })
 
-test('insight notes mention a weekday only when it is the sole peak', () => {
-  const fact = { kind: 'weekday_peak', weekday: 'Monday', count: 2, total: 5 }
-  const daysOn = (weekdays) => ({
-    migraineDays: weekdays.length,
-    days: weekdays.map((weekday) => ({ weekday, status: 'migraine' })),
-  })
-  const tied = daysOn(['Monday', 'Monday', 'Friday', 'Friday', 'Sunday'])
-  assert.deepEqual(buildInsightNotes([fact], null, tied), [])
-  const clear = daysOn(['Monday', 'Monday', 'Friday', 'Tuesday', 'Sunday'])
-  assert.equal(buildInsightNotes([fact], null, clear).length, 1)
+test('insight notes spot runs of migraine days', () => {
+  const first = spread(3, { status: 'migraine' })
+  const second = spread(3, { status: 'migraine' }, 1)
+  assert.match(
+    buildInsightNotes(contextFor([...first, ...second]))[0],
+    /right before or after another migraine day/,
+  )
+})
+
+test('insight notes describe change only with recorded days on both sides', () => {
+  const late = Array.from({ length: 5 }, (_, index) =>
+    diaryDay(60 + index * 3, { status: 'migraine' }),
+  )
+  const early = Array.from({ length: 5 }, (_, index) =>
+    diaryDay(index * 3, { status: 'migraine_free' }),
+  )
+  assert.match(
+    buildInsightNotes(contextFor([...early, ...late]))[0],
+    /more migraine days in the later part/,
+  )
+  assert.deepEqual(buildInsightNotes(contextFor(late)), [])
 })
 
 test('insight notes compare with earlier full months only when clear', () => {
   const month = (name, migraineDays) => ({ month: name, migraineDays })
   const notesFor = (earlierMonths) =>
-    buildInsightNotes([], null, {
-      analysisWindowDays: 90,
-      windowStart: '2025-10-08',
-      migraineDays: 9,
-      earlierMonths,
-    })
+    buildInsightNotes({ ...contextFor([]), migraineDays: 9, earlierMonths })
   assert.match(
     notesFor([month('2025-08', 8), month('2025-09', 7)])[0],
     /fewer migraine days per month/,
@@ -225,89 +276,53 @@ test('insight notes compare with earlier full months only when clear', () => {
   assert.deepEqual(notesFor([month('2025-09', 8), month('2025-10', 8)]), [])
 })
 
-test('narrate prompt carries notes, not raw facts', () => {
-  const notes = ['Neck pain was logged on most of your migraine days.']
-  const prompt = narratePrompt(notes, {
-    analysisWindowDays: 90,
-    migraineDays: 3,
-  })
-  assert.ok(prompt.includes(notes[0]))
+const painNotes = [
+  'Pain was rated higher on migraine days when you slept less than usual than on other migraine days.',
+]
+
+test('narrate prompt carries notes, not raw diary data', () => {
+  const prompt = narratePrompt(painNotes, contextFor([]))
+  assert.ok(prompt.includes(painNotes[0]))
   assert.match(prompt, /the last three months/)
   assert.match(prompt, /early impression/)
-  assert.doesNotMatch(prompt, /"kind"/)
+  assert.doesNotMatch(prompt, /"days"/)
 })
 
 test('narrate validation rejects unsupported wording and accepts plain text', () => {
-  const notes = buildInsightNotes(symptomAndSleepFacts, null, {
-    migraineDays: 8,
-  })
-  const reasonFor = (text) => validateNarrateText(text, notes).reason
+  const reasonFor = (text) => validateNarrateText(text, painNotes).reason
   assert.equal(
     reasonFor("You've noticed a pattern in your migraines."),
     'reader-awareness',
   )
   assert.equal(reasonFor('You had neck pain on 75% of those days.'), 'number')
   assert.equal(reasonFor('Neck pain came up on four of your days.'), 'number')
+  assert.equal(reasonFor('This might be worth exploring.'), 'filler')
+  assert.equal(reasonFor('Short nights triggered your migraines.'), 'cause')
   assert.equal(
-    reasonFor('Neck pain came up often, which might be worth exploring.'),
-    'filler',
+    reasonFor('Your pain was lower after short nights.'),
+    'pain-lower',
   )
-  assert.equal(reasonFor('Sleeping in triggers your migraines.'), 'cause')
-  assert.equal(reasonFor('You slept less than usual.'), 'sleep-less')
-  assert.equal(reasonFor('Neck pain came up every migraine day.'), 'every')
-  assert.equal(
-    reasonFor('Your migraine days cluster on Mondays.'),
-    'weekday-Monday',
-  )
-  assert.equal(reasonFor('Neck pain came up on nearly all days.'), 'nearly-all')
-  assert.deepEqual(
-    validateNarrateText(
-      'Over the last three months, you slept longer than usual on most of the migraine days where you logged sleep. Neck pain was part of about half of your migraine days.',
-      notes,
-    ),
-    { ok: true },
-  )
+  assert.equal(reasonFor('Pain was higher when you slept more.'), 'sleep-more')
+  assert.equal(reasonFor('Neck pain came up on most days.'), 'most')
+  assert.equal(reasonFor('Neck pain came up every migraine day.'), 'overstated')
+  assert.equal(reasonFor('Your migraine days cluster on Mondays.'), 'weekday')
+  assert.deepEqual(validateNarrateText(goodSummary, painNotes), { ok: true })
 })
 
 test('insights narrate retries rejected wording, then falls back', async () => {
-  const original = globalThis.fetch
-  globalThis.fetch = async () =>
-    Response.json({ user: { email: 'demo@test.example', isDemo: true } })
   const bad = "You've noticed a pattern in your migraines."
-  const good = 'Neck pain was part of about half of your migraine days.'
-  async function narrate(replies) {
-    const calls = []
-    const response = await worker.fetch(
-      new Request('https://diary.example.test/api/insights/narrate/', {
-        method: 'POST',
-        headers: { cookie: 'sessionid=retry', 'x-csrftoken': 'token' },
-        body: JSON.stringify({
-          fingerprint: 'abc',
-          facts: symptomAndSleepFacts,
-        }),
-      }),
-      {
-        API_ORIGIN: 'https://api.example.test',
-        AI: {
-          run: async (_model, options) => {
-            calls.push(options.messages)
-            return { response: replies[calls.length - 1] }
-          },
-        },
-      },
-    )
-    return { calls, body: await response.json() }
-  }
-  try {
-    const recovered = await narrate([bad, good])
-    assert.deepEqual(recovered.body, { lines: [good] })
-    assert.match(recovered.calls[1].at(-1).content, /what the diary shows/)
-    const failed = await narrate([bad, bad])
-    assert.equal(failed.calls.length, 2)
-    assert.deepEqual(failed.body, { useFallback: true })
-  } finally {
-    globalThis.fetch = original
-  }
+  const recovered = await narrate(painfulShortSleep, [bad, goodSummary])
+  assert.deepEqual(recovered.body, { lines: [goodSummary] })
+  assert.match(recovered.calls[1].at(-1).content, /what the diary shows/)
+  const failed = await narrate(painfulShortSleep, [bad, bad])
+  assert.equal(failed.calls.length, 2)
+  assert.deepEqual(failed.body, { useFallback: true })
+})
+
+test('insights narrate skips the model when nothing stands out', async () => {
+  const result = await narrate([], [goodSummary])
+  assert.equal(result.calls.length, 0)
+  assert.deepEqual(result.body, { useFallback: true })
 })
 
 test('parseNarrateLines drops lead-ins and caps length', () => {

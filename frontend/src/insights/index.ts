@@ -1,8 +1,4 @@
-export {
-  analyzeAllInsightFacts,
-  analyzeInsightFacts,
-  buildSymptomOverview,
-} from './analyze.ts'
+export { analyzeInsightFacts, buildSymptomOverview } from './analyze.ts'
 export { buildNarrateDiaryContext } from './narrateContext.ts'
 export {
   entriesInWindow,

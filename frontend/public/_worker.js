@@ -1,6 +1,5 @@
 export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
 const MAX_FACTS = 4
-const MAX_ALL_FACTS = 24
 const MAX_NARRATE_DAYS = 400
 const MAX_LINES = 4
 const MAX_NARRATE_WORDS = 80
@@ -177,15 +176,6 @@ export function validateNarrateBody(body) {
   if (!Array.isArray(body.facts) || body.facts.length === 0) return null
   if (body.facts.length > MAX_FACTS) return null
   if (!body.facts.every(isInsightFact)) return null
-  const allFacts =
-    body.allFacts === undefined
-      ? null
-      : Array.isArray(body.allFacts) &&
-          body.allFacts.length <= MAX_ALL_FACTS &&
-          body.allFacts.every(isInsightFact)
-        ? body.allFacts
-        : null
-  if (body.allFacts !== undefined && !allFacts) return null
   const diaryContext =
     body.diaryContext === undefined
       ? null
@@ -196,7 +186,6 @@ export function validateNarrateBody(body) {
   return {
     fingerprint: body.fingerprint,
     facts: body.facts,
-    allFacts,
     diaryContext,
   }
 }
@@ -250,113 +239,164 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
   }
 }
 
-const WEEKDAY_NAMES = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+const MAX_NOTES = 3
+const FEW_MIGRAINE_DAYS = 8
+// Minimum days on each side of a comparison, and the gap that counts as clear.
+const MIN_CONTRAST_DAYS = 5
+const MIN_CONTRAST_GAP = 0.3
+const MIN_PAIN_DAYS = 3
+const MIN_PAIN_GAP = 1.5
+const MIN_PAIR_DAYS = 4
+const MIN_PAIR_GAP = 0.5
+const DAY_MS = 86_400_000
+
+/** `has` returns null when the day holds no answer, so gaps never count as "no". */
+const DAY_TRAITS = [
+  {
+    clause: 'you slept less than usual',
+    has: (day) => day.sleep_duration && day.sleep_duration === 'less',
+  },
+  {
+    clause: 'you slept more than usual',
+    has: (day) => day.sleep_duration && day.sleep_duration === 'more',
+  },
+  {
+    clause: 'you slept poorly',
+    has: (day) => day.sleep && day.sleep === 'poor',
+  },
+  { clause: 'you were on your period', has: (day) => day.on_period },
 ]
 
-const MAX_NOTES = 5
-const FEW_MIGRAINE_DAYS = 5
-
-function frequencyPhrase(count, total) {
-  const share = count / total
-  if (share >= 1) return 'every one of'
-  if (share >= 0.85) return 'nearly all of'
-  if (share > 0.55) return 'most of'
-  if (share >= 0.45) return 'about half of'
-  if (share >= 0.25) return 'some of'
-  return 'a few of'
+function symptomTraits(migraineDays) {
+  const labels = new Set(migraineDays.flatMap((day) => day.symptoms))
+  return [...labels].sort().map((label) => ({
+    label,
+    clause: `${label.toLowerCase()} was logged`,
+    has: (day) =>
+      day.symptoms.length > 0 ? day.symptoms.includes(label) : null,
+  }))
 }
 
-function sleepPhrase(value) {
-  if (value === 'more') return 'slept more than usual'
-  if (value === 'less') return 'slept less than usual'
-  return 'had your usual amount of sleep'
-}
-
-/** True only when no other weekday has as many migraine days. */
-function isSoleWeekdayPeak(fact, diaryContext) {
-  if (fact.count < 2) return false
-  if (fact.count * 2 > fact.total) return true
-  const counts = new Map()
-  for (const day of diaryContext?.days ?? []) {
-    if (day.status !== 'migraine') continue
-    counts.set(day.weekday, (counts.get(day.weekday) ?? 0) + 1)
+function splitByTrait(days, trait) {
+  const answered = days.filter((day) => typeof trait.has(day) === 'boolean')
+  return {
+    withTrait: answered.filter((day) => trait.has(day)),
+    without: answered.filter((day) => !trait.has(day)),
   }
-  if (counts.get(fact.weekday) !== fact.count) return false
-  return [...counts].every(
-    ([weekday, count]) => weekday === fact.weekday || count < fact.count,
+}
+
+function shareWith(days, trait) {
+  const { withTrait, without } = splitByTrait(days, trait)
+  const answered = withTrait.length + without.length
+  return { answered, share: answered > 0 ? withTrait.length / answered : 0 }
+}
+
+/** Returns the note with the widest gap, or null. */
+function strongest(candidates) {
+  return candidates.reduce(
+    (best, candidate) =>
+      best === null || candidate.gap > best.gap ? candidate : best,
+    null,
+  )?.note
+}
+
+/** What sets migraine days apart from migraine-free days. */
+function contrastNote(migraineDays, freeDays) {
+  return strongest(
+    DAY_TRAITS.flatMap((trait) => {
+      const migraine = shareWith(migraineDays, trait)
+      const free = shareWith(freeDays, trait)
+      const gap = migraine.share - free.share
+      if (
+        Math.min(migraine.answered, free.answered) < MIN_CONTRAST_DAYS ||
+        gap < MIN_CONTRAST_GAP
+      ) {
+        return []
+      }
+      const note = `It was more common that ${trait.clause} on migraine days than on migraine-free days.`
+      return [{ gap, note }]
+    }),
   )
 }
 
-function factNotes(fact, diaryContext) {
-  switch (fact.kind) {
-    case 'weekday_peak':
-      return isSoleWeekdayPeak(fact, diaryContext)
-        ? [
-            `Migraine days fell on ${fact.weekday} more often than on any other weekday.`,
-          ]
-        : []
-    case 'sleep_duration_mode': {
-      if (!(fact.count / fact.answered >= 0.45)) return []
-      const scope =
-        fact.answered === diaryContext?.migraineDays
-          ? 'your migraine days'
-          : 'the migraine days where you logged sleep'
-      return [
-        `You ${sleepPhrase(fact.value)} on ${frequencyPhrase(fact.count, fact.answered)} ${scope}.`,
-      ]
-    }
-    case 'sleep_duration_weekday': {
-      const label = String(fact.sleepLabel).toLowerCase()
-      const value = label.startsWith('more')
-        ? 'more'
-        : label.startsWith('less')
-          ? 'less'
-          : 'usual'
-      return [
-        `Migraine days when you ${sleepPhrase(value)} fell on ${fact.weekday} more than would be expected.`,
-      ]
-    }
-    case 'medication_share':
-      return [
-        `You took medication on ${frequencyPhrase(fact.yesCount, fact.answered)} the migraine days where you logged it.`,
-      ]
-    case 'symptom_common':
-      return (fact.items ?? [])
-        .slice(0, 2)
-        .map(
-          (item) =>
-            `${item.label} was logged on ${frequencyPhrase(item.count, fact.migraineDayCount)} your migraine days.`,
-        )
-    case 'menstruation_migraine_overlap': {
-      const timing =
-        fact.dayBeforeCount === 0
-          ? 'on a period day'
-          : fact.onPeriodCount === 0
-            ? 'on the day before a period day'
-            : 'on a period day or the day before one'
-      const phrase = frequencyPhrase(fact.overlapCount, fact.total)
-      return [
-        `${phrase[0].toUpperCase()}${phrase.slice(1)} your migraine days fell ${timing}.`,
-      ]
-    }
-    default:
-      return []
+/** What the more or less painful migraine days have in common. */
+function painNote(migraineDays) {
+  const rated = migraineDays.filter((day) => day.pain_severity !== null)
+  const average = (days) =>
+    days.reduce((sum, day) => sum + day.pain_severity, 0) / days.length
+  return strongest(
+    [...DAY_TRAITS, ...symptomTraits(rated)].flatMap((trait) => {
+      const { withTrait, without } = splitByTrait(rated, trait)
+      if (Math.min(withTrait.length, without.length) < MIN_PAIN_DAYS) return []
+      const difference = average(withTrait) - average(without)
+      if (Math.abs(difference) < MIN_PAIN_GAP) return []
+      const direction = difference > 0 ? 'higher' : 'lower'
+      const note = `Pain was rated ${direction} on migraine days when ${trait.clause} than on other migraine days.`
+      return [{ gap: Math.abs(difference), note }]
+    }),
+  )
+}
+
+/** A symptom that goes together with another symptom, sleep or period. */
+function pairNote(migraineDays) {
+  const symptoms = symptomTraits(migraineDays)
+  return strongest(
+    symptoms.flatMap((symptom, index) =>
+      [...DAY_TRAITS, ...symptoms.slice(index + 1)].flatMap((other) => {
+        const { withTrait, without } = splitByTrait(migraineDays, other)
+        const together = shareWith(withTrait, symptom)
+        const apart = shareWith(without, symptom)
+        const gap = together.share - apart.share
+        if (
+          Math.min(together.answered, apart.answered) < MIN_PAIR_DAYS ||
+          gap < MIN_PAIR_GAP
+        ) {
+          return []
+        }
+        const note = other.label
+          ? `${symptom.label} and ${other.label.toLowerCase()} tended to be logged on the same migraine days.`
+          : `${symptom.label} was logged more often on migraine days when ${other.clause} than on other migraine days.`
+        return [{ gap, note }]
+      }),
+    ),
+  )
+}
+
+const dayNumber = (date) => Math.round(Date.parse(date) / DAY_MS)
+
+/** Whether migraine days come in runs, unless they are too frequent to tell. */
+function runNote(migraineDays, windowDays) {
+  if (migraineDays.length < 6 || migraineDays.length > windowDays / 3) {
+    return null
   }
+  const numbers = new Set(migraineDays.map((day) => dayNumber(day.date)))
+  const adjacent = [...numbers].filter(
+    (number) => numbers.has(number - 1) || numbers.has(number + 1),
+  )
+  return adjacent.length / numbers.size >= 0.6
+    ? 'Most of your migraine days came right before or after another migraine day, rather than on their own.'
+    : null
+}
+
+/** Whether migraine days became more or less frequent within the window. */
+function trendNote(days, windowStart, windowDays) {
+  const middle = dayNumber(windowStart) + windowDays / 2
+  const early = days.filter((day) => dayNumber(day.date) < middle)
+  const late = days.filter((day) => dayNumber(day.date) >= middle)
+  if (Math.min(early.length, late.length) < MIN_CONTRAST_DAYS) return null
+  const migraines = (part) =>
+    part.filter((day) => day.status === 'migraine').length
+  const gap = migraines(late) - migraines(early)
+  const smaller = Math.min(migraines(late), migraines(early))
+  if (Math.abs(gap) < 4 || Math.abs(gap) < smaller) return null
+  return `You logged ${gap > 0 ? 'more' : 'fewer'} migraine days in the later part of this period than in the earlier part.`
 }
 
 /** Compares logged migraine days per month; null unless the gap is clear. */
-function comparisonNote(diaryContext) {
-  if (!diaryContext?.analysisWindowDays) return null
+function earlierMonthsNote(diaryContext) {
   // The month in which the window starts is only partly "earlier".
-  const windowMonth = String(diaryContext.windowStart).slice(0, 7)
-  const months = (diaryContext.earlierMonths ?? [])
+  const windowMonth = diaryContext.windowStart.slice(0, 7)
+  const months = diaryContext.earlierMonths
     .filter((month) => month.month < windowMonth)
     .slice(-3)
   if (months.length < 2) return null
@@ -365,27 +405,30 @@ function comparisonNote(diaryContext) {
   const recent =
     diaryContext.migraineDays / (diaryContext.analysisWindowDays / 30)
   if (Math.abs(recent - earlier) < 2) return null
-  if (recent >= earlier * 1.5) {
-    return 'You logged more migraine days per month in this period than in the months before it.'
-  }
-  if (earlier >= recent * 1.5) {
-    return 'You logged fewer migraine days per month in this period than in the months before it.'
-  }
-  return null
+  if (Math.max(recent, earlier) < Math.min(recent, earlier) * 1.5) return null
+  return `You logged ${recent > earlier ? 'more' : 'fewer'} migraine days per month in this period than in the months before it.`
 }
 
 /**
- * Plain-language notes the model rephrases. Frequencies are worded here, in
- * code, so the model never has to interpret or attribute a number.
+ * Findings that need days to be compared with each other, which neither the
+ * numbered cards nor the Statistics tab do. The model only rephrases them, so
+ * it never has to interpret a number. Empty when nothing stands out clearly.
  */
-export function buildInsightNotes(cardFacts, allFacts, diaryContext) {
-  const facts = allFacts?.length > 0 ? allFacts : cardFacts
-  const notes = facts
-    .flatMap((fact) => factNotes(fact, diaryContext))
+export function buildInsightNotes(diaryContext) {
+  if (!diaryContext) return []
+  const { days, windowStart, analysisWindowDays } = diaryContext
+  const migraineDays = days.filter((day) => day.status === 'migraine')
+  const freeDays = days.filter((day) => day.status === 'migraine_free')
+  return [
+    contrastNote(migraineDays, freeDays),
+    painNote(migraineDays),
+    trendNote(days, windowStart, analysisWindowDays) ??
+      earlierMonthsNote(diaryContext),
+    pairNote(migraineDays),
+    runNote(migraineDays, analysisWindowDays),
+  ]
+    .filter(Boolean)
     .slice(0, MAX_NOTES)
-  const comparison = comparisonNote(diaryContext)
-  if (comparison) notes.push(comparison)
-  return notes
 }
 
 const NUMBER_WORDS =
@@ -415,6 +458,16 @@ const STYLE_RULES = [
     pattern:
       /\b(?:caus(?:e|es|ed|ing)|trigger\w*|leads? to|led to|due to|because)\b/i,
   },
+  {
+    reason: 'overstated',
+    pattern:
+      /\b(?:always|half|(?:nearly|almost) (?:all|every)|every (?:one|single|migraine)|all (?:of )?(?:your|the|these|those))\b/i,
+  },
+  {
+    reason: 'weekday',
+    pattern:
+      /\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)s?\b/i,
+  },
   { reason: 'placeholder', pattern: /[[\]{}]/ },
 ]
 
@@ -423,23 +476,29 @@ const SUPPORTED_WORDING = [
   {
     reason: 'most',
     pattern: /\b(?:most(?!\s+(?:often|common|frequent))|mostly|majority)\b/i,
-    support: /\b(?:most|nearly all|every one) of\b/i,
+    support: /\bmost of\b/i,
   },
   {
-    reason: 'half',
-    pattern: /\bhalf\b/i,
-    support: /\babout half of\b/i,
-  },
-  {
-    reason: 'nearly-all',
-    pattern: /\b(?:nearly|almost) (?:all|every)\b/i,
-    support: /\bnearly all of\b/i,
-  },
-  {
-    reason: 'every',
+    reason: 'pain-higher',
     pattern:
-      /\balways\b|(?<!(?:nearly|almost) )\b(?:every (?:one|single|migraine)|all (?:of )?(?:your|the|these|those))\b/i,
-    support: /\bevery one of\b/i,
+      /\b(?:higher|worse|stronger|more (?:severe|intense|painful|pain))\b/i,
+    support: /rated higher/i,
+  },
+  {
+    reason: 'pain-lower',
+    pattern:
+      /\b(?:lower|milder|weaker|less (?:severe|intense|painful|pain))\b/i,
+    support: /rated lower/i,
+  },
+  {
+    reason: 'more-migraine-days',
+    pattern: /\b(?:more migraines?|increas(?:e|ed|ing))\b/i,
+    support: /\bmore migraine days\b/i,
+  },
+  {
+    reason: 'fewer-migraine-days',
+    pattern: /\b(?:fewer migraines?|decreas(?:e|ed|ing))\b/i,
+    support: /\bfewer migraine days\b/i,
   },
   {
     reason: 'sleep-less',
@@ -454,21 +513,10 @@ const SUPPORTED_WORDING = [
     support: /slept more than usual/i,
   },
   {
-    reason: 'sleep-usual',
-    pattern:
-      /(?<!than (?:your |the )?)\b(?:usual (?:amount of )?sleep|typical sleep|normal sleep)\b/i,
-    support: /usual amount of sleep/i,
-  },
-  {
     reason: 'sleep',
     pattern: /\b(?:sleep|sleeping|slept)\b/i,
     support: /\b(?:sleep|slept)\b/i,
   },
-  ...WEEKDAY_NAMES.map((name) => ({
-    reason: `weekday-${name}`,
-    pattern: new RegExp(`\\b${name}s?\\b`, 'i'),
-    support: new RegExp(`\\b${name}\\b`),
-  })),
 ]
 
 export function validateNarrateText(text, notes) {
@@ -495,9 +543,9 @@ export function narratePrompt(notes, diaryContext = null) {
   const tentative =
     diaryContext?.migraineDays != null &&
     diaryContext.migraineDays < FEW_MIGRAINE_DAYS
-      ? '\n- Only a few migraine days are logged, so say that this is an early impression.'
+      ? '\n- Few migraine days are logged, so say that this is an early impression.'
       : ''
-  return `Rewrite these notes about ${period} as one short, natural paragraph for the person who keeps the diary.
+  return `Rewrite these findings from ${period} as one short, natural paragraph for the person who keeps the diary.
 
 Notes:
 ${notes.map((note) => `- ${note}`).join('\n')}
@@ -507,12 +555,12 @@ How to write it:
 - Start with the most striking note, not with an introduction. Mention ${period} once.
 - Speak to the reader as "you". Tell them what the diary shows; never say what they have noticed, seen or felt.
 - Use everyday words. Join related notes smoothly instead of listing them.
-- Use no digits, percentages or counts. The exact numbers are shown below your text. Keep how often things happened as the notes put it ("most of", "about half of").
-- Add nothing that is not in the notes. Each note stands alone: do not say that two things happened on the same days or that one led to the other.
+- Use no digits, percentages or counts. Keep every comparison intact: what is higher, lower, more or fewer, and compared with what.
+- Add nothing that is not in the notes. Do not link one note to another or say that one thing led to another.
 - End when the notes are covered. No advice and no closing remark.${tentative}
 
 Bad: "You've noticed a pattern in your migraines. You experienced [symptom] on [number]% of those days, which might be worth exploring further."
-Good: "[Symptom] has been part of most of your migraine days over ${period}. [Another note, in plain words]."
+Good: "Over ${period}, your pain was rated [higher or lower] on migraine days when [something] than on the others. [Another note, in plain words]."
 
 Return only the paragraph.`
 }
@@ -544,7 +592,7 @@ const RETRY_HINTS = {
 function narrateRetryUserMessage(reason) {
   const hint =
     RETRY_HINTS[reason] ??
-    'It said something the notes do not support. Keep to the notes and how often they say things happened.'
+    'It said something the notes do not support. Keep to the comparisons in the notes.'
   return `That version cannot be used. ${hint} Write the paragraph again and return only the paragraph.`
 }
 
@@ -590,11 +638,7 @@ export async function handleInsightsNarrate(request, env) {
     return Response.json({ useFallback: true }, { status: 400 })
   }
 
-  const notes = buildInsightNotes(
-    body.facts,
-    body.allFacts,
-    body.diaryContext,
-  )
+  const notes = buildInsightNotes(body.diaryContext)
   if (!env.AI?.run || notes.length === 0) {
     return Response.json({ useFallback: true })
   }
