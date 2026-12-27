@@ -162,6 +162,12 @@ class AccountTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(self.client.get("/api/diary/").status_code, 200)
 
+    def test_anonymous_session_does_not_query_database(self):
+        # workers/keep-warm polls this; a query would keep Neon from suspending.
+        with self.assertNumQueries(0):
+            response = Client().get("/api/session/")
+        self.assertEqual(response.status_code, 200)
+
     def test_public_health_and_read_only_endpoints(self):
         self.assertEqual(self.client.get("/api/health/").status_code, 200)
         self.assertIsNone(self.client.get("/api/session/").json()["user"])

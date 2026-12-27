@@ -29,9 +29,11 @@ Vercel uses API-only Django settings with explicit allowed hosts and trusted fro
 
 Production traffic uses [Migraine Diary](https://migraine-diary.pages.dev/) on Cloudflare Pages.
 
-On free tiers, Neon suspends compute after about five minutes of inactivity and Vercel serverless cold-starts after idle time, so the first request after a quiet period can be noticeably slower. Warmth is maintained by a dedicated Cloudflare Worker ([`workers/keep-warm`](../workers/keep-warm/)) with a Cron Trigger every five minutes (`2-57/5 * * * *`, off the top of the hour). Each tick requests `GET /api/health/` through the same Cloudflare Pages origin as browsers (`migraine-diary.pages.dev`), which proxies to Vercel and runs `SELECT 1` on Neon.
+On free tiers, Neon suspends compute after about five minutes of inactivity and Vercel serverless cold-starts after idle time. A dedicated Cloudflare Worker ([`workers/keep-warm`](../workers/keep-warm/)) keeps **Vercel only** warm: every five minutes (`2-57/5 * * * *`) it requests `GET /api/session/` without cookies through the same Cloudflare Pages origin as browsers. That path runs Django without querying the database.
 
-GitHub Actions `schedule` is best-effort and drops most sub-hourly runs, so it cannot keep Neon within its five-minute window. The [daily health workflow](../.github/workflows/keep-alive.yml) (`17 8 * * *` UTC) only smoketests the public path; it is not a keep-alive.
+Neon must be left to suspend. The free plan allows 100 CU-hours per project each month; compute that never suspends uses about 180 even at the smallest 0.25 CU size, and exhausting the allowance takes the diary offline until the next billing period. Never poll `GET /api/health/` or any other database-backed endpoint on a short schedule. The first database request after a quiet period therefore waits briefly for Neon to resume.
+
+The [daily health workflow](../.github/workflows/keep-alive.yml) (`17 8 * * *` UTC) smoketests the public path including the database; it is not a keep-alive.
 
 Deploy or update the worker after changing its code:
 
@@ -39,7 +41,7 @@ Deploy or update the worker after changing its code:
 cd workers/keep-warm && npx wrangler@4 deploy
 ```
 
-Use a Cloudflare API token with Workers Scripts edit access for the account that owns the worker. Optional: set `HEALTH_URL` in `wrangler.toml` `[vars]` or as a Worker secret when using a custom domain.
+Use a Cloudflare API token with Workers Scripts edit access for the account that owns the worker. Optional: set `WARM_URL` in `wrangler.toml` `[vars]` or as a Worker secret when using a custom domain.
 
 ## Later Direction
 

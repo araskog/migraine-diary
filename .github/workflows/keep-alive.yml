@@ -1,8 +1,8 @@
 name: Verify production health
 on:
   schedule:
-    # Smoketest only: GitHub drops most sub-hourly scheduled runs (~10/day for */5).
-    # Production keep-alive uses workers/keep-warm (Cloudflare Cron Triggers).
+    # Smoketest only. This queries Neon, so keep it infrequent: frequent runs stop
+    # the database suspending and exhaust the free plan's compute allowance.
     - cron: '17 8 * * *'
   workflow_dispatch:
 permissions:
