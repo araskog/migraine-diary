@@ -41,7 +41,7 @@ function App() {
     async function restoreSession() {
       try {
         const [next] = await Promise.all([
-          getSession(request.signal),
+          getSession(request.signal).finally(() => clearTimeout(limit)),
           importDiaryPage(),
         ])
         if (active) {
@@ -51,8 +51,6 @@ function App() {
       } catch {
         // The homepage needs no saved data, so show it without a session.
         if (active) setPage('account')
-      } finally {
-        clearTimeout(limit)
       }
     }
     void restoreSession()
