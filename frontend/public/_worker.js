@@ -3,7 +3,11 @@ const MAX_NARRATE_DAYS = 400
 const MAX_EARLIER_MONTHS = 4
 const MAX_NARRATE_WORDS = 110
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
-const NARRATE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+// In order of preference; the next is used when a model is unavailable.
+const NARRATE_MODELS = [
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  '@cf/meta/llama-3.1-8b-instruct-fast',
+]
 
 const narrationCounts = new Map()
 
@@ -591,8 +595,8 @@ Check the text strictly against the findings. It is WRONG if it reverses or exag
 Answer with one word: OK or WRONG.`
 }
 
-async function runModel(env, messages, options) {
-  const result = await env.AI.run(NARRATE_MODEL, { ...options, messages })
+async function runModel(env, model, messages, options) {
+  const result = await env.AI.run(model, { ...options, messages })
   const text =
     typeof result === 'string'
       ? result
@@ -601,13 +605,13 @@ async function runModel(env, messages, options) {
 }
 
 /** Has the model write the analysis, then checks it. Null when it fails. */
-async function writeAnalysis(env, notes, diaryContext) {
+async function writeWithModel(env, model, notes, diaryContext) {
   const messages = [
     { role: 'system', content: NARRATE_SYSTEM_PROMPT },
     { role: 'user', content: narratePrompt(notes, diaryContext) },
   ]
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const reply = await runModel(env, messages, {
+    const reply = await runModel(env, model, messages, {
       max_tokens: 220,
       temperature: 0.6,
     })
@@ -616,6 +620,7 @@ async function writeAnalysis(env, notes, diaryContext) {
     if (!problem) {
       const verdict = await runModel(
         env,
+        model,
         [{ role: 'user', content: narrateCheckPrompt(text, notes) }],
         { max_tokens: 5, temperature: 0 },
       )
@@ -631,6 +636,18 @@ async function writeAnalysis(env, notes, diaryContext) {
     )
   }
   return null
+}
+
+async function writeAnalysis(env, notes, diaryContext) {
+  let lastError
+  for (const model of NARRATE_MODELS) {
+    try {
+      return await writeWithModel(env, model, notes, diaryContext)
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError
 }
 
 export async function handleInsightsNarrate(request, env) {

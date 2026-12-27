@@ -49,7 +49,7 @@ The worker computes these from `diaryContext` and sends up to three, in this ord
 
 | Item | Rule |
 |---|---|
-| Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) |
+| Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, or `@cf/meta/llama-3.1-8b-instruct-fast` when that is unavailable) |
 | Input | The findings as plain-language notes. The model writes the analysis in its own words and may say what the findings add up to. |
 | Voice | Natural and flowing, about what the diary shows. No numbers, no claims about what the user has noticed, no causes, advice, or filler. Below 8 migraine days it says that this is an early impression. |
 | Validation | Code checks the voice rules and that the text contains wording for every finding and its direction. A second model call then checks the text against the findings. A failed text is retried once and then dropped. |

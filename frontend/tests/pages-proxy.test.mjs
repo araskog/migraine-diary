@@ -130,7 +130,11 @@ const painfulShortSleep = [
 ]
 
 /** Sends a narrate request; without replies the AI binding is missing. */
-async function narrate(days, replies, user = { email: 'demo@test.example' }) {
+async function narrate(
+  days,
+  replies,
+  { user = { email: 'demo@test.example' }, unavailable = [] } = {},
+) {
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
     assert.equal(url.pathname, '/api/session/')
@@ -138,7 +142,10 @@ async function narrate(days, replies, user = { email: 'demo@test.example' }) {
   }
   const calls = []
   const AI = {
-    run: async (_model, options) => {
+    run: async (model, options) => {
+      if (unavailable.some((name) => model.includes(name))) {
+        throw new Error('Model unavailable')
+      }
       calls.push(options.messages)
       return { response: replies[calls.length - 1] }
     },
@@ -162,7 +169,9 @@ async function narrate(days, replies, user = { email: 'demo@test.example' }) {
 }
 
 test('insights narrate requires authentication and AI binding', async () => {
-  const signedOut = await narrate(painfulShortSleep, [goodSummary], null)
+  const signedOut = await narrate(painfulShortSleep, [goodSummary], {
+    user: null,
+  })
   assert.equal(signedOut.status, 401)
   assert.equal(signedOut.calls.length, 0)
   const withoutAi = await narrate(painfulShortSleep, null)
@@ -373,4 +382,14 @@ test('parseNarrateText drops lead-ins and unfinished sentences', () => {
     'One whole sentence.',
   )
   assert.equal(parseNarrateText('word '.repeat(200)), '')
+})
+
+test('insights narrate uses the next model when one is unavailable', async () => {
+  const smaller = await narrate(painfulShortSleep, [goodSummary, 'OK'], {
+    unavailable: ['70b'],
+  })
+  assert.deepEqual(smaller.body, { lines: [goodSummary] })
+  const none = await narrate(painfulShortSleep, [], { unavailable: ['llama'] })
+  assert.equal(none.status, 502)
+  assert.deepEqual(none.body, { useFallback: true })
 })
