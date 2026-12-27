@@ -42,6 +42,13 @@ test('narrate body needs a valid diary context', () => {
     }),
     null,
   )
+  assert.equal(
+    validateNarrateBody({
+      fingerprint: 'abc',
+      diaryContext: { ...diaryContext, windowStart: 'bad' },
+    }),
+    null,
+  )
 })
 
 test('narrate body stays valid for a diary spanning many years', () => {

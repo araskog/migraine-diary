@@ -155,9 +155,7 @@ function symptomCounts(
   return counts
 }
 
-export function buildSymptomOverview(
-  entries: DiaryEntry[],
-): SymptomOverview | null {
+function buildSymptomOverview(entries: DiaryEntry[]): SymptomOverview | null {
   const migraine = migraineDays(entries)
   const migraineDayCount = migraine.length
   if (migraineDayCount === 0) return null

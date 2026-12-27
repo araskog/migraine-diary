@@ -30,11 +30,17 @@ function withinNarrateBudget(sessionId) {
   return true
 }
 
+const isDate = (value) =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value))
+
 function isEarlierMonth(value) {
   return (
     typeof value === 'object' &&
     value !== null &&
     typeof value.month === 'string' &&
+    /^\d{4}-\d{2}$/.test(value.month) &&
     typeof value.recordedDays === 'number' &&
     typeof value.migraineDays === 'number'
   )
@@ -44,7 +50,7 @@ function isNarrateDiaryDay(value) {
   return (
     typeof value === 'object' &&
     value !== null &&
-    typeof value.date === 'string' &&
+    isDate(value.date) &&
     (value.status === 'migraine' || value.status === 'migraine_free') &&
     (value.sleep_duration === null ||
       typeof value.sleep_duration === 'string') &&
@@ -62,7 +68,7 @@ export function isDiaryContext(value) {
     value !== null &&
     typeof value.analysisWindowDays === 'number' &&
     value.analysisWindowDays > 0 &&
-    typeof value.windowStart === 'string' &&
+    isDate(value.windowStart) &&
     Array.isArray(value.earlierMonths) &&
     value.earlierMonths.length <= MAX_EARLIER_MONTHS &&
     value.earlierMonths.every(isEarlierMonth) &&
@@ -134,6 +140,7 @@ const MIN_PAIN_GAP = 1.5
 const MIN_PAIR_DAYS = 4
 const MIN_PAIR_GAP = 0.5
 const MIN_RUN_MIGRAINE_DAYS = 6
+const MIN_RUN_RECORDED_DAYS = 30
 const MIN_RUN_SHARE = 0.6
 const MIN_RUN_SHARE_ABOVE_CHANCE = 0.25
 const MIN_TREND_RECORDED_DAYS = 10
@@ -149,56 +156,31 @@ const MIN_PAIN_DEVIATIONS = 3.5
 const MIN_PAIR_DEVIATIONS = 3
 const DAY_MS = 86_400_000
 
-const SLEEP_WORDS = /\b(?:sle(?:ep|pt)|nights?)/i
-
-/**
- * `has` returns null when the day holds no answer, so gaps never count as
- * "no". `mentions` are the ideas a summary must contain to state the trait.
- */
+/** `has` returns null when the day holds no answer, so gaps never count as "no". */
 const DAY_TRAITS = [
   {
     clause: 'you slept less than usual',
     has: (day) => day.sleep_duration && day.sleep_duration === 'less',
-    mentions: [SLEEP_WORDS, /\b(?:less|short\w*|fewer|little|lack)\b/i],
   },
   {
     clause: 'you slept more than usual',
     has: (day) => day.sleep_duration && day.sleep_duration === 'more',
-    mentions: [
-      SLEEP_WORDS,
-      /\b(?:more than (?:you )?usual\w*|more sleep|long\w*|extra)\b/i,
-    ],
   },
   {
     clause: 'you slept poorly',
     has: (day) => day.sleep && day.sleep === 'poor',
-    mentions: [
-      SLEEP_WORDS,
-      /\b(?:poor\w*|bad\w*|worse|rough\w*|restless|broken)\b/i,
-    ],
   },
-  {
-    clause: 'you were on your period',
-    has: (day) => day.on_period,
-    mentions: [/\b(?:your periods?|period days?|menstrua\w+)\b/i],
-  },
+  { clause: 'you were on your period', has: (day) => day.on_period },
 ]
 
 function symptomTraits(migraineDays) {
   const labels = new Set(migraineDays.flatMap((day) => day.symptoms))
-  return [...labels].sort().map((label) => {
-    // "Light sensitivity" may be reworded as "sensitivity to light".
-    const words = label.match(/[a-z]+/gi) ?? []
-    return {
-      label,
-      clause: `${label.toLowerCase()} was logged`,
-      has: (day) =>
-        day.symptoms.length > 0 ? day.symptoms.includes(label) : null,
-      mentions: words
-        .slice(0, 1)
-        .map((word) => new RegExp(`\\b${word.slice(0, 5)}`, 'i')),
-    }
-  })
+  return [...labels].sort().map((label) => ({
+    label,
+    clause: `${label.toLowerCase()} was logged`,
+    has: (day) =>
+      day.symptoms.length > 0 ? day.symptoms.includes(label) : null,
+  }))
 }
 
 function splitByTrait(days, trait) {
@@ -254,6 +236,18 @@ function strongest(candidates) {
   return best && best.note
 }
 
+/**
+ * A note is a finding in plain words, plus a question whose answer shows
+ * whether a text about it says the same thing.
+ *
+ * @typedef {{
+ *   text: string,
+ *   question: string,
+ *   options: [string, string],
+ *   answer: 'A' | 'B',
+ * }} Note
+ */
+
 /** What sets migraine days apart from migraine-free days. */
 function contrastNote(migraineDays, freeDays) {
   return strongest(
@@ -270,20 +264,14 @@ function contrastNote(migraineDays, freeDays) {
       if (deviations < MIN_CONTRAST_DEVIATIONS) return []
       const note = {
         text: `It was more common that ${trait.clause} on migraine days than on migraine-free days.`,
-        expects: [
-          ...trait.mentions,
-          /\b(?:more(?! than (?:you )?usual)|often|frequently|tend\w*)\b/i,
-        ],
+        question: `On which days was it more common that ${trait.clause}?`,
+        options: ['migraine-free days', 'migraine days'],
+        answer: 'B',
       }
       return [{ deviations, note }]
     }),
   )
 }
-
-const HIGHER_PAIN =
-  /\b(?:higher|worse|stronger|harsher|harder|tougher|hurt more|more (?:severe|intense|painful|pain))\b/i
-const LOWER_PAIN =
-  /\b(?:lower|milder|weaker|gentler|easier|hurt less|less (?:severe|intense|painful|pain))\b/i
 
 /** What the more or less painful migraine days have in common. */
 function painNote(migraineDays) {
@@ -306,7 +294,9 @@ function painNote(migraineDays) {
       const higher = difference > 0
       const note = {
         text: `Pain was rated ${higher ? 'higher' : 'lower'} on migraine days when ${trait.clause} than on other migraine days.`,
-        expects: [...trait.mentions, higher ? HIGHER_PAIN : LOWER_PAIN],
+        question: `How was pain on migraine days when ${trait.clause}, compared with other migraine days?`,
+        options: ['higher', 'lower'],
+        answer: higher ? 'A' : 'B',
       }
       return [{ deviations, note }]
     }),
@@ -339,21 +329,22 @@ function pairNote(migraineDays) {
           ? Math.min(oneWay, pairDeviations(migraineDays, other, symptom))
           : oneWay
         if (deviations < MIN_PAIR_DEVIATIONS) return []
-        const mentions = [...symptom.mentions, ...other.mentions]
+        const first = symptom.label.toLowerCase()
         const note = other.label
           ? {
               text: `${symptom.label} and ${other.label.toLowerCase()} tended to be logged on the same migraine days.`,
-              expects: [
-                ...mentions,
-                /\b(?:together|same|both|alongside|accompan\w+|pair\w*|hand in hand|side by side|along with)\b/i,
-              ],
+              question: `How did ${first} and ${other.label.toLowerCase()} tend to be logged?`,
+              options: ['on different days', 'on the same days'],
+              answer: 'B',
             }
           : {
               text: `${symptom.label} was logged more often on migraine days when ${other.clause} than on other migraine days.`,
-              expects: [
-                ...mentions,
-                /\b(?:more(?! than (?:you )?usual)|often|frequently|tend\w*)\b/i,
+              question: `On which migraine days was ${first} logged more often?`,
+              options: [
+                'the other migraine days',
+                `the days when ${other.clause}`,
               ],
+              answer: 'B',
             }
         return [{ deviations, note }]
       }),
@@ -364,50 +355,55 @@ function pairNote(migraineDays) {
 const dayNumber = (date) => Math.round(Date.parse(date) / DAY_MS)
 
 /** Whether migraine days come in runs, clearly more than chance would give. */
-function runNote(migraineDays, windowDays) {
-  if (migraineDays.length < MIN_RUN_MIGRAINE_DAYS) return null
+function runNote(migraineDays, recordedDays) {
+  if (
+    migraineDays.length < MIN_RUN_MIGRAINE_DAYS ||
+    recordedDays < MIN_RUN_RECORDED_DAYS
+  ) {
+    return null
+  }
   const numbers = new Set(migraineDays.map((day) => dayNumber(day.date)))
   const adjacent = [...numbers].filter(
     (number) => numbers.has(number - 1) || numbers.has(number + 1),
   )
   const share = adjacent.length / numbers.size
-  const byChance = 1 - (1 - numbers.size / windowDays) ** 2
+  const byChance = 1 - (1 - numbers.size / recordedDays) ** 2
   if (share < Math.max(MIN_RUN_SHARE, byChance + MIN_RUN_SHARE_ABOVE_CHANCE)) {
     return null
   }
   return {
     text: 'Most of your migraine days came right before or after another migraine day, rather than on their own.',
-    expects: [
-      /\b(?:before or after|next to|back[- ]to[- ]back|in a row|consecutive|runs?|clusters?|clustered|close together|followed|stretches)\b/i,
-    ],
+    question: 'How did most migraine days come?',
+    options: ['on their own', 'right before or after another migraine day'],
+    answer: 'B',
   }
 }
 
-const MORE_FREQUENT =
-  /\b(?:more|increas\w+|ris(?:e|en|ing)|rose|climb\w*|picked up|went up|gone up)\b/i
-const LESS_FREQUENT =
-  /\b(?:fewer|less|decreas\w+|declin\w+|drop\w*|eas(?:ed|ing)|went down|gone down|quieter)\b/i
-
 /**
  * Compares two periods. Both the number of migraine days and their share of
- * the recorded days must differ, so patchy logging does not read as change. `months` is how many months the
- * averages cover, when the counts are per month.
+ * the recorded days must differ, so patchy logging does not read as change.
+ * `months` is how many months the averages cover, when counts are per month.
  */
 function clearChange(before, after, minGap, months = 1) {
   const deviation = Math.sqrt(
     (before.migraineDays + after.migraineDays) / months,
   )
+  const share = (period) => ({
+    answered: period.recordedDays * months,
+    share: period.migraineDays / period.recordedDays,
+  })
   const moreThan = (a, b) =>
     a.migraineDays - b.migraineDays >=
       Math.max(minGap, deviation * MIN_CHANGE_DEVIATIONS) &&
     a.migraineDays >= b.migraineDays * MIN_CHANGE_RATIO &&
     a.migraineDays / a.recordedDays >=
-      (b.migraineDays / b.recordedDays) * MIN_CHANGE_RATIO
+      (b.migraineDays / b.recordedDays) * MIN_CHANGE_RATIO &&
+    shareDeviations(share(a), share(b)) >= MIN_CHANGE_DEVIATIONS
   if (moreThan(after, before)) {
-    return { word: 'more', expects: [MORE_FREQUENT] }
+    return { word: 'more', answer: 'A' }
   }
   if (moreThan(before, after)) {
-    return { word: 'fewer', expects: [LESS_FREQUENT] }
+    return { word: 'fewer', answer: 'B' }
   }
   return null
 }
@@ -431,7 +427,10 @@ function trendNote(days, windowStart, windowDays) {
   return (
     change && {
       text: `You logged ${change.word} migraine days in the later part of this period than in the earlier part.`,
-      expects: change.expects,
+      question:
+        'Compared with before, how often did migraine days come lately?',
+      options: ['more often', 'less often'],
+      answer: change.answer,
     }
   )
 }
@@ -476,7 +475,10 @@ function earlierMonthsNote({
   return (
     change && {
       text: `You logged ${change.word} migraine days per month in this period than in the months before it.`,
-      expects: change.expects,
+      question:
+        'Compared with before, how often did migraine days come lately?',
+      options: ['more often', 'less often'],
+      answer: change.answer,
     }
   )
 }
@@ -496,7 +498,7 @@ export function buildInsightNotes(diaryContext) {
     trendNote(days, windowStart, analysisWindowDays) ??
       earlierMonthsNote(diaryContext),
     pairNote(migraineDays),
-    runNote(migraineDays, analysisWindowDays),
+    runNote(migraineDays, days.length),
   ]
     .filter(Boolean)
     .slice(0, MAX_NOTES)
@@ -541,15 +543,17 @@ const VOICE_RULES = [
   { pattern: /[[\]{}]/, hint: 'It contained a placeholder in brackets.' },
 ]
 
-/** Returns what is wrong with the text, or null when it can be shown. */
-export function findNarrateProblem(text, notes) {
+const TENTATIVE_WORDS =
+  /\b(?:early|so far|first (?:impression|signs?)|tentative\w*|too soon|only a few|few migraine days)\b/i
+
+/** Returns what breaks the voice rules, or null. */
+export function findVoiceProblem(text, tentative) {
   if (text === '') return 'It was empty or had no complete sentence.'
   const broken = VOICE_RULES.find(({ pattern }) => pattern.test(text))
   if (broken) return broken.hint
-  const unclear = notes.find(
-    ({ expects }) => !expects.every((pattern) => pattern.test(text)),
-  )
-  return unclear ? `It did not clearly say this: "${unclear.text}"` : null
+  return tentative && !TENTATIVE_WORDS.test(text)
+    ? 'It did not say that this is an early impression.'
+    : null
 }
 
 const NARRATE_SYSTEM_PROMPT =
@@ -557,17 +561,8 @@ const NARRATE_SYSTEM_PROMPT =
 
 const noteList = (notes) => notes.map((note) => `- ${note.text}`).join('\n')
 
-export function narratePrompt(notes, diaryContext) {
-  const period =
-    diaryContext.analysisWindowDays === 90
-      ? 'the last three months'
-      : 'the recent period'
-  const migraineDays = countDays(diaryContext.days).migraineDays
-  const tentative =
-    migraineDays < FEW_MIGRAINE_DAYS
-      ? '\n- There are few migraine days so far, so make clear that this is an early impression.'
-      : ''
-  return `Here is what stands out in someone's migraine diary from ${period}:
+export function narratePrompt(notes, tentative) {
+  return `Here is what stands out in someone's migraine diary from the last three months:
 
 ${noteList(notes)}
 
@@ -578,9 +573,45 @@ Write a short analysis of this for them.
 - Begin with what stands out most, and let the sentences follow naturally from each other. Where it follows from the findings, say in everyday words what they add up to.
 - Cover every finding and keep its meaning exact: what was higher, lower, more or fewer, and compared with what.
 - Speak to the reader as "you" and describe what the diary shows. Never say what they have noticed or felt.
-- Use no digits, percentages or counts, and add no new facts, causes, advice or closing remark.${tentative}
+- Use no digits, percentages or counts, and add no new facts, causes, advice or closing remark.${
+    tentative
+      ? '\n- There are few migraine days so far, so make clear that this is an early impression.'
+      : ''
+  }
 
 Return only the analysis.`
+}
+
+/**
+ * Asks what the text says without giving away the findings, so that a
+ * reversed statement gets the wrong answer.
+ */
+export function narrateQuizPrompt(text, notes) {
+  const questions = notes.map(
+    ({ question, options: [a, b] }, index) =>
+      `${index + 1}. ${question}\nA: ${a}\nB: ${b}\nC: the text does not say`,
+  )
+  return `Read this text about a migraine diary:
+"${text}"
+
+Answer each question using only the text.
+
+${questions.join('\n\n')}
+
+Reply with one line per question, holding only its number and letter, such as "1: C".`
+}
+
+/** Returns the first note that the quiz answers do not confirm, or null. */
+export function findMisstatedNote(reply, notes) {
+  const answers = new Map(
+    [...reply.matchAll(/^\W*(\d+)\W+([ABC])\b/gm)].map((match) => [
+      Number(match[1]),
+      match[2],
+    ]),
+  )
+  return (
+    notes.find((note, index) => answers.get(index + 1) !== note.answer) ?? null
+  )
 }
 
 export function narrateCheckPrompt(text, notes) {
@@ -590,7 +621,7 @@ ${noteList(notes)}
 Text written about them:
 "${text}"
 
-Check the text strictly against the findings. It is WRONG if it reverses or exaggerates a finding, compares the wrong days, mentions a symptom, habit or pattern that is not in the findings, says that one thing causes another, or gives advice. Different wording and a careful plain-language summary of the findings are fine.
+The text may use different words and may carefully sum up what the findings mean. It is WRONG only if it mentions a symptom, habit or pattern that is not in the findings, exaggerates or contradicts a finding, says that one thing causes another, or gives advice.
 
 Answer with one word: OK or WRONG.`
 }
@@ -604,11 +635,31 @@ async function runModel(env, model, messages, options) {
   return typeof text === 'string' ? text : ''
 }
 
+/** Returns what is wrong with the text, or null when it can be shown. */
+async function findProblem(env, model, text, notes, tentative) {
+  const voiceProblem = findVoiceProblem(text, tentative)
+  if (voiceProblem) return voiceProblem
+  const ask = (content, max_tokens) =>
+    runModel(env, model, [{ role: 'user', content }], {
+      max_tokens,
+      temperature: 0,
+    })
+  const misstated = findMisstatedNote(
+    await ask(narrateQuizPrompt(text, notes), 30),
+    notes,
+  )
+  if (misstated) return `It did not clearly say this: "${misstated.text}"`
+  const verdict = await ask(narrateCheckPrompt(text, notes), 5)
+  return /^\W*OK\b/i.test(verdict)
+    ? null
+    : 'It said something that the findings do not support.'
+}
+
 /** Has the model write the analysis, then checks it. Null when it fails. */
-async function writeWithModel(env, model, notes, diaryContext) {
+async function writeWithModel(env, model, notes, tentative) {
   const messages = [
     { role: 'system', content: NARRATE_SYSTEM_PROMPT },
-    { role: 'user', content: narratePrompt(notes, diaryContext) },
+    { role: 'user', content: narratePrompt(notes, tentative) },
   ]
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const reply = await runModel(env, model, messages, {
@@ -616,17 +667,8 @@ async function writeWithModel(env, model, notes, diaryContext) {
       temperature: 0.6,
     })
     const text = parseNarrateText(reply)
-    let problem = findNarrateProblem(text, notes)
-    if (!problem) {
-      const verdict = await runModel(
-        env,
-        model,
-        [{ role: 'user', content: narrateCheckPrompt(text, notes) }],
-        { max_tokens: 5, temperature: 0 },
-      )
-      if (/^\W*OK\b/i.test(verdict)) return text
-      problem = 'It said something that the findings do not support.'
-    }
+    const problem = await findProblem(env, model, text, notes, tentative)
+    if (!problem) return text
     messages.push(
       { role: 'assistant', content: reply },
       {
@@ -639,10 +681,12 @@ async function writeWithModel(env, model, notes, diaryContext) {
 }
 
 async function writeAnalysis(env, notes, diaryContext) {
+  const tentative =
+    countDays(diaryContext.days).migraineDays < FEW_MIGRAINE_DAYS
   let lastError
   for (const model of NARRATE_MODELS) {
     try {
-      return await writeWithModel(env, model, notes, diaryContext)
+      return await writeWithModel(env, model, notes, tentative)
     } catch (error) {
       lastError = error
     }

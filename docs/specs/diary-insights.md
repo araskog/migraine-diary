@@ -41,9 +41,9 @@ The worker computes these from `diaryContext` and sends up to three, in this ord
 |---|---|
 | Short, long, or poor sleep, or a period day, is more common on migraine days than on migraine-free days | At least 5 answered days on each side and a gap of 30 percentage points and 2.5 SE |
 | Pain is rated higher or lower on migraine days with a certain sleep, period, or symptom answer | At least 4 rated days on each side and a gap of 1.5 points and 3.5 SE |
-| Migraine days became more or less frequent within the window, or else per month compared with the three calendar months before it | Both the number of migraine days and their share of recorded days differ at least 1.5 times, and the number by 2 SE. Within the window: at least 4 days apart, with 10 recorded days in each half. Earlier months: at least 2 days per month apart, with 15 recorded days a month in the window and in at least 2 of those months |
+| Migraine days became more or less frequent within the window, or else per month compared with the three calendar months before it | Both the number of migraine days and their share of recorded days differ at least 1.5 times and by 2 SE. Within the window: at least 4 days apart, with 10 recorded days in each half. Earlier months: at least 2 days per month apart, with 15 recorded days a month in the window and in at least 2 of those months |
 | A symptom goes together with another symptom, sleep, or a period day | At least 4 migraine days on each side and a gap of 50 percentage points and 3 SE; for two symptoms, both ways |
-| Migraine days come in runs | At least 6 migraine days, of which at least 60%, and 25 percentage points more than chance would give, are next to another |
+| Migraine days come in runs | At least 30 recorded days and 6 migraine days, of which at least 60%, and 25 percentage points more than chance would give for the recorded days, are next to another |
 
 ## LLM narration
 
@@ -52,7 +52,7 @@ The worker computes these from `diaryContext` and sends up to three, in this ord
 | Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, or `@cf/meta/llama-3.1-8b-instruct-fast` when that is unavailable) |
 | Input | The findings as plain-language notes. The model writes the analysis in its own words and may say what the findings add up to. |
 | Voice | Natural and flowing, about what the diary shows. No numbers, no claims about what the user has noticed, no causes, advice, or filler. Below 8 migraine days it says that this is an early impression. |
-| Validation | Code checks the voice rules and that the text contains wording for every finding and its direction. A second model call then checks the text against the findings. A failed text is retried once and then dropped. |
+| Validation | Code checks the voice rules. A second AI call answers questions about the text without seeing the findings, and code compares the answers, so a reversed or missing finding fails. A third call checks for additions and exaggeration. A failed text is retried once and then dropped. |
 | Auth | Valid session cookie; CSRF header on POST |
 | Budget | Free tier only; per-session daily cap in the worker; client fingerprint cache |
 | Fallback | Template cards alone, also when there are no findings (the model is then not called) |
