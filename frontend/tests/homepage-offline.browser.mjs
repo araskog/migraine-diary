@@ -148,6 +148,12 @@ const checks = {
     signIn()
     await waitFor(() => shows('Synthetic rejection.'), 'Sign-in was not sent')
     assert(writes[0].token === 'signed-in', 'Sign-in used a stale token')
+    await waitFor(() => idle('Try again'), 'The way back to the diary is gone')
+    action('Try again').click()
+    await waitFor(
+      () => document.querySelector('[aria-label="Diary calendar"]'),
+      'Diary did not open',
+    )
   },
   'Signing in works once the connection returns': async () => {
     open(down)

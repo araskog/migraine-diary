@@ -262,7 +262,7 @@ export default function AccountForm({
                 )}
                 <ErrorMessages messages={allErrors} />
                 <VisuallyHidden role="status">
-                  {inactive
+                  {busy
                     ? mode === 'register'
                       ? 'Creating account'
                       : 'Signing in'

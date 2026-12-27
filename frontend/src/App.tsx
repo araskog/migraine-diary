@@ -57,6 +57,11 @@ function App() {
     setPage(next.user ? 'diary' : 'account')
   }
 
+  // A visitor who is still signed in keeps "Try again" as the way to their diary.
+  function refreshAccountSession(next: Session) {
+    setSession(next.user ? null : next)
+  }
+
   function finishSignOut(next: Session, options?: { register?: boolean }) {
     setSession(next)
     setAccountMode(options?.register ? 'register' : 'sign-in')
@@ -150,7 +155,7 @@ function App() {
           demoBusy={demoBusy || reconnecting}
           demoErrors={demoErrors}
           onAuthenticated={openDiary}
-          onSessionRefreshed={setSession}
+          onSessionRefreshed={refreshAccountSession}
           onBusyChange={setFormBusy}
         />
       )}
