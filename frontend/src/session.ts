@@ -83,8 +83,8 @@ export function isSession(value: unknown): value is Session {
   return true
 }
 
-export async function getSession(): Promise<Session> {
-  const response = await fetch('/api/session/', { cache: 'no-store' })
+export async function getSession(signal?: AbortSignal): Promise<Session> {
+  const response = await fetch('/api/session/', { cache: 'no-store', signal })
   const body: unknown = await response.json()
   if (!response.ok || !isSession(body)) throw new Error('Session unavailable')
   return body

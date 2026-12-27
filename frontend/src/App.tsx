@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Button, Container, Stack, Text, Title } from '@mantine/core'
+import { Container, Text } from '@mantine/core'
 import LoadingIndicator from './LoadingIndicator'
 import AccountForm from './AccountForm'
 import AppHeader from './AppHeader'
+import ConnectionNotice from './ConnectionNotice'
 import DemoInvite from './DemoInvite'
 import { DiaryPage, importDiaryPage } from './diaryPageImport'
 import { startDemoSession } from './demo'
@@ -10,12 +11,12 @@ import { getSession } from './session'
 import type { Session } from './session'
 import './App.css'
 
+const SESSION_WAIT_MS = 5000
+
 function App() {
   const [session, setSession] = useState<Session | null>(null)
-  const [page, setPage] = useState<
-    'loading' | 'account' | 'diary' | 'unavailable'
-  >('loading')
-  const [attempt, setAttempt] = useState(0)
+  const [page, setPage] = useState<'loading' | 'account' | 'diary'>('loading')
+  const [reconnecting, setReconnecting] = useState(false)
   const [accountMode, setAccountMode] = useState<'sign-in' | 'register'>(
     'sign-in',
   )
@@ -26,32 +27,53 @@ function App() {
 
   useEffect(() => {
     let active = true
+    const request = new AbortController()
+    // Do not hold back the homepage when the connection hangs.
+    const limit = setTimeout(() => {
+      stop()
+      setPage('account')
+    }, SESSION_WAIT_MS)
+    function stop() {
+      active = false
+      clearTimeout(limit)
+      request.abort()
+    }
     async function restoreSession() {
       try {
-        const [next] = await Promise.all([getSession(), importDiaryPage()])
+        const [next] = await Promise.all([
+          getSession(request.signal).finally(() => clearTimeout(limit)),
+          importDiaryPage(),
+        ])
         if (active) {
           setSession(next)
           setPage(next.user ? 'diary' : 'account')
         }
       } catch {
-        if (active) setPage('unavailable')
+        // The homepage needs no saved data, so show it without a session.
+        if (active) setPage('account')
       }
     }
     void restoreSession()
-    return () => {
-      active = false
-    }
-  }, [attempt])
+    return stop
+  }, [])
 
   useEffect(() => {
     if (page === 'account' && session) void importDiaryPage()
   }, [page, session])
 
+  const accountBusy = demoBusy || formBusy || reconnecting
+
   function openDiary(next: Session) {
     void importDiaryPage()
     if (!next.user?.isDemo) setDiaryLoadMessage('Loading diary')
+    setDemoErrors([])
     setSession(next)
     setPage(next.user ? 'diary' : 'account')
+  }
+
+  // A visitor who is still signed in keeps "Try again" as the way to their diary.
+  function refreshAccountSession(next: Session) {
+    setSession(next.user ? null : next)
   }
 
   function finishSignOut(next: Session, options?: { register?: boolean }) {
@@ -60,22 +82,48 @@ function App() {
     setPage('account')
   }
 
+  async function handleReconnect() {
+    if (accountBusy) return
+    setReconnecting(true)
+    setDemoErrors([])
+    try {
+      const [next] = await Promise.all([getSession(), importDiaryPage()])
+      openDiary(next)
+    } catch {
+      // The connection notice stays visible, so the visitor can try again.
+    } finally {
+      setReconnecting(false)
+    }
+  }
+
   async function handleStartDemo() {
-    if (!session || demoBusy || formBusy) return
+    if (accountBusy) return
     setDemoBusy(true)
     setDiaryLoadMessage('Setting up demo')
     setDemoErrors([])
-    const [result] = await Promise.all([
-      startDemoSession(session.csrfToken),
-      importDiaryPage(),
-    ])
-    if (result.ok) {
-      openDiary(result.session)
-    } else {
-      setDemoErrors(result.errors)
-      setSession(await getSession())
+    try {
+      const current = session ?? (await getSession())
+      if (current.user) {
+        openDiary(current)
+        return
+      }
+      setSession(current)
+      const [result] = await Promise.all([
+        startDemoSession(current.csrfToken),
+        importDiaryPage(),
+      ])
+      if (result.ok) {
+        openDiary(result.session)
+      } else {
+        setDemoErrors(result.errors)
+        // Keep the demo's own errors if the session cannot be refreshed.
+        setSession(await getSession().catch(() => null))
+      }
+    } catch {
+      setDemoErrors(['Unable to connect. Please try again.'])
+    } finally {
+      setDemoBusy(false)
     }
-    setDemoBusy(false)
   }
 
   const isDemoDiary = page === 'diary' && session?.user?.isDemo
@@ -92,9 +140,9 @@ function App() {
       {page !== 'diary' && (
         <AppHeader
           brandExtra={
-            page === 'account' && session ? (
+            page === 'account' ? (
               <DemoInvite
-                busy={demoBusy || formBusy}
+                busy={accountBusy}
                 onStart={() => {
                   void handleStartDemo()
                 }}
@@ -104,31 +152,24 @@ function App() {
         />
       )}
       {page === 'loading' && <LoadingIndicator fullPage />}
-      {page === 'unavailable' && (
-        <Stack component="section" gap="lg" className="page">
-          <Title order={1}>Unable to connect</Title>
-          <Text c="dimmed">Please try again in a moment.</Text>
-          <Button
-            size="md"
-            variant="light"
-            onClick={() => {
-              setPage('loading')
-              setAttempt((value) => value + 1)
-            }}
-          >
-            Try again
-          </Button>
-        </Stack>
+      {page === 'account' && !session && (
+        <ConnectionNotice
+          busy={reconnecting}
+          disabled={demoBusy || formBusy}
+          onRetry={() => {
+            void handleReconnect()
+          }}
+        />
       )}
-      {page === 'account' && session && (
+      {page === 'account' && (
         <AccountForm
           key={accountMode}
           initialMode={accountMode}
-          csrfToken={session.csrfToken}
-          demoBusy={demoBusy || formBusy}
+          csrfToken={session?.csrfToken}
+          demoBusy={demoBusy || reconnecting}
           demoErrors={demoErrors}
           onAuthenticated={openDiary}
-          onSessionRefreshed={setSession}
+          onSessionRefreshed={refreshAccountSession}
           onBusyChange={setFormBusy}
         />
       )}

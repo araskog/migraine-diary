@@ -55,6 +55,12 @@ class AccountTests(TestCase):
             self.token = response.json()["csrfToken"]
         return response
 
+    def test_new_visitor_session_needs_no_database(self):
+        with self.assertNumQueries(0):
+            response = Client().get("/api/session/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["user"])
+
     def test_registration_hashes_password_and_creates_persistent_session(self):
         response = self.register("Synthetic@Example.test")
         self.assertEqual(response.status_code, 201)

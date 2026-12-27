@@ -20,9 +20,10 @@ Include sign-out and correcting entries. Each saved date has one required migrai
 | D7 | A missing entry has no calendar status icon or legend entry, never implying a confirmed migraine-free day. Its accessible date label identifies it as unrecorded. |
 | D8 | A user can clear a recorded migraine or migraine-free day. Clearing removes their entry and returns the date to unrecorded, without a status icon. The change persists after reopening; failed clears retain the saved calendar status and allow retrying. |
 | D9 | Registration, sign-in, recording, and correction work on mobile-sized screens and can be demonstrated locally with synthetic accounts and records. |
+| D10 | The homepage (introduction, sign-in and registration form, and demo invitation) shows even when the database or API is unavailable. If the session cannot be loaded, a notice says the connection failed and offers a way to try again; a new visitor's session needs no database, so they see the normal homepage. Signing in, registering, or starting a demo during the outage reports the failure and can be retried. A returning user whose session is still valid reaches their diary by trying again. If the connection hangs, the homepage and notice show after 5 seconds. |
 
 ## Delivery and Verification
 
-Build in focused increments: runnable local foundation, accounts, then diary recording. Each PR links to the criteria it implements. Agree test boundaries before implementing each feature; check ownership, validation, and persistence through the backend, and verify the core user interactions in the browser.
+Build in focused increments: runnable local foundation, accounts, then diary recording. Each PR links to the criteria it implements. Agree test boundaries before implementing each feature; check ownership, validation, and persistence through the backend, and verify the core user interactions in the browser. For D10, run the [homepage checks](../../frontend/tests/homepage-offline.browser.mjs) on the Vite dev server.
 
 References: [architecture](../architecture.md), [diary details](diary-details.md), [account and privacy](account-and-privacy.md), [glossary](../../GLOSSARY.md), [coding standards](../../CODING_STANDARDS.md), and [workflow](../agents/workflow.md).

@@ -1,4 +1,4 @@
-import { getSession, isSession, type Session } from './session'
+import { isSession, type Session } from './session'
 
 export const DEMO_DISPLAY_NAME = 'Jane Doe'
 
@@ -40,7 +40,6 @@ export async function startDemoSession(
     })
     const body: unknown = await response.json()
     if (!response.ok) {
-      await getSession()
       return { ok: false, errors: responseErrors(body, response.status) }
     }
     if (!isSession(body)) throw new Error('Unexpected response')

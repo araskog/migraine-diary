@@ -38,7 +38,8 @@ const accountIntroPoints = [
 
 type AccountFormProps = {
   initialMode?: 'sign-in' | 'register'
-  csrfToken: string
+  /** Missing until the session loads; submitting then requests one first. */
+  csrfToken: string | undefined
   demoBusy?: boolean
   demoErrors?: string[]
   onAuthenticated: (session: Session) => void
@@ -92,11 +93,17 @@ export default function AccountForm({
     setBusy(true)
     setErrors([])
     try {
+      let token = csrfToken
+      if (token === undefined) {
+        const current = await getSession()
+        onSessionRefreshed(current)
+        token = current.csrfToken
+      }
       const response = await fetch(`/api/${mode}/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': csrfToken,
+          'X-CSRFToken': token,
         },
         body: JSON.stringify({
           email: values.get('email'),
@@ -255,7 +262,7 @@ export default function AccountForm({
                 )}
                 <ErrorMessages messages={allErrors} />
                 <VisuallyHidden role="status">
-                  {inactive
+                  {busy
                     ? mode === 'register'
                       ? 'Creating account'
                       : 'Signing in'
