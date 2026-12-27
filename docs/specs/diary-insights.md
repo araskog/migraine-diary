@@ -9,7 +9,7 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 **v1 delivers:**
 
 - Deterministic **ranked facts** computed in the browser from diary entries in a **90-day rolling window** ending on the user’s local today (same window as [pattern insights](pattern-insights-mvp.md)), from entries already loaded for the calendar.
-- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows). The summary is a variable-length synthesis (brief when patterns stand alone, longer only when cross-pattern or month-over-month insight is supported); it must not repeat the numbered card wording.
+- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using only aggregated fact JSON (no personal notes, no medication names, no raw diary rows). The summary is one to three plain sentences that tie the patterns together without numbers; the exact counts stay on the numbered cards.
 - Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
 Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md](pattern-insights-mvp.md)).
@@ -31,13 +31,16 @@ Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md]
 
 Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medication_taken` (when answered), `on_period` (when answered), and symptom catalog codes on migraine days. Pattern facts may include **menstruation overlap**: migraine days on a logged period day or the calendar day before a logged period day, when at least two period days are logged in the window.
 
-Optional narrate payload **`diaryContext`**: diary days in the 90-day window (structured fields only), plus **`earlierMonths`** (monthly migraine totals before that window) so the model may contrast recent months with an earlier period when the data supports it. **`allFacts`** sends every ranked pattern fact, not only the cards shown. Personal notes and medication names are never sent (DI6).
+Optional narrate payload **`diaryContext`**: diary days in the 90-day window (structured fields only), plus **`earlierMonths`** (monthly migraine totals before that window) so the worker may contrast recent months with an earlier period when the difference is clear. **`allFacts`** sends every ranked pattern fact, not only the cards shown. Personal notes and medication names are never sent (DI6).
 
 ## LLM narration
 
 | Item | Rule |
 |---|---|
 | Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.1-8b-instruct-fast`) |
+| Input | The worker turns facts into short plain-language notes, with frequencies already in words ("most of", "about half of"). The model only rephrases those notes. |
+| Voice | Describes what the diary shows. No numbers, no claims about what the user has noticed, no causes, advice, or filler. |
+| Validation | Output that breaks the voice rules, or uses a weekday, sleep direction, or checked frequency wording the notes do not support, is retried once and then dropped. |
 | Auth | Valid session cookie; CSRF header on POST |
 | Budget | Free tier only; per-session daily cap in the worker; client fingerprint cache |
 | Fallback | Mandatory template sentences from the same facts |

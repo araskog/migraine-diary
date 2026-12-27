@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import worker, {
-  buildAllowedClaims,
+  buildInsightNotes,
   narratePrompt,
   parseNarrateLines,
-  validateNarrateAgainstFacts,
+  validateNarrateText,
 } from '../public/_worker.js'
 
 test('API proxy preserves protected writes, cookies and uncached responses', async () => {
@@ -139,14 +139,13 @@ test('insights narrate requires authentication and AI binding', async () => {
             narrateMessages = options.messages
             return {
               response:
-                'Looking across your recent logs, migraine days have clustered on Monday without much else tying the patterns together yet.',
+                'Over the last three months, your migraine days have fallen on Mondays more than any other weekday.',
             }
           },
         },
       },
     )
-    assert.match(narrateMessages[0].content, /synthesis/)
-    assert.match(narrateMessages[1].content, /Do NOT restate those cards/)
+    assert.match(narrateMessages[1].content, /fell on Monday more often/)
     const body = await withAi.json()
     assert.ok(body.lines.length >= 1)
   } finally {
@@ -169,129 +168,155 @@ test('insights narrate rejects missing csrf', async () => {
   assert.equal(response.status, 403)
 })
 
-test('narrate prompt asks for short synthesis without repeating cards', () => {
-  const prompt = narratePrompt([
-    {
-      kind: 'sleep_duration_mode',
-      value: 'more',
-      label: 'More than usual',
-      count: 4,
-      answered: 8,
-      share: 0.5,
-    },
+const symptomAndSleepFacts = [
+  {
+    kind: 'symptom_common',
+    migraineDayCount: 8,
+    items: [{ label: 'Neck pain', count: 4 }],
+  },
+  { kind: 'medication_share', yesCount: 6, answered: 8, share: 0.75 },
+  {
+    kind: 'sleep_duration_mode',
+    value: 'more',
+    count: 5,
+    answered: 7,
+    share: 5 / 7,
+  },
+]
+
+test('insight notes put frequencies into words with the right denominator', () => {
+  const notes = buildInsightNotes(symptomAndSleepFacts, null, {
+    migraineDays: 8,
+  })
+  assert.deepEqual(notes, [
+    'Neck pain was logged on about half of your migraine days.',
+    'You took medication on most of the migraine days where you logged it.',
+    'You slept more than usual on most of the migraine days where you logged sleep.',
   ])
-  assert.match(prompt, /Scale length to how much additive insight/)
-  assert.match(prompt, /Do NOT restate those cards/)
-  assert.match(prompt, /additive only/)
-  assert.match(prompt, /Counting rules/)
-  assert.match(prompt, /Authoritative allowed claims/)
-  assert.doesNotMatch(prompt, /"days":\[/)
 })
 
-test('validateNarrateAgainstFacts rejects contradictory sleep and fractions', () => {
-  const facts = [
-    {
-      kind: 'weekday_peak',
-      weekday: 'Saturday',
-      count: 5,
-      total: 11,
-      share: 5 / 11,
-    },
-    {
-      kind: 'sleep_duration_mode',
-      value: 'usual',
-      count: 5,
-      answered: 8,
-      share: 0.625,
-    },
-    {
-      kind: 'symptom_common',
-      migraineDayCount: 11,
-      items: [
-        { label: 'Light sensitivity', count: 3, shareOfMigraineDays: 3 / 11 },
-      ],
-    },
-  ]
-  const diaryContext = { migraineDays: 11 }
-  const bad =
-    'You are more likely to get migraines when you sleep less than usual. Symptoms appear on about half of your migraine days.'
-  assert.equal(validateNarrateAgainstFacts(bad, facts, diaryContext).ok, false)
-  const good =
-    'Together, your patterns lean toward Saturdays and mostly usual sleep on the migraine days you logged sleep for.'
-  assert.equal(validateNarrateAgainstFacts(good, facts, diaryContext).ok, true)
+test('insight notes mention a weekday only when it is the sole peak', () => {
+  const fact = { kind: 'weekday_peak', weekday: 'Monday', count: 2, total: 5 }
+  const daysOn = (weekdays) => ({
+    migraineDays: weekdays.length,
+    days: weekdays.map((weekday) => ({ weekday, status: 'migraine' })),
+  })
+  const tied = daysOn(['Monday', 'Monday', 'Friday', 'Friday', 'Sunday'])
+  assert.deepEqual(buildInsightNotes([fact], null, tied), [])
+  const clear = daysOn(['Monday', 'Monday', 'Friday', 'Tuesday', 'Sunday'])
+  assert.equal(buildInsightNotes([fact], null, clear).length, 1)
 })
 
-test('buildAllowedClaims mirrors card-level counts', () => {
-  const claims = buildAllowedClaims(
-    [{ kind: 'weekday_peak', weekday: 'Monday', count: 3, total: 6 }],
-    { migraineDays: 6 },
+test('insight notes compare with earlier full months only when clear', () => {
+  const month = (name, migraineDays) => ({ month: name, migraineDays })
+  const notesFor = (earlierMonths) =>
+    buildInsightNotes([], null, {
+      analysisWindowDays: 90,
+      windowStart: '2025-10-08',
+      migraineDays: 9,
+      earlierMonths,
+    })
+  assert.match(
+    notesFor([month('2025-08', 8), month('2025-09', 7)])[0],
+    /fewer migraine days per month/,
   )
-  assert.ok(claims.some((line) => /Monday \(3 of 6\)/.test(line)))
-  assert.ok(claims.some((line) => /Canonical migraine-day total.*6/.test(line)))
+  assert.deepEqual(notesFor([month('2025-08', 3), month('2025-09', 4)]), [])
+  // October is split by the window, so only one full month remains.
+  assert.deepEqual(notesFor([month('2025-09', 8), month('2025-10', 8)]), [])
 })
 
-test('narrate prompt binds canonical migraine total from diary context', () => {
-  const prompt = narratePrompt(
-    [{ kind: 'weekday_peak', weekday: 'Thursday', count: 4, total: 11 }],
-    {
-      diaryContext: {
-        migraineDays: 11,
-        analysisTimeFrame: 'the last three months',
-        days: [],
+test('narrate prompt carries notes, not raw facts', () => {
+  const notes = ['Neck pain was logged on most of your migraine days.']
+  const prompt = narratePrompt(notes, {
+    analysisWindowDays: 90,
+    migraineDays: 3,
+  })
+  assert.ok(prompt.includes(notes[0]))
+  assert.match(prompt, /the last three months/)
+  assert.match(prompt, /early impression/)
+  assert.doesNotMatch(prompt, /"kind"/)
+})
+
+test('narrate validation rejects unsupported wording and accepts plain text', () => {
+  const notes = buildInsightNotes(symptomAndSleepFacts, null, {
+    migraineDays: 8,
+  })
+  const reasonFor = (text) => validateNarrateText(text, notes).reason
+  assert.equal(
+    reasonFor("You've noticed a pattern in your migraines."),
+    'reader-awareness',
+  )
+  assert.equal(reasonFor('You had neck pain on 75% of those days.'), 'number')
+  assert.equal(reasonFor('Neck pain came up on four of your days.'), 'number')
+  assert.equal(
+    reasonFor('Neck pain came up often, which might be worth exploring.'),
+    'filler',
+  )
+  assert.equal(reasonFor('Sleeping in triggers your migraines.'), 'cause')
+  assert.equal(reasonFor('You slept less than usual.'), 'sleep-less')
+  assert.equal(reasonFor('Neck pain came up every migraine day.'), 'every')
+  assert.equal(
+    reasonFor('Your migraine days cluster on Mondays.'),
+    'weekday-Monday',
+  )
+  assert.equal(reasonFor('Neck pain came up on nearly all days.'), 'nearly-all')
+  assert.deepEqual(
+    validateNarrateText(
+      'Over the last three months, you slept longer than usual on most of the migraine days where you logged sleep. Neck pain was part of about half of your migraine days.',
+      notes,
+    ),
+    { ok: true },
+  )
+})
+
+test('insights narrate retries rejected wording, then falls back', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async () =>
+    Response.json({ user: { email: 'demo@test.example', isDemo: true } })
+  const bad = "You've noticed a pattern in your migraines."
+  const good = 'Neck pain was part of about half of your migraine days.'
+  async function narrate(replies) {
+    const calls = []
+    const response = await worker.fetch(
+      new Request('https://diary.example.test/api/insights/narrate/', {
+        method: 'POST',
+        headers: { cookie: 'sessionid=retry', 'x-csrftoken': 'token' },
+        body: JSON.stringify({
+          fingerprint: 'abc',
+          facts: symptomAndSleepFacts,
+        }),
+      }),
+      {
+        API_ORIGIN: 'https://api.example.test',
+        AI: {
+          run: async (_model, options) => {
+            calls.push(options.messages)
+            return { response: replies[calls.length - 1] }
+          },
+        },
       },
-    },
-  )
-  assert.match(prompt, /Canonical migraine-day total.*11/)
-  assert.match(prompt, /Do not infer cycle start/)
+    )
+    return { calls, body: await response.json() }
+  }
+  try {
+    const recovered = await narrate([bad, good])
+    assert.deepEqual(recovered.body, { lines: [good] })
+    assert.match(recovered.calls[1].at(-1).content, /what the diary shows/)
+    const failed = await narrate([bad, bad])
+    assert.equal(failed.calls.length, 2)
+    assert.deepEqual(failed.body, { useFallback: true })
+  } finally {
+    globalThis.fetch = original
+  }
 })
 
-test('parseNarrateLines caps length for long model output', () => {
-  const word = 'word'
-  const long = Array.from({ length: 120 }, () => word).join(' ')
+test('parseNarrateLines drops lead-ins and caps length', () => {
+  assert.deepEqual(
+    parseNarrateLines('Here is the summary:\n\n"Neck pain came up often."'),
+    ['Neck pain came up often.'],
+  )
+  const long = Array.from({ length: 120 }, () => 'word').join(' ')
   const lines = parseNarrateLines(`${long}.`)
   assert.equal(lines.length, 1)
-  assert.ok(lines[0].split(/\s+/).length <= 130)
-})
-
-test('narrate prompt guides medication wording on migraine days only', () => {
-  const prompt = narratePrompt([
-    { kind: 'medication_share', yesCount: 2, answered: 8, share: 0.25 },
-  ])
-  assert.match(prompt, /medication_share/)
-  assert.match(prompt, /migraine days only/)
-  assert.match(prompt, /independent tallies/)
-})
-
-test('narrate prompt includes analysis time scope when diary context is set', () => {
-  const prompt = narratePrompt(
-    [{ kind: 'weekday_peak', weekday: 'Monday', count: 3, total: 6 }],
-    {
-      diaryContext: {
-        analysisWindowDays: 90,
-        recordedDays: 12,
-        migraineDays: 6,
-        migraineFreeDays: 6,
-        windowStart: '2025-10-08',
-        windowEnd: '2026-01-06',
-        periodStart: '2025-12-01',
-        periodEnd: '2026-01-06',
-        calendarSpanDays: 37,
-        analysisTimeFrame:
-          'the last three months (2025-10-08 through 2026-01-06), with 12 diary days logged in that window',
-        earlierMonths: [
-          {
-            month: '2025-08',
-            label: 'August 2025',
-            recordedDays: 4,
-            migraineDays: 2,
-            migraineFreeDays: 2,
-          },
-        ],
-        days: [],
-        symptomOverview: null,
-      },
-    },
-  )
-  assert.match(prompt, /last three months/)
-  assert.match(prompt, /earlierMonths/)
+  assert.ok(lines[0].split(/\s+/).length <= 80)
 })
