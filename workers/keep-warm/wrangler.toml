@@ -2,9 +2,7 @@ name = "migraine-diary-keep-warm"
 main = "index.js"
 compatibility_date = "2026-12-03"
 
-# Keeps Vercel warm via the same Pages → API path browsers use.
-# WARM_URL must not query the database: frequent pings stop Neon from ever
-# suspending, which uses ~180 CU-hours a month against the free plan's 100.
+# Reduces API cold starts. WARM_URL must not query the database.
 [triggers]
 crons = ["2-52/10 * * * *"]
 

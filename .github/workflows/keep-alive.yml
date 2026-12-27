@@ -1,8 +1,7 @@
 name: Verify production health
 on:
   schedule:
-    # Smoketest only. This queries Neon, so keep it infrequent: frequent runs stop
-    # the database suspending and exhaust the free plan's compute allowance.
+    # Smoketest only; keep infrequent because it queries the database.
     - cron: '17 8 * * *'
   workflow_dispatch:
 permissions:
