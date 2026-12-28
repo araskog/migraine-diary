@@ -155,9 +155,7 @@ function symptomCounts(
   return counts
 }
 
-export function buildSymptomOverview(
-  entries: DiaryEntry[],
-): SymptomOverview | null {
+function buildSymptomOverview(entries: DiaryEntry[]): SymptomOverview | null {
   const migraine = migraineDays(entries)
   const migraineDayCount = migraine.length
   if (migraineDayCount === 0) return null
@@ -240,14 +238,6 @@ function collectInsightCandidates(entries: DiaryEntry[]): InsightFact[] {
   if (symptoms) candidates.push(symptoms)
   candidates.push(...compoundSleepWeekdayFacts(migraine))
   return candidates
-}
-
-export function analyzeAllInsightFacts(entries: DiaryEntry[]): InsightFact[] {
-  const migraine = migraineDays(entries)
-  if (migraine.length < MIN_MIGRAINE_DAYS) return []
-  return dedupeFacts(collectInsightCandidates(entries)).sort(
-    (a, b) => b.score - a.score,
-  )
 }
 
 export function analyzeInsightFacts(entries: DiaryEntry[]): InsightAnalysis {

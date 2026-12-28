@@ -43,10 +43,8 @@ test('narrate context includes earlier month summaries', () => {
     TODAY,
   )
   assert.equal(context.analysisWindowDays, 90)
-  assert.equal(context.windowEnd, TODAY)
   assert.equal(context.days.length, 1)
   assert.equal(context.earlierMonths.length, 1)
   assert.equal(context.earlierMonths[0].month, '2025-11')
   assert.equal(context.earlierMonths[0].migraineDays, 1)
-  assert.match(context.analysisTimeFrame, /last three months/)
 })
