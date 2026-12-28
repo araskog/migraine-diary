@@ -9,7 +9,7 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 **v1 delivers:**
 
 - Deterministic **ranked facts** computed in the browser from diary entries in a **90-day rolling window** ending on the user’s local today (same window as [pattern insights](pattern-insights-mvp.md)), from entries already loaded for the calendar.
-- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), using structured diary fields only (no personal notes and nothing about medication); the AI model itself receives only the findings, never diary rows. The summary adds what neither the cards nor the Statistics tab show: findings that come from comparing days with each other. It is a short, natural analysis written by the model, without numbers, and is omitted when nothing stands out clearly.
+- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), adding findings that the cards and Statistics tab do not show. Omitted when nothing stands out.
 - Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
 Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md](pattern-insights-mvp.md)).
@@ -31,31 +31,32 @@ Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md]
 
 Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medication_taken` (when answered), `on_period` (when answered), and symptom catalog codes on migraine days. Pattern facts may include **menstruation overlap**: migraine days on a logged period day or the calendar day before a logged period day, when at least two period days are logged in the window.
 
-Narrate payload **`diaryContext`**: for each recorded day in the 90-day window its date, status, sleep, period, pain, and symptoms, plus **`earlierMonths`** (recorded and migraine days per month before that window). Personal notes and medication are never sent (DI6).
+Narrate payload **`diaryContext`**: date, status, sleep, period, pain, and symptoms per recorded day in the window, plus recorded and migraine days per earlier month (**`earlierMonths`**).
 
 ## Summary findings
 
-The worker computes these from `diaryContext` and sends up to three, in this order. Unanswered fields are left out, never counted as "no". Every gap must also be large compared with random variation (SE = standard errors).
+The worker computes these and sends the AI up to three, in this order. Unanswered fields are ignored. Gaps must also exceed random variation (SE = standard errors).
 
 | Finding | Shown when |
 |---|---|
-| Short, long, or poor sleep, or a period day, is more common on migraine days than on migraine-free days | At least 5 answered days on each side and a gap of 30 percentage points and 2.5 SE |
-| Pain is rated higher or lower on migraine days with a certain sleep, period, or symptom answer | At least 4 rated days on each side and a gap of 1.5 points and 3.5 SE |
-| Migraine days became more or less frequent within the window, or else per month compared with the three calendar months before it | Both the number of migraine days and their share of recorded days differ at least 1.5 times and by 2 SE. Within the window: at least 4 days apart, with 10 recorded days in each half. Earlier months: at least 2 days per month apart, with 15 recorded days a month in the window and in at least 2 of those months |
-| A symptom goes together with another symptom, sleep, or a period day | At least 4 migraine days on each side and a gap of 50 percentage points and 3 SE; for two symptoms, both ways |
-| Migraine days come in runs | At least 30 recorded days and 6 migraine days, of which at least 60%, and 25 percentage points more than chance would give for the recorded days, are next to another |
+| Sleep or period differs between migraine and migraine-free days | 5 answered days per side; gap of 30 points and 2.5 SE |
+| Pain differs with sleep, period, or a symptom | 4 rated days per side; gap of 1.5 and 3.5 SE |
+| More or fewer migraine days within the window | 10 recorded days per half; gap of 4 days, 1.5 times, and 2 SE |
+| Otherwise, more or fewer per month than in the 3 months before | 15 recorded days a month, in at least 2 of the 3; gap of 2 days a month, 1.5 times, and 2 SE |
+| A symptom goes with another symptom, sleep, or period | 4 migraine days per side; gap of 50 points and 3 SE; both ways for two symptoms |
+| Migraine days come in runs | 30 recorded and 6 migraine days; 60% adjacent, and 25 points above chance |
 
 ## LLM narration
 
 | Item | Rule |
 |---|---|
 | Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, or `@cf/meta/llama-3.1-8b-instruct-fast` when that is unavailable) |
-| Input | The findings as plain-language notes. The model writes the analysis in its own words and may say what the findings add up to. |
-| Voice | Natural and flowing, about what the diary shows. No numbers, no claims about what the user has noticed, no causes, advice, or filler. Below 8 migraine days it says that this is an early impression. |
-| Validation | Code checks the voice rules. A second AI call answers questions about the text without seeing the findings, and code compares the answers, so a reversed or missing finding fails. A third call checks for additions and exaggeration. A failed text is retried once and then dropped. |
+| Input | Only the findings, with numbers calculated by the worker; never diary rows. |
+| Voice | Natural analysis in the AI's own words, with a number or two where useful. No causes, advice, filler, or claims about what the user noticed. Below 8 migraine days, called an early impression. |
+| Validation | Code checks the voice and that every number is in the findings. AI checks then test meaning, that numbers belong to the right thing, and additions. One retry, then dropped. |
 | Auth | Valid session cookie; CSRF header on POST |
 | Budget | Free tier only; per-session daily cap in the worker; client fingerprint cache |
-| Fallback | Template cards alone, also when there are no findings (the model is then not called) |
+| Fallback | Template cards alone |
 | Privacy | UI disclosure; subprocessors include Cloudflare for aggregated narration |
 
 ## Acceptance Criteria
@@ -67,7 +68,7 @@ The worker computes these from `diaryContext` and sends up to three, in this ord
 | DI3 | With enough data, the user sees up to three numbered pattern observations (template wording), including common symptoms when logged when it ranks among the top patterns. When narrate succeeds, an **AI assisted summary** paragraph appears above those observations. |
 | DI4 | Template wording works without Workers AI (local Vite dev and narrate failures); numbered observations stay visible. |
 | DI5 | When narrate succeeds in production, the summary reflects only supplied facts (no new clinical claims); narrate failure omits the summary block without breaking the page or hiding templates. |
-| DI6 | Narrate requests include no personal notes and nothing about medication; only the per-day fields listed above. |
+| DI6 | Narrate requests never include personal notes or medication. |
 | DI7 | Insights update after diary saves without a full page reload. |
 | DI8 | Demo sessions see insights from sample data under the same rules, including optional AI summary when narrate succeeds in production. |
 

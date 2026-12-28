@@ -16,8 +16,7 @@ UNRECORDED_DAY_CANDIDATES = (2, 7, 13, 19, 25, 4, 11, 18, 26, 1, 9, 16, 23, 28)
 # Offsets are days before the reference "today" supplied when seeding.
 # Migraines cluster every 7 days so weekday insights are stable; optional fields
 # support three ranked pattern cards (weekday, sleep duration, medication).
-# Short nights go with migraine days and with more pain, so that the AI summary
-# has clear findings to write about.
+# Short nights go with migraine days and more pain, for the AI summary.
 SAMPLE_ENTRY_SPECS = [
     {"days_ago": 29, "status": DiaryEntry.Status.MIGRAINE_FREE},
     {

@@ -3,7 +3,7 @@ import test from 'node:test'
 import worker, {
   buildInsightNotes,
   findMisstatedNote,
-  findVoiceProblem,
+  findTextProblem,
   narratePrompt,
   narrateQuizPrompt,
   parseNarrateText,
@@ -203,7 +203,7 @@ test('insight notes compare migraine days with migraine-free days', () => {
   const migraine = spread(5, { status: 'migraine', ...shortSleep })
   const free = spread(5, { status: 'migraine_free', ...usualSleep }, 1)
   assert.deepEqual(noteTexts([...migraine, ...free]), [
-    'It was more common that you slept less than usual on migraine days than on migraine-free days.',
+    'On days with an answer, you slept less than usual on 100% of migraine days but 0% of migraine-free days.',
   ])
   // Unanswered sleep on migraine-free days is not evidence of usual sleep.
   const unanswered = free.map((day) => ({ ...day, sleep_duration: null }))
@@ -216,7 +216,7 @@ test('insight notes connect pain with what else was logged', () => {
   const withPain = (days, pain_severity) =>
     days.map((day) => ({ ...day, pain_severity }))
   assert.deepEqual(noteTexts([...withPain(poor, 8), ...withPain(okay, 5)]), [
-    'Pain was rated higher on migraine days when you slept poorly than on other migraine days.',
+    'Pain averaged 8 out of 10 on migraine days when you slept poorly, but 5 on other migraine days.',
   ])
   assert.deepEqual(noteTexts([...withPain(poor, 6), ...withPain(okay, 5)]), [])
 })
@@ -228,7 +228,7 @@ test('insight notes find symptoms that go together', () => {
   })
   const neither = spread(5, { status: 'migraine', symptoms: ['Fatigue'] }, 10)
   assert.deepEqual(noteTexts([...both, ...neither]), [
-    'Nausea and neck pain tended to be logged on the same migraine days.',
+    'Nausea and neck pain tended to come on the same days: 5 migraine days had both.',
   ])
 })
 
@@ -239,7 +239,7 @@ test('insight notes spot runs only beyond what chance would give', () => {
   ]
   const free = spread(24, { status: 'migraine_free' }, 2)
   assert.deepEqual(noteTexts([...runs, ...free]), [
-    'Most of your migraine days came right before or after another migraine day, rather than on their own.',
+    '6 of your 6 migraine days came right before or after another migraine day.',
   ])
   // In a short diary with this many migraine days, neighbors are expected.
   assert.deepEqual(noteTexts(runs), [])
@@ -256,7 +256,7 @@ test('insight notes describe change only when logging is comparable', () => {
   assert.deepEqual(
     noteTexts([...dailyFrom(0, 20, 1), ...dailyFrom(46, 20, 8)]),
     [
-      'You logged more migraine days in the later part of this period than in the earlier part.',
+      'You logged 8 migraine days in the later half of this period, against 1 in the earlier half.',
     ],
   )
   // More migraine days, but only because more days were recorded.
@@ -281,7 +281,7 @@ test('insight notes compare with well-recorded months right before', () => {
   )
   const notesFor = (...months) => noteTexts(days, months)
   assert.deepEqual(notesFor(month('2025-08', 9), month('2025-09', 9)), [
-    'You logged fewer migraine days per month in this period than in the months before it.',
+    'You logged 2 migraine days per month in this period, against 9 in the months before it.',
   ])
   assert.deepEqual(notesFor(month('2025-08', 3), month('2025-09', 3)), [])
   assert.deepEqual(notesFor(month('2023-01', 8), month('2023-02', 8)), [])
@@ -303,19 +303,28 @@ test('narrate validation enforces the voice', () => {
   for (const [text, problem] of [
     ['', /empty/],
     ["You've noticed a pattern in your migraines.", /had noticed/],
-    ['You had neck pain on 75% of those days.', /number/],
     ['This might be worth exploring.', /filler/],
     ['Try to rest, and consider seeing a doctor.', /advice/],
     ['Short nights triggered your migraines.', /cause/],
     ['Your migraine days cluster on Mondays.', /weekday/],
   ]) {
-    assert.match(findVoiceProblem(text, false), problem)
+    assert.match(findTextProblem(text, painNotes, false), problem)
   }
   const natural =
     'Your most painful migraine days were considerably often the ones after short nights.'
-  assert.equal(findVoiceProblem(natural, false), null)
-  assert.match(findVoiceProblem(natural, true), /early impression/)
-  assert.equal(findVoiceProblem(`So far, ${natural}`, true), null)
+  assert.equal(findTextProblem(natural, painNotes, false), null)
+  assert.match(findTextProblem(natural, painNotes, true), /early impression/)
+  assert.equal(findTextProblem(`So far, ${natural}`, painNotes, true), null)
+})
+
+test('narrate validation accepts only numbers from the findings', () => {
+  const problem = (text) => findTextProblem(text, painNotes, false)
+  assert.equal(
+    problem('In the last 3 months, pain averaged 8 after short nights, not 5.'),
+    null,
+  )
+  assert.match(problem('Pain averaged 7.5 after short nights.'), /7\.5/)
+  assert.match(problem('You slept less on 75% of those days.'), /75/)
 })
 
 test('narrate quiz hides the findings and exposes reversed statements', () => {
@@ -373,6 +382,7 @@ test('parseNarrateText drops lead-ins and unfinished sentences', () => {
     parseNarrateText('One whole sentence. One cut'),
     'One whole sentence.',
   )
+  assert.equal(parseNarrateText('Pain averaged 7.5 out'), '')
   assert.equal(parseNarrateText('word '.repeat(200)), '')
 })
 

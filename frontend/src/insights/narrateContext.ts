@@ -10,7 +10,7 @@ import {
   windowStartDate,
 } from './window.ts'
 
-/** Three full months plus the one in which the window starts. */
+/** Three full months plus the split one. */
 const EARLIER_MONTHS_SENT = 4
 
 function narrateDay(entry: DiaryEntry): NarrateDiaryDay {
