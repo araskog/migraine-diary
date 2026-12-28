@@ -7,6 +7,7 @@ export default defineConfig({
   testMatch: '*.spec.mjs',
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
+  workers: process.env.CI ? 1 : undefined,
   use: { baseURL },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
