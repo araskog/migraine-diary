@@ -104,6 +104,9 @@ function action(label) {
     (button) => button.textContent.trim().replace(/^[●○]\s*/, '') === label,
   )
 }
+// Popup actions stay disabled until the failed save settles.
+const retryReady = () =>
+  action('Try again')?.getAttribute('aria-disabled') === 'false'
 function appearance(element) {
   const style = getComputedStyle(element)
   return JSON.stringify({
@@ -219,7 +222,7 @@ document.getElementById('run').onclick = async (event) => {
       assert(day(previousStatus), 'Calendar changed before confirmation')
       if (status === 'migraine_free') {
         pending(true)
-        await waitFor(() => action('Try again'))
+        await waitFor(retryReady)
         assert(
           day(previousStatus),
           'Failed confirmation changed the saved status',
@@ -234,7 +237,7 @@ document.getElementById('run').onclick = async (event) => {
         await waitFor(() => action(saveLabel))
         await start(saveLabel)
         pending(true)
-        await waitFor(() => action('Try again'))
+        await waitFor(retryReady)
         await start('Try again')
       }
       pending()
@@ -251,7 +254,7 @@ document.getElementById('run').onclick = async (event) => {
     await waitFor(() => action('Clear day'))
     await start('Clear day')
     pending(true)
-    await waitFor(() => action('Try again'))
+    await waitFor(retryReady)
     assert(day('migraine_free'), 'Failed clear removed the saved marker')
     pass('Failed clear retains the saved marker and exposes retry')
     const beforeRetry = writes
