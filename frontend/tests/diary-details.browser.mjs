@@ -79,18 +79,22 @@ function appearance(node) {
     opacity: style.opacity,
   })
 }
+const medicationCheckbox = () =>
+  [...document.querySelectorAll('label')].find(
+    (label) => label.textContent.trim() === 'I took migraine medication',
+  )?.control
 document.getElementById('run').onclick = async (event) => {
   event.currentTarget.disabled = true
   const output = document.getElementById('results')
   let stage = 'loading details'
   try {
-    await waitFor(() => document.querySelector('input[type="checkbox"]'))
+    await waitFor(medicationCheckbox)
     const calendar = document.querySelector('[aria-label="Diary calendar"]')
     const nodes = [...calendar.querySelectorAll('button')]
     const colors = nodes.map(appearance)
     const initialLoads = loads
     const selected = calendar.querySelector('button[data-selected]')
-    const checkbox = document.querySelector('input[type="checkbox"]')
+    const checkbox = medicationCheckbox()
     for (let attempt = 0; attempt < 2; attempt += 1) {
       stage = `checkbox change ${attempt + 1}`
       pending = undefined
@@ -147,10 +151,12 @@ document.getElementById('run').onclick = async (event) => {
     freeAction().click()
     await waitFor(() => pending)
     pending()
-    await waitFor(() => document.querySelector('[aria-label^="Details for"]'))
+    await waitFor(() =>
+      selected.getAttribute('aria-label').endsWith(', Migraine-free'),
+    )
     assert(
       !document.querySelector('input[type="checkbox"]'),
-      'Migraine-free still shows medication checkbox',
+      'Migraine-free still shows migraine-only controls',
     )
     const labels = [
       ...document.querySelectorAll('.diary-details-fields label'),
