@@ -111,8 +111,11 @@ function contextFor(days, earlierMonths = []) {
   }
 }
 
+/** Clear findings only, without the hints and facts that fill up. */
 const noteTexts = (...context) =>
-  buildInsightNotes(contextFor(...context)).map((note) => note.text)
+  buildInsightNotes(contextFor(...context))
+    .filter((note) => !note.hint && !note.optional)
+    .map((note) => note.text)
 
 const goodSummary =
   'Over the last three months, your pain was rated higher on migraine days when you slept less than usual than on the others.'
@@ -129,6 +132,9 @@ const painfulShortSleep = [
     10,
   ),
 ]
+
+/** Quiz reply: the finding is confirmed, the two facts are left out. */
+const confirmed = '1: A\n2: C\n3: C'
 
 /** Sends a narrate request; without replies the AI binding is missing. */
 async function narrate(
@@ -178,7 +184,11 @@ test('insights narrate requires authentication and AI binding', async () => {
   const withoutAi = await narrate(painfulShortSleep, null)
   assert.equal(withoutAi.status, 200)
   assert.deepEqual(withoutAi.body, { useFallback: true })
-  const withAi = await narrate(painfulShortSleep, [goodSummary, '1: A', 'OK'])
+  const withAi = await narrate(painfulShortSleep, [
+    goodSummary,
+    confirmed,
+    'OK',
+  ])
   assert.deepEqual(withAi.body, { lines: [goodSummary] })
 })
 
@@ -290,7 +300,55 @@ test('insight notes compare with well-recorded months right before', () => {
   assert.deepEqual(notesFor(month('2025-09', 8), month('2025-10', 8)), [])
 })
 
-const painNotes = buildInsightNotes(contextFor(painfulShortSleep))
+const painNotes = buildInsightNotes(contextFor(painfulShortSleep)).slice(0, 1)
+
+test('insight notes always have something to say about migraine days', () => {
+  const textsFor = (days) =>
+    buildInsightNotes(contextFor(days)).map((note) => note.text)
+  assert.deepEqual(textsFor([]), [])
+  assert.deepEqual(textsFor([diaryDay(3, { status: 'migraine' })]), [
+    'You logged 1 migraine day in this period.',
+  ])
+  const migraine = (offset, sleep_duration, pain_severity) =>
+    diaryDay(offset, { status: 'migraine', sleep_duration, pain_severity })
+  assert.deepEqual(
+    textsFor([
+      migraine(3, 'less', 7),
+      migraine(10, 'less', 6),
+      migraine(30, 'usual', 5),
+      migraine(41, 'usual', 5),
+    ]),
+    [
+      'Pain averaged 6.5 out of 10 on migraine days when you slept less than usual, but 5 on other migraine days. This is only a hint and may be chance.',
+      'You logged 4 migraine days in this period, with pain rated from 5 to 7 out of 10 and 5.8 on average.',
+      'Logged migraine days came 7 to 20 days apart.',
+    ],
+  )
+})
+
+test('hints must be described as uncertain', async () => {
+  const days = [
+    ...spread(2, {
+      status: 'migraine',
+      sleep_duration: 'less',
+      pain_severity: 7,
+    }),
+    ...spread(
+      6,
+      { status: 'migraine', sleep_duration: 'usual', pain_severity: 6 },
+      5,
+    ),
+  ]
+  const hedged = `This is only a hint, but ${goodSummary}`
+  const { calls, body } = await narrate(days, [
+    goodSummary,
+    hedged,
+    confirmed,
+    'OK',
+  ])
+  assert.match(calls[1].at(-1).content, /only a hint/)
+  assert.deepEqual(body, { lines: [hedged] })
+})
 
 test('narrate prompt carries findings and marks early impressions', () => {
   const prompt = narratePrompt(painNotes, true)
@@ -337,6 +395,10 @@ test('narrate quiz hides the findings and exposes reversed statements', () => {
   assert.equal(findMisstatedNote('1: B\n2: B', notes), notes[0])
   assert.equal(findMisstatedNote('1: A\n2: C', notes), notes[1])
   assert.equal(findMisstatedNote('1: A', notes), notes[1])
+  // Facts may be left out, but not misstated.
+  const fact = { ...painNotes[0], answer: 'B', optional: true }
+  assert.equal(findMisstatedNote('1: C', [fact]), null)
+  assert.equal(findMisstatedNote('1: A', [fact]), fact)
 })
 
 test('insights narrate retries rejected text, then falls back', async () => {
@@ -344,13 +406,13 @@ test('insights narrate retries rejected text, then falls back', async () => {
   const recovered = await narrate(painfulShortSleep, [
     bad,
     goodSummary,
-    '1: A',
+    confirmed,
     'OK',
   ])
   assert.deepEqual(recovered.body, { lines: [goodSummary] })
   assert.match(recovered.calls[1].at(-1).content, /what the diary shows/)
-  const failed = await narrate(painfulShortSleep, [bad, bad])
-  assert.equal(failed.calls.length, 2)
+  const failed = await narrate(painfulShortSleep, [bad, bad, bad])
+  assert.equal(failed.calls.length, 3)
   assert.deepEqual(failed.body, { useFallback: true })
 })
 
@@ -359,15 +421,16 @@ test('insights narrate drops text that the AI checks do not approve', async () =
     goodSummary,
     '1: B',
     goodSummary,
-    '1: A',
+    confirmed,
     'WRONG',
+    '',
   ])
-  assert.equal(rejected.calls.length, 5)
+  assert.equal(rejected.calls.length, 6)
   assert.match(rejected.calls[2].at(-1).content, /did not clearly say this/)
   assert.deepEqual(rejected.body, { useFallback: true })
 })
 
-test('insights narrate skips the model when nothing stands out', async () => {
+test('insights narrate skips the model without migraine days', async () => {
   const result = await narrate([], [goodSummary])
   assert.equal(result.calls.length, 0)
   assert.deepEqual(result.body, { useFallback: true })
@@ -389,7 +452,7 @@ test('parseNarrateText drops lead-ins and unfinished sentences', () => {
 test('insights narrate uses the next model when one is unavailable', async () => {
   const smaller = await narrate(
     painfulShortSleep,
-    [goodSummary, '1: A', 'OK'],
+    [goodSummary, confirmed, 'OK'],
     {
       unavailable: ['70b'],
     },

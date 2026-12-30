@@ -9,7 +9,7 @@ A signed-in user can expand an **Insights** panel on the diary calendar and read
 **v1 delivers:**
 
 - Deterministic **ranked facts** computed in the browser from diary entries in a **90-day rolling window** ending on the user’s local today (same window as [pattern insights](pattern-insights-mvp.md)), from entries already loaded for the calendar.
-- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), adding findings that the cards and Statistics tab do not show. Omitted when nothing stands out.
+- **Template wording** (numbered pattern cards) always shown when facts exist; optional **AI assisted summary** above them via Cloudflare Workers AI on the Pages edge (`POST /api/insights/narrate/`), shown for any diary with migraine days.
 - Templates alone whenever the user has too little data, the narrate endpoint is unavailable, free-tier limits apply, or the model returns invalid output.
 
 Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md](pattern-insights-mvp.md)).
@@ -35,7 +35,7 @@ Narrate payload **`diaryContext`**: date, status, sleep, period, pain, and sympt
 
 ## Summary findings
 
-The worker computes these and sends the AI up to three, in this order. Unanswered fields are ignored. Gaps must also exceed random variation (SE = standard errors).
+The worker computes these and sends the AI up to three, in this order. With fewer than two, it adds hints, then plain facts. Unanswered fields are ignored. Gaps must also exceed random variation (SE = standard errors).
 
 | Finding | Shown when |
 |---|---|
@@ -46,6 +46,16 @@ The worker computes these and sends the AI up to three, in this order. Unanswere
 | A symptom goes with another symptom, sleep, or period | 4 migraine days per side; gap of 50 points and 3 SE; both ways for two symptoms |
 | Migraine days come in runs | 30 recorded and 6 migraine days; 60% adjacent, and 25 points above chance |
 
+**Hints** are sleep, period, pain, and symptom comparisons below these limits. The text must call them uncertain.
+
+| Hint | Shown when |
+|---|---|
+| Migraine and migraine-free days differ | 3 answered days per side; gap of 15 points and 1 SE |
+| Pain differs | 2 rated days per side; gap of 1 and 1 SE |
+| A symptom goes with something | 3 migraine days per side; gap of 40 points and 1.5 SE |
+
+**Facts:** number of migraine days, pain range and average, and days between migraine days.
+
 ## LLM narration
 
 | Item | Rule |
@@ -53,7 +63,7 @@ The worker computes these and sends the AI up to three, in this order. Unanswere
 | Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, or `@cf/meta/llama-3.1-8b-instruct-fast` when that is unavailable) |
 | Input | Only the findings, with numbers calculated by the worker; never diary rows. |
 | Voice | Natural analysis in the AI's own words, with a number or two where useful. No causes, advice, filler, or claims about what the user noticed. Below 8 migraine days, called an early impression. |
-| Validation | Code checks the voice and that every number is in the findings. AI checks then test meaning, that numbers belong to the right thing, and additions. One retry, then dropped. |
+| Validation | Code checks the voice and that every number is in the findings. AI checks then test meaning, that numbers belong to the right thing, and additions. Three attempts, then dropped. |
 | Auth | Valid session cookie; CSRF header on POST |
 | Budget | Free tier only; per-session daily cap in the worker; client fingerprint cache |
 | Fallback | Template cards alone |

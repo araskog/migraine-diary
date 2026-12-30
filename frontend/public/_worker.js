@@ -129,13 +129,21 @@ export async function hasAuthenticatedSession(request, apiOrigin) {
 
 const MAX_NOTES = 3
 const FEW_MIGRAINE_DAYS = 8
-// Minimum days per side and minimum gap.
-const MIN_CONTRAST_DAYS = 5
-const MIN_CONTRAST_GAP = 0.3
-const MIN_PAIN_DAYS = 4
-const MIN_PAIN_GAP = 1.5
-const MIN_PAIR_DAYS = 4
-const MIN_PAIR_GAP = 0.5
+// Fewer clear findings than this are filled up with hints and facts.
+const ENOUGH_FINDINGS = 2
+const MAX_ATTEMPTS = 3
+// Minimum days per side, gap, and standard errors, so that chance rarely passes.
+const CLEAR = {
+  contrast: { days: 5, gap: 0.3, deviations: 2.5 },
+  pain: { days: 4, gap: 1.5, deviations: 3.5 },
+  pair: { days: 4, gap: 0.5, deviations: 3 },
+}
+// May be chance, so the text must say so.
+const HINT = {
+  contrast: { days: 3, gap: 0.15, deviations: 1 },
+  pain: { days: 2, gap: 1, deviations: 1 },
+  pair: { days: 3, gap: 0.4, deviations: 1.5 },
+}
 const MIN_RUN_MIGRAINE_DAYS = 6
 const MIN_RUN_RECORDED_DAYS = 30
 const MIN_RUN_SHARE = 0.6
@@ -145,11 +153,7 @@ const MIN_TREND_DAYS_GAP = 4
 const MIN_MONTH_RECORDED_DAYS = 15
 const MIN_MONTH_DAYS_GAP = 2
 const MIN_CHANGE_RATIO = 1.5
-// In standard errors, so that chance rarely passes.
 const MIN_CHANGE_DEVIATIONS = 2
-const MIN_CONTRAST_DEVIATIONS = 2.5
-const MIN_PAIN_DEVIATIONS = 3.5
-const MIN_PAIR_DEVIATIONS = 3
 const DAY_MS = 86_400_000
 
 /** `has` returns null for unanswered days. */
@@ -238,19 +242,19 @@ function strongest(candidates) {
 // Notes hold a finding and a question that checks a text about it.
 
 /** What sets migraine days apart from migraine-free days. */
-function contrastNote(migraineDays, freeDays) {
+function contrastNote(migraineDays, freeDays, limits) {
   return strongest(
     DAY_TRAITS.flatMap((trait) => {
       const migraine = shareWith(migraineDays, trait)
       const free = shareWith(freeDays, trait)
       if (
-        Math.min(migraine.answered, free.answered) < MIN_CONTRAST_DAYS ||
-        migraine.share - free.share < MIN_CONTRAST_GAP
+        Math.min(migraine.answered, free.answered) < limits.days ||
+        migraine.share - free.share < limits.gap
       ) {
         return []
       }
       const deviations = shareDeviations(migraine, free)
-      if (deviations < MIN_CONTRAST_DEVIATIONS) return []
+      if (deviations < limits.deviations) return []
       const note = {
         text: `On days with an answer, ${trait.clause} on ${percent(migraine.share)} of migraine days but ${percent(free.share)} of migraine-free days.`,
         question: `On which days was it more common that ${trait.clause}?`,
@@ -263,21 +267,21 @@ function contrastNote(migraineDays, freeDays) {
 }
 
 /** What the more or less painful migraine days have in common. */
-function painNote(migraineDays) {
+function painNote(migraineDays, limits) {
   const rated = migraineDays.filter((day) => day.pain_severity !== null)
   const ratings = (days) => days.map((day) => day.pain_severity)
   return strongest(
     [...DAY_TRAITS, ...symptomTraits(rated)].flatMap((trait) => {
       const { withTrait, without } = splitByTrait(rated, trait)
-      if (Math.min(withTrait.length, without.length) < MIN_PAIN_DAYS) return []
+      if (Math.min(withTrait.length, without.length) < limits.days) return []
       const average = mean(ratings(withTrait))
       const otherAverage = mean(ratings(without))
       const deviations = Math.abs(
         meanDeviations(ratings(withTrait), ratings(without)),
       )
       if (
-        Math.abs(average - otherAverage) < MIN_PAIN_GAP ||
-        deviations < MIN_PAIN_DEVIATIONS
+        Math.abs(average - otherAverage) < limits.gap ||
+        deviations < limits.deviations
       ) {
         return []
       }
@@ -293,13 +297,13 @@ function painNote(migraineDays) {
 }
 
 /** How clearly `trait` goes with `other`, in standard errors; 0 if unclear. */
-function pairDeviations(days, trait, other) {
+function pairDeviations(days, trait, other, limits) {
   const { withTrait, without } = splitByTrait(days, other)
   const together = shareWith(withTrait, trait)
   const apart = shareWith(without, trait)
   if (
-    Math.min(together.answered, apart.answered) < MIN_PAIR_DAYS ||
-    together.share - apart.share < MIN_PAIR_GAP
+    Math.min(together.answered, apart.answered) < limits.days ||
+    together.share - apart.share < limits.gap
   ) {
     return 0
   }
@@ -307,17 +311,20 @@ function pairDeviations(days, trait, other) {
 }
 
 /** A symptom that goes together with another symptom, sleep or period. */
-function pairNote(migraineDays) {
+function pairNote(migraineDays, limits) {
   const symptoms = symptomTraits(migraineDays)
   return strongest(
     symptoms.flatMap((symptom, index) =>
       [...DAY_TRAITS, ...symptoms.slice(index + 1)].flatMap((other) => {
-        const oneWay = pairDeviations(migraineDays, symptom, other)
+        const oneWay = pairDeviations(migraineDays, symptom, other, limits)
         // Two symptoms "go together" only when it holds both ways.
         const deviations = other.label
-          ? Math.min(oneWay, pairDeviations(migraineDays, other, symptom))
+          ? Math.min(
+              oneWay,
+              pairDeviations(migraineDays, other, symptom, limits),
+            )
           : oneWay
-        if (deviations < MIN_PAIR_DEVIATIONS) return []
+        if (deviations < limits.deviations) return []
         const first = symptom.label.toLowerCase()
         const { withTrait, without } = splitByTrait(migraineDays, other)
         const together = shareWith(withTrait, symptom).share
@@ -466,21 +473,77 @@ function earlierMonthsNote({
   )
 }
 
-/** Findings that the cards and Statistics tab do not show. */
+const asHint = (note) => ({
+  ...note,
+  hint: true,
+  text: `${note.text} This is only a hint and may be chance.`,
+})
+
+/** Plain facts, which the text may leave out but not get wrong. */
+function factNotes(migraineDays) {
+  const count = migraineDays.length
+  if (count === 0) return []
+  const ratings = migraineDays
+    .map((day) => day.pain_severity)
+    .filter((pain) => pain !== null)
+  const [low, high] = [Math.min(...ratings), Math.max(...ratings)]
+  const pain =
+    ratings.length === 0
+      ? ''
+      : low === high
+        ? `, with pain rated ${low} out of 10`
+        : `, with pain rated from ${low} to ${high} out of 10 and ${oneDecimal(mean(ratings))} on average`
+  const facts = [
+    {
+      text: `You logged ${count} migraine ${count === 1 ? 'day' : 'days'} in this period${pain}.`,
+      question: 'How many migraine days were logged in total?',
+      options: [`a number other than ${count}`, String(count)],
+      answer: 'B',
+      optional: true,
+    },
+  ]
+  if (count >= 3) {
+    const numbers = migraineDays
+      .map((day) => dayNumber(day.date))
+      .sort((a, b) => a - b)
+    const gaps = numbers.slice(1).map((number, i) => number - numbers[i])
+    const [shortest, longest] = [Math.min(...gaps), Math.max(...gaps)]
+    facts.push({
+      text: `Logged migraine days came ${shortest === longest ? '' : `${shortest} to `}${longest} ${longest === 1 ? 'day' : 'days'} apart.`,
+      question: 'What was the longest time between two migraine days?',
+      options: [`something other than ${longest} days`, `${longest} days`],
+      answer: 'B',
+      optional: true,
+    })
+  }
+  return facts
+}
+
+/** What to write about: clear findings first, then hints and facts. */
 export function buildInsightNotes(diaryContext) {
   const { days, windowStart, analysisWindowDays } = diaryContext
   const migraineDays = days.filter((day) => day.status === 'migraine')
   const freeDays = days.filter((day) => day.status === 'migraine_free')
-  return [
-    contrastNote(migraineDays, freeDays),
-    painNote(migraineDays),
+  const contrast = contrastNote(migraineDays, freeDays, CLEAR.contrast)
+  const pain = painNote(migraineDays, CLEAR.pain)
+  const pair = pairNote(migraineDays, CLEAR.pair)
+  const notes = [
+    contrast,
+    pain,
     trendNote(days, windowStart, analysisWindowDays) ??
       earlierMonthsNote(diaryContext),
-    pairNote(migraineDays),
+    pair,
     runNote(migraineDays, days.length),
-  ]
-    .filter(Boolean)
-    .slice(0, MAX_NOTES)
+  ].filter(Boolean)
+  if (notes.length < ENOUGH_FINDINGS) {
+    const hints = [
+      !contrast && contrastNote(migraineDays, freeDays, HINT.contrast),
+      !pain && painNote(migraineDays, HINT.pain),
+      !pair && pairNote(migraineDays, HINT.pair),
+    ].filter(Boolean)
+    notes.push(...hints.map(asHint), ...factNotes(migraineDays))
+  }
+  return notes.slice(0, MAX_NOTES)
 }
 
 /** Wording that is never allowed, with the hint for a second attempt. */
@@ -518,7 +581,7 @@ const VOICE_RULES = [
 ]
 
 const TENTATIVE_WORDS =
-  /\b(?:early|so far|first (?:impression|signs?)|tentative\w*|too soon|only a few|few migraine days)\b/i
+  /\b(?:early|so far|first (?:impression|signs?)|tentative\w*|hints?|by chance|be chance|uncertain|too soon|only a few|few migraine days)\b/i
 
 const numbersIn = (text) => text.match(/\d+(?:[.,]\d+)?/g) ?? []
 
@@ -533,7 +596,7 @@ export function findTextProblem(text, notes, tentative) {
   )
   if (unknown) return `The number ${unknown} is not in the findings.`
   return tentative && !TENTATIVE_WORDS.test(text)
-    ? 'It did not say that this is an early impression.'
+    ? 'It did not say that this is an early impression or only a hint.'
     : null
 }
 
@@ -543,7 +606,7 @@ const NARRATE_SYSTEM_PROMPT =
 const noteList = (notes) => notes.map((note) => `- ${note.text}`).join('\n')
 
 export function narratePrompt(notes, tentative) {
-  return `Here is what stands out in someone's migraine diary from the last three months:
+  return `Here is what someone's migraine diary shows for the last three months:
 
 ${noteList(notes)}
 
@@ -558,6 +621,10 @@ Write a short analysis of this for them.
 - Add no new facts, causes, advice or closing remark.${
     tentative
       ? '\n- There are few migraine days so far, so make clear that this is an early impression.'
+      : ''
+  }${
+    notes.some((note) => note.hint)
+      ? '\n- Where a finding is only a hint, say so in your own words, such as "this is only a hint so far".'
       : ''
   }
 
@@ -589,7 +656,10 @@ export function findMisstatedNote(reply, notes) {
     ]),
   )
   return (
-    notes.find((note, index) => answers.get(index + 1) !== note.answer) ?? null
+    notes.find((note, index) => {
+      const answer = answers.get(index + 1)
+      return answer !== note.answer && !(note.optional && answer === 'C')
+    }) ?? null
   )
 }
 
@@ -616,7 +686,11 @@ async function runModel(env, model, messages, options) {
 
 /** Returns what is wrong with the text, or null when it can be shown. */
 async function findProblem(env, model, text, notes, tentative) {
-  const textProblem = findTextProblem(text, notes, tentative)
+  const textProblem = findTextProblem(
+    text,
+    notes,
+    tentative || notes.some((note) => note.hint),
+  )
   if (textProblem) return textProblem
   const ask = (content, max_tokens) =>
     runModel(env, model, [{ role: 'user', content }], {
@@ -634,13 +708,13 @@ async function findProblem(env, model, text, notes, tentative) {
     : 'It said something that the findings do not support.'
 }
 
-/** Null when both attempts fail the checks. */
+/** Null when every attempt fails the checks. */
 async function writeWithModel(env, model, notes, tentative) {
   const messages = [
     { role: 'system', content: NARRATE_SYSTEM_PROMPT },
     { role: 'user', content: narratePrompt(notes, tentative) },
   ]
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const reply = await runModel(env, model, messages, {
       max_tokens: 220,
       temperature: 0.6,
