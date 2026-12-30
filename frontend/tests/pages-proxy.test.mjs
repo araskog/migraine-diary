@@ -326,6 +326,32 @@ test('insight notes always have something to say about migraine days', () => {
   )
 })
 
+test('insight notes tell what changed in a stretch without migraines', () => {
+  // Migraines on days 0-48, then none; poor sleep until then.
+  const diary = (poorUntil, step = 1) =>
+    Array.from({ length: 90 }, (_, index) =>
+      diaryDay(index, {
+        status: index % 8 === 0 && index <= 48 ? 'migraine' : 'migraine_free',
+        sleep: index <= poorUntil && index % 2 === 0 ? 'poor' : 'okay',
+      }),
+    ).filter((_, index) => index <= 48 || index % step === 0)
+  const quiet =
+    'You logged no migraine days in the last 41 days, but 7 in the rest of this period.'
+  assert.deepEqual(noteTexts(diary(48)).slice(0, 2), [
+    quiet,
+    'During that stretch without migraine days, you slept poorly on 0% of days with an answer, but on 51% in the rest of the period.',
+  ])
+  assert.equal(noteTexts(diary(89))[0], quiet)
+  assert.ok(!noteTexts(diary(89)).some((text) => /that stretch/.test(text)))
+  // Too few recorded days to know that there were no migraines.
+  assert.ok(!noteTexts(diary(48, 5)).some((text) => /no migraine/.test(text)))
+  // A break that has ended.
+  const ended = diary(48).map((day, index) =>
+    index === 85 ? { ...day, status: 'migraine' } : day,
+  )
+  assert.match(noteTexts(ended)[0], /for 36 days in a row, but 8 /)
+})
+
 test('hints must be described as uncertain', async () => {
   const days = [
     ...spread(2, {

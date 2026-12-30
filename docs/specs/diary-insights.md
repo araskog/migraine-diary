@@ -39,9 +39,11 @@ The worker computes these and sends the AI up to three, in this order. With fewe
 
 | Finding | Shown when |
 |---|---|
+| A stretch without migraine days | 28 days after a migraine day, half of them recorded; 3 migraine days outside it, and 2 expected in it at that rate |
+| Sleep or period differs between that stretch and the rest | 5 answered days per side; gap of 30 points and 2.5 SE |
 | Sleep or period differs between migraine and migraine-free days | 5 answered days per side; gap of 30 points and 2.5 SE |
 | Pain differs with sleep, period, or a symptom | 4 rated days per side; gap of 1.5 and 3.5 SE |
-| More or fewer migraine days within the window | 10 recorded days per half; gap of 4 days, 1.5 times, and 2 SE |
+| Without such a stretch, more or fewer migraine days within the window | 10 recorded days per half; gap of 4 days, 1.5 times, and 2 SE |
 | Otherwise, more or fewer per month than in the 3 months before | 15 recorded days a month, in at least 2 of the 3; gap of 2 days a month, 1.5 times, and 2 SE |
 | A symptom goes with another symptom, sleep, or period | 4 migraine days per side; gap of 50 points and 3 SE; both ways for two symptoms |
 | Migraine days come in runs | 30 recorded and 6 migraine days; 60% adjacent, and 25 points above chance |
@@ -50,7 +52,7 @@ The worker computes these and sends the AI up to three, in this order. With fewe
 
 | Hint | Shown when |
 |---|---|
-| Migraine and migraine-free days differ | 3 answered days per side; gap of 15 points and 1 SE |
+| Migraine and migraine-free days, or the stretch and the rest, differ | 3 answered days per side; gap of 15 points and 1 SE |
 | Pain differs | 2 rated days per side; gap of 1 and 1 SE |
 | A symptom goes with something | 3 migraine days per side; gap of 40 points and 1.5 SE |
 

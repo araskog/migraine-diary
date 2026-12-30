@@ -148,6 +148,11 @@ const MIN_RUN_MIGRAINE_DAYS = 6
 const MIN_RUN_RECORDED_DAYS = 30
 const MIN_RUN_SHARE = 0.6
 const MIN_RUN_SHARE_ABOVE_CHANCE = 0.25
+const MIN_BREAK_DAYS = 28
+const MIN_BREAK_RECORDED_SHARE = 0.5
+// Migraine days outside the break, and expected in it at that rate.
+const MIN_BREAK_OTHER_MIGRAINE_DAYS = 3
+const MIN_BREAK_EXPECTED_DAYS = 2
 const MIN_TREND_RECORDED_DAYS = 10
 const MIN_TREND_DAYS_GAP = 4
 const MIN_MONTH_RECORDED_DAYS = 15
@@ -378,6 +383,72 @@ function runNote(migraineDays, recordedDays) {
   }
 }
 
+/** The longest stretch without migraine days after one, when unusual. */
+function findBreak({ days, windowStart, analysisWindowDays }) {
+  const start = dayNumber(windowStart)
+  const end = start + analysisWindowDays
+  const numbers = days
+    .filter((day) => day.status === 'migraine')
+    .map((day) => dayNumber(day.date))
+    .sort((a, b) => a - b)
+  const longest = numbers
+    .map((from, index) => ({ from, to: numbers[index + 1] ?? end }))
+    .reduce((a, b) => (b.to - b.from >= a.to - a.from ? b : a), {
+      from: 0,
+      to: 0,
+    })
+  const { from, to } = longest
+  const length = to - from - 1
+  const isInside = (day) =>
+    dayNumber(day.date) > from && dayNumber(day.date) < to
+  const inside = days.filter(isInside)
+  const rate = numbers.length / (analysisWindowDays - length)
+  if (
+    length < MIN_BREAK_DAYS ||
+    // Unrecorded days are not known to be migraine-free.
+    inside.length < length * MIN_BREAK_RECORDED_SHARE ||
+    numbers.length < MIN_BREAK_OTHER_MIGRAINE_DAYS ||
+    rate * length < MIN_BREAK_EXPECTED_DAYS
+  ) {
+    return null
+  }
+  return {
+    inside,
+    outside: days.filter((day) => !isInside(day)),
+    note: {
+      text: `You logged no migraine days ${to === end ? `in the last ${length} days` : `for ${length} days in a row`}, but ${numbers.length} in the rest of this period.`,
+      question: 'Was there a long stretch without logged migraine days?',
+      options: ['no', 'yes'],
+      answer: 'B',
+    },
+  }
+}
+
+/** What else was different during the break. */
+function breakChangeNote({ inside, outside }, limits) {
+  return strongest(
+    DAY_TRAITS.flatMap((trait) => {
+      const during = shareWith(inside, trait)
+      const otherwise = shareWith(outside, trait)
+      if (
+        Math.min(during.answered, otherwise.answered) < limits.days ||
+        Math.abs(during.share - otherwise.share) < limits.gap
+      ) {
+        return []
+      }
+      const deviations = Math.abs(shareDeviations(during, otherwise))
+      if (deviations < limits.deviations) return []
+      const note = {
+        text: `During that stretch without migraine days, ${trait.clause} on ${percent(during.share)} of days with an answer, but on ${percent(otherwise.share)} in the rest of the period.`,
+        question: `During the stretch without migraine days, how often was it that ${trait.clause}, compared with the rest?`,
+        options: ['more often', 'less often'],
+        answer: during.share > otherwise.share ? 'A' : 'B',
+      }
+      return [{ deviations, note }]
+    }),
+  )
+}
+
 /** Compares counts and shares of recorded days. A: more, B: fewer. */
 function clearChange(before, after, minGap, months = 1) {
   const deviation = Math.sqrt(
@@ -527,16 +598,22 @@ export function buildInsightNotes(diaryContext) {
   const contrast = contrastNote(migraineDays, freeDays, CLEAR.contrast)
   const pain = painNote(migraineDays, CLEAR.pain)
   const pair = pairNote(migraineDays, CLEAR.pair)
+  const quiet = findBreak(diaryContext)
+  const change = quiet && breakChangeNote(quiet, CLEAR.contrast)
   const notes = [
+    quiet?.note,
+    change,
     contrast,
     pain,
-    trendNote(days, windowStart, analysisWindowDays) ??
-      earlierMonthsNote(diaryContext),
+    !quiet &&
+      (trendNote(days, windowStart, analysisWindowDays) ??
+        earlierMonthsNote(diaryContext)),
     pair,
     runNote(migraineDays, days.length),
   ].filter(Boolean)
   if (notes.length < ENOUGH_FINDINGS) {
     const hints = [
+      quiet && !change && breakChangeNote(quiet, HINT.contrast),
       !contrast && contrastNote(migraineDays, freeDays, HINT.contrast),
       !pain && painNote(migraineDays, HINT.pain),
       !pair && pairNote(migraineDays, HINT.pair),
@@ -565,7 +642,7 @@ const VOICE_RULES = [
   },
   {
     pattern:
-      /\b(?:caus(?:e|es|ed|ing)|trigger\w*|leads? to|led to|due to|because)\b/i,
+      /\b(?:caus(?:e|es|ed|ing)|contribut\w*|thanks to|trigger\w*|leads? to|led to|due to|because)\b/i,
     hint: 'It suggested a cause. Only describe what was logged.',
   },
   {
