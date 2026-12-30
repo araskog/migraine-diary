@@ -1,5 +1,6 @@
 import type { DiaryEntry } from '../diary.ts'
 import { localDate } from '../diary.ts'
+import type { PreventiveMedication } from '../session.ts'
 import { symptomLabel } from '../symptomCatalog.ts'
 import { summarizeEarlierMonths } from './earlierMonths.ts'
 import type { NarrateDiaryContext, NarrateDiaryDay } from './types.ts'
@@ -28,17 +29,24 @@ function narrateDay(entry: DiaryEntry): NarrateDiaryDay {
 /** Only the fields the worker needs to compute its findings. */
 export function buildNarrateDiaryContext(
   entries: DiaryEntry[],
+  preventives: PreventiveMedication[],
   today: string = localDate(),
   windowDays: number = PATTERN_INSIGHTS_WINDOW_DAYS,
 ): NarrateDiaryContext {
+  const windowStart = windowStartDate(today, windowDays)
   return {
     analysisWindowDays: windowDays,
-    windowStart: windowStartDate(today, windowDays),
+    windowStart,
     days: entriesInWindow(entries, today, windowDays)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(narrateDay),
     earlierMonths: summarizeEarlierMonths(
       entriesBeforeWindow(entries, today, windowDays),
     ).slice(-EARLIER_MONTHS_SENT),
+    preventives: preventives.flatMap(({ name, startedOn }) =>
+      startedOn && startedOn >= windowStart && startedOn <= today
+        ? [{ name, startedOn }]
+        : [],
+    ),
   }
 }

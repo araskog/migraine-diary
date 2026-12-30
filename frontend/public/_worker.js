@@ -1,6 +1,8 @@
 export const INSIGHTS_NARRATE_PATH = '/api/insights/narrate/'
 const MAX_NARRATE_DAYS = 400
 const MAX_EARLIER_MONTHS = 4
+const MAX_PREVENTIVES = 20
+const MAX_PREVENTIVE_NAME = 200
 const MAX_NARRATE_WORDS = 110
 const MAX_NARRATE_PER_SESSION_PER_DAY = 30
 // In order of preference; the next is used when a model is unavailable.
@@ -62,6 +64,17 @@ function isNarrateDiaryDay(value) {
   )
 }
 
+function isPreventive(value) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof value.name === 'string' &&
+    value.name.trim() !== '' &&
+    value.name.length <= MAX_PREVENTIVE_NAME &&
+    isDate(value.startedOn)
+  )
+}
+
 export function isDiaryContext(value) {
   return (
     typeof value === 'object' &&
@@ -72,6 +85,9 @@ export function isDiaryContext(value) {
     Array.isArray(value.earlierMonths) &&
     value.earlierMonths.length <= MAX_EARLIER_MONTHS &&
     value.earlierMonths.every(isEarlierMonth) &&
+    Array.isArray(value.preventives) &&
+    value.preventives.length <= MAX_PREVENTIVES &&
+    value.preventives.every(isPreventive) &&
     Array.isArray(value.days) &&
     value.days.length <= MAX_NARRATE_DAYS &&
     value.days.every(isNarrateDiaryDay)
@@ -149,10 +165,13 @@ const MIN_RUN_RECORDED_DAYS = 30
 const MIN_RUN_SHARE = 0.6
 const MIN_RUN_SHARE_ABOVE_CHANCE = 0.25
 const MIN_BREAK_DAYS = 28
-const MIN_BREAK_RECORDED_SHARE = 0.5
+const MIN_RECORDED_SHARE = 0.5
 // Migraine days outside the break, and expected in it at that rate.
 const MIN_BREAK_OTHER_MIGRAINE_DAYS = 3
 const MIN_BREAK_EXPECTED_DAYS = 2
+// Days with and without a preventive medication.
+const MIN_PREVENTIVE_DAYS = 14
+const MIN_PREVENTIVE_GAP = 0.05
 const MIN_TREND_RECORDED_DAYS = 10
 const MIN_TREND_DAYS_GAP = 4
 const MIN_MONTH_RECORDED_DAYS = 15
@@ -406,7 +425,7 @@ function findBreak({ days, windowStart, analysisWindowDays }) {
   if (
     length < MIN_BREAK_DAYS ||
     // Unrecorded days are not known to be migraine-free.
-    inside.length < length * MIN_BREAK_RECORDED_SHARE ||
+    inside.length < length * MIN_RECORDED_SHARE ||
     numbers.length < MIN_BREAK_OTHER_MIGRAINE_DAYS ||
     rate * length < MIN_BREAK_EXPECTED_DAYS
   ) {
@@ -415,6 +434,8 @@ function findBreak({ days, windowStart, analysisWindowDays }) {
   return {
     inside,
     outside: days.filter((day) => !isInside(day)),
+    during: 'the stretch without migraine days',
+    otherwise: 'the rest of this period',
     note: {
       text: `You logged no migraine days ${to === end ? `in the last ${length} days` : `for ${length} days in a row`}, but ${numbers.length} in the rest of this period.`,
       question: 'Was there a long stretch without logged migraine days?',
@@ -424,25 +445,25 @@ function findBreak({ days, windowStart, analysisWindowDays }) {
   }
 }
 
-/** What else was different during the break. */
-function breakChangeNote({ inside, outside }, limits) {
+/** What else was different when migraine days stopped or changed. */
+function changeNote({ inside, outside, during, otherwise }, limits) {
   return strongest(
     DAY_TRAITS.flatMap((trait) => {
-      const during = shareWith(inside, trait)
-      const otherwise = shareWith(outside, trait)
+      const now = shareWith(inside, trait)
+      const then = shareWith(outside, trait)
       if (
-        Math.min(during.answered, otherwise.answered) < limits.days ||
-        Math.abs(during.share - otherwise.share) < limits.gap
+        Math.min(now.answered, then.answered) < limits.days ||
+        Math.abs(now.share - then.share) < limits.gap
       ) {
         return []
       }
-      const deviations = Math.abs(shareDeviations(during, otherwise))
+      const deviations = Math.abs(shareDeviations(now, then))
       if (deviations < limits.deviations) return []
       const note = {
-        text: `During that stretch without migraine days, ${trait.clause} on ${percent(during.share)} of days with an answer, but on ${percent(otherwise.share)} in the rest of the period.`,
-        question: `During the stretch without migraine days, how often was it that ${trait.clause}, compared with the rest?`,
+        text: `During ${during}, ${trait.clause} on ${percent(now.share)} of days with an answer, but on ${percent(then.share)} in ${otherwise}.`,
+        question: `During ${during}, how often was it that ${trait.clause}, compared with ${otherwise}?`,
         options: ['more often', 'less often'],
-        answer: during.share > otherwise.share ? 'A' : 'B',
+        answer: now.share > then.share ? 'A' : 'B',
       }
       return [{ deviations, note }]
     }),
@@ -474,11 +495,69 @@ const countDays = (days) => ({
   migraineDays: days.filter((day) => day.status === 'migraine').length,
 })
 
+/** Migraine days before and since a preventive medication was started. */
+function preventiveNote({
+  days,
+  preventives,
+  windowStart,
+  analysisWindowDays,
+}) {
+  const first = dayNumber(windowStart)
+  const end = first + analysisWindowDays
+  const starts = [...new Set(preventives.map(({ startedOn }) => startedOn))]
+  return strongest(
+    starts.flatMap((startedOn) => {
+      const start = dayNumber(startedOn)
+      const compare = (from, to) => {
+        const { recordedDays, migraineDays } = countDays(
+          days.filter(
+            (day) => dayNumber(day.date) >= from && dayNumber(day.date) < to,
+          ),
+        )
+        return {
+          usable:
+            to - from >= MIN_PREVENTIVE_DAYS &&
+            recordedDays >= (to - from) * MIN_RECORDED_SHARE,
+          answered: recordedDays,
+          share: migraineDays / recordedDays,
+        }
+      }
+      const before = compare(first, start)
+      const since = compare(start, end)
+      if (!before.usable || !since.usable) return []
+      // Medications started on the same day cannot be told apart.
+      const names = preventives
+        .filter((preventive) => preventive.startedOn === startedOn)
+        .map(({ name }) => name.trim().replace(/\s+/g, ' '))
+        .join(' and ')
+      const deviations = Math.abs(shareDeviations(since, before))
+      const changed = Math.abs(since.share - before.share) >= MIN_PREVENTIVE_GAP
+      const note = {
+        text: `You logged migraine on ${percent(since.share)} of recorded days since you started ${names} ${end - 1 - start} days ago, against ${percent(before.share)} before.`,
+        question: `Since ${names} was started, how often did migraine days come, compared with before?`,
+        options: changed
+          ? ['more often', 'less often']
+          : ['clearly more or less often', 'about as often'],
+        answer: changed && since.share > before.share ? 'A' : 'B',
+      }
+      return [
+        {
+          deviations,
+          note:
+            changed && deviations < MIN_CHANGE_DEVIATIONS ? asHint(note) : note,
+        },
+      ]
+    }),
+  )
+}
+
 /** Whether migraine days became more or less frequent within the window. */
-function trendNote(days, windowStart, windowDays) {
-  const middle = dayNumber(windowStart) + windowDays / 2
-  const early = countDays(days.filter((day) => dayNumber(day.date) < middle))
-  const late = countDays(days.filter((day) => dayNumber(day.date) >= middle))
+function findTrend({ days, windowStart, analysisWindowDays }) {
+  const middle = dayNumber(windowStart) + analysisWindowDays / 2
+  const outside = days.filter((day) => dayNumber(day.date) < middle)
+  const inside = days.filter((day) => dayNumber(day.date) >= middle)
+  const early = countDays(outside)
+  const late = countDays(inside)
   if (
     Math.min(early.recordedDays, late.recordedDays) < MIN_TREND_RECORDED_DAYS
   ) {
@@ -487,11 +566,17 @@ function trendNote(days, windowStart, windowDays) {
   const answer = clearChange(early, late, MIN_TREND_DAYS_GAP)
   return (
     answer && {
-      text: `You logged ${late.migraineDays} migraine days in the later half of this period, against ${early.migraineDays} in the earlier half.`,
-      question:
-        'Compared with before, how often did migraine days come lately?',
-      options: ['more often', 'less often'],
-      answer,
+      inside,
+      outside,
+      during: 'the later half of this period',
+      otherwise: 'the earlier half',
+      note: {
+        text: `You logged ${late.migraineDays} migraine days in the later half of this period, against ${early.migraineDays} in the earlier half.`,
+        question:
+          'Compared with before, how often did migraine days come lately?',
+        options: ['more often', 'less often'],
+        answer,
+      },
     }
   )
 }
@@ -590,30 +675,28 @@ function factNotes(migraineDays) {
   return facts
 }
 
-/** What to write about: clear findings first, then hints and facts. */
+/** What to write about: changes first, then patterns, hints and facts. */
 export function buildInsightNotes(diaryContext) {
-  const { days, windowStart, analysisWindowDays } = diaryContext
+  const { days } = diaryContext
   const migraineDays = days.filter((day) => day.status === 'migraine')
   const freeDays = days.filter((day) => day.status === 'migraine_free')
   const contrast = contrastNote(migraineDays, freeDays, CLEAR.contrast)
   const pain = painNote(migraineDays, CLEAR.pain)
   const pair = pairNote(migraineDays, CLEAR.pair)
-  const quiet = findBreak(diaryContext)
-  const change = quiet && breakChangeNote(quiet, CLEAR.contrast)
+  const shift = findBreak(diaryContext) ?? findTrend(diaryContext)
+  const change = shift && changeNote(shift, CLEAR.contrast)
   const notes = [
-    quiet?.note,
+    shift ? shift.note : earlierMonthsNote(diaryContext),
+    migraineDays.length > 0 && preventiveNote(diaryContext),
     change,
     contrast,
     pain,
-    !quiet &&
-      (trendNote(days, windowStart, analysisWindowDays) ??
-        earlierMonthsNote(diaryContext)),
     pair,
     runNote(migraineDays, days.length),
   ].filter(Boolean)
   if (notes.length < ENOUGH_FINDINGS) {
     const hints = [
-      quiet && !change && breakChangeNote(quiet, HINT.contrast),
+      shift && !change && changeNote(shift, HINT.contrast),
       !contrast && contrastNote(migraineDays, freeDays, HINT.contrast),
       !pain && painNote(migraineDays, HINT.pain),
       !pair && pairNote(migraineDays, HINT.pair),
@@ -653,6 +736,10 @@ const VOICE_RULES = [
     pattern:
       /\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)s?\b/i,
     hint: 'It named a weekday that is not in the findings.',
+  },
+  {
+    pattern: /\b(?:help(?:s|ed|ing)|work(?:s|ed|ing)|effective\w*)\b/i,
+    hint: 'It said that something helped or worked. Only describe what was logged.',
   },
   { pattern: /[[\]{}]/, hint: 'It contained a placeholder in brackets.' },
 ]

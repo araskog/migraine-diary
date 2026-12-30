@@ -17,7 +17,7 @@ const entry = {
 }
 
 test('narrate diary context holds only the fields findings need', () => {
-  const context = buildNarrateDiaryContext([entry], '2026-01-06')
+  const context = buildNarrateDiaryContext([entry], [], '2026-01-06')
   assert.deepEqual(context.days, [
     {
       date: '2026-01-06',
@@ -32,7 +32,7 @@ test('narrate diary context holds only the fields findings need', () => {
 })
 
 test('narrate body needs a valid diary context', () => {
-  const diaryContext = buildNarrateDiaryContext([entry], '2026-01-06')
+  const diaryContext = buildNarrateDiaryContext([entry], [], '2026-01-06')
   assert.ok(validateNarrateBody({ fingerprint: 'abc', diaryContext }))
   assert.equal(validateNarrateBody({ fingerprint: 'abc' }), null)
   assert.equal(
@@ -49,6 +49,13 @@ test('narrate body needs a valid diary context', () => {
     }),
     null,
   )
+  const withPreventive = (preventive) =>
+    validateNarrateBody({
+      fingerprint: 'abc',
+      diaryContext: { ...diaryContext, preventives: [preventive] },
+    })
+  assert.ok(withPreventive({ name: 'Sample', startedOn: '2025-12-01' }))
+  assert.equal(withPreventive({ name: 'Sample', startedOn: null }), null)
 })
 
 test('narrate body stays valid for a diary spanning many years', () => {
@@ -56,6 +63,6 @@ test('narrate body stays valid for a diary spanning many years', () => {
     ...entry,
     date: `${2021 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-03`,
   }))
-  const diaryContext = buildNarrateDiaryContext(entries, '2026-01-06')
+  const diaryContext = buildNarrateDiaryContext(entries, [], '2026-01-06')
   assert.ok(validateNarrateBody({ fingerprint: 'abc', diaryContext }))
 })

@@ -102,12 +102,13 @@ function spread(count, fields, shift = 0) {
   )
 }
 
-function contextFor(days, earlierMonths = []) {
+function contextFor(days, earlierMonths = [], preventives = []) {
   return {
     analysisWindowDays: 90,
     windowStart: WINDOW_START,
     days,
     earlierMonths,
+    preventives,
   }
 }
 
@@ -339,10 +340,10 @@ test('insight notes tell what changed in a stretch without migraines', () => {
     'You logged no migraine days in the last 41 days, but 7 in the rest of this period.'
   assert.deepEqual(noteTexts(diary(48)).slice(0, 2), [
     quiet,
-    'During that stretch without migraine days, you slept poorly on 0% of days with an answer, but on 51% in the rest of the period.',
+    'During the stretch without migraine days, you slept poorly on 0% of days with an answer, but on 51% in the rest of this period.',
   ])
   assert.equal(noteTexts(diary(89))[0], quiet)
-  assert.ok(!noteTexts(diary(89)).some((text) => /that stretch/.test(text)))
+  assert.ok(!noteTexts(diary(89)).some((text) => /the stretch/.test(text)))
   // Too few recorded days to know that there were no migraines.
   assert.ok(!noteTexts(diary(48, 5)).some((text) => /no migraine/.test(text)))
   // A break that has ended.
@@ -350,6 +351,62 @@ test('insight notes tell what changed in a stretch without migraines', () => {
     index === 85 ? { ...day, status: 'migraine' } : day,
   )
   assert.match(noteTexts(ended)[0], /for 36 days in a row, but 8 /)
+})
+
+test('insight notes tell what changed when migraine days became fewer', () => {
+  const days = Array.from({ length: 90 }, (_, index) =>
+    diaryDay(index, {
+      status:
+        index < 45
+          ? index % 5 === 0
+            ? 'migraine'
+            : 'migraine_free'
+          : index % 20 === 0
+            ? 'migraine'
+            : 'migraine_free',
+      sleep: index < 45 ? 'poor' : 'good',
+    }),
+  )
+  assert.deepEqual(noteTexts(days).slice(0, 2), [
+    'You logged 2 migraine days in the later half of this period, against 9 in the earlier half.',
+    'During the later half of this period, you slept poorly on 0% of days with an answer, but on 100% in the earlier half.',
+  ])
+})
+
+test('insight notes compare before and since a preventive medication', () => {
+  const diary = (before, since) =>
+    Array.from({ length: 90 }, (_, index) =>
+      diaryDay(index, {
+        status:
+          index % (index < 40 ? before : since) === 0
+            ? 'migraine'
+            : 'migraine_free',
+      }),
+    )
+  const started = (offset, name = 'Sample preventive') => ({
+    name,
+    startedOn: diaryDay(offset).date,
+  })
+  const noteFor = (days, ...preventives) =>
+    buildInsightNotes(contextFor(days, [], preventives)).find((note) =>
+      note.text.includes('since you started'),
+    )
+  const fewer = noteFor(diary(4, 25), started(40))
+  assert.equal(
+    fewer.text,
+    'You logged migraine on 4% of recorded days since you started Sample preventive 49 days ago, against 25% before.',
+  )
+  assert.equal(fewer.answer, 'B')
+  assert.equal(noteFor(diary(8, 5), started(40)).hint, true)
+  assert.match(noteFor(diary(5, 5), started(40)).options[1], /about as often/)
+  assert.match(
+    noteFor(diary(4, 25), started(40), started(40, 'Other')).text,
+    /started Sample preventive and Other/,
+  )
+  // Too soon to compare, or too few recorded days.
+  assert.equal(noteFor(diary(4, 25), started(80)), undefined)
+  const sparse = diary(4, 25).filter((_, index) => index % 4 === 0)
+  assert.equal(noteFor(sparse, started(40)), undefined)
 })
 
 test('hints must be described as uncertain', async () => {
@@ -390,6 +447,7 @@ test('narrate validation enforces the voice', () => {
     ['This might be worth exploring.', /filler/],
     ['Try to rest, and consider seeing a doctor.', /advice/],
     ['Short nights triggered your migraines.', /cause/],
+    ['The medication seems to have helped.', /helped or worked/],
     ['Your migraine days cluster on Mondays.', /weekday/],
   ]) {
     assert.match(findTextProblem(text, painNotes, false), problem)

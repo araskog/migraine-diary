@@ -81,6 +81,11 @@ export type NarrateEarlierMonth = {
   migraineDays: number
 }
 
+export type NarratePreventive = {
+  name: string
+  startedOn: string
+}
+
 export type NarrateDiaryContext = {
   analysisWindowDays: number
   /** First calendar day of the rolling analysis window (inclusive). */
@@ -88,6 +93,8 @@ export type NarrateDiaryContext = {
   days: NarrateDiaryDay[]
   /** Monthly migraine counts before the rolling window. */
   earlierMonths: NarrateEarlierMonth[]
+  /** Preventive medications started within the window. */
+  preventives: NarratePreventive[]
 }
 
 export type InsightAnalysis = {

@@ -40,8 +40,16 @@ test('narrate context includes earlier month summaries', () => {
       { date: '2025-11-20', status: 'migraine_free', ...emptyDetails() },
       { date: '2026-02-10', status: 'migraine', ...emptyDetails() },
     ],
+    [
+      { name: 'Recent', startedOn: '2026-02-01' },
+      { name: 'Older', startedOn: '2025-02-01' },
+      { name: 'Undated', startedOn: null },
+    ],
     TODAY,
   )
+  assert.deepEqual(context.preventives, [
+    { name: 'Recent', startedOn: '2026-02-01' },
+  ])
   assert.equal(context.analysisWindowDays, 90)
   assert.equal(context.days.length, 1)
   assert.equal(context.earlierMonths.length, 1)

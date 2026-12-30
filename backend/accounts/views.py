@@ -19,7 +19,7 @@ from diary.serializers import DiaryEntryOutput
 from .demo import create_demo_user
 from .models import PreventiveMedication, User
 
-PRIVACY_POLICY_VERSION = "2026-11-26"
+PRIVACY_POLICY_VERSION = "2026-12-30"
 MAX_PREVENTIVE_MEDICATIONS = 20
 
 
