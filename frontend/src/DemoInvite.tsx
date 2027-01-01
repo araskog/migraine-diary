@@ -4,10 +4,15 @@ import { importDiaryPage } from './diaryPageImport'
 
 type DemoInviteProps = {
   busy?: boolean
+  disabled?: boolean
   onStart: () => void
 }
 
-export default function DemoInvite({ busy, onStart }: DemoInviteProps) {
+export default function DemoInvite({
+  busy,
+  disabled,
+  onStart,
+}: DemoInviteProps) {
   function prefetchDiary() {
     void importDiaryPage()
   }
@@ -20,6 +25,7 @@ export default function DemoInvite({ busy, onStart }: DemoInviteProps) {
       variant="light"
       aria-busy={busy}
       loading={busy}
+      disabled={disabled}
       onPointerEnter={prefetchDiary}
       onFocus={prefetchDiary}
       onClick={onStart}

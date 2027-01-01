@@ -142,7 +142,8 @@ function App() {
           brandExtra={
             page === 'account' ? (
               <DemoInvite
-                busy={accountBusy}
+                busy={demoBusy}
+                disabled={formBusy || reconnecting}
                 onStart={() => {
                   void handleStartDemo()
                 }}
