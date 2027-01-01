@@ -9,7 +9,8 @@ import '@mantine/dates/styles.css'
 import '../src/index.css'
 import '../src/App.css'
 import DiaryPage from '../src/DiaryPage'
-import { emptyDetails, localDate, dateLabel, statusLabel } from '../src/diary'
+import { calendarDayDescription } from '../src/calendarDayVisual'
+import { emptyDetails, localDate, dateLabel } from '../src/diary'
 import { theme, cssVariablesResolver } from '../src/theme'
 
 const session = {
@@ -23,6 +24,7 @@ const session = {
     },
   },
 }
+const painFor = (status) => (status === 'migraine' ? 5 : null)
 let pending
 let writes = 0
 let loads = 0
@@ -48,7 +50,7 @@ window.fetch = async (url, options) => {
                 ...emptyDetails(),
                 date: body.date,
                 status: body.status,
-                pain_severity: body.status === 'migraine' ? 5 : null,
+                pain_severity: painFor(body.status),
               }),
       )
     }
@@ -102,6 +104,9 @@ function action(label) {
     (button) => button.textContent.trim().replace(/^[●○]\s*/, '') === label,
   )
 }
+// Popup actions stay disabled until the failed save settles.
+const retryReady = () =>
+  action('Try again')?.getAttribute('aria-disabled') === 'false'
 function appearance(element) {
   const style = getComputedStyle(element)
   return JSON.stringify({
@@ -111,7 +116,8 @@ function appearance(element) {
     cursor: style.cursor,
   })
 }
-const dayLabel = (status) => `${dateLabel(localDate())}, ${statusLabel(status)}`
+const dayLabel = (status) =>
+  `${dateLabel(localDate())}, ${calendarDayDescription(status, painFor(status))}`
 const day = (status) =>
   document.querySelector(`button[aria-label="${dayLabel(status)}"]`)
 
@@ -130,6 +136,10 @@ document.getElementById('run').onclick = async (event) => {
     const initialLoads = loads
 
     async function start(label) {
+      // Mantine hides the popover when its day is scrolled out of view.
+      calendar
+        .querySelector('button[data-selected]')
+        .scrollIntoView({ block: 'center' })
       // Let the popover's opening transition and initial focus trap settle.
       await delay(200)
       const button = action(label)
@@ -212,7 +222,7 @@ document.getElementById('run').onclick = async (event) => {
       assert(day(previousStatus), 'Calendar changed before confirmation')
       if (status === 'migraine_free') {
         pending(true)
-        await waitFor(() => action('Try again'))
+        await waitFor(retryReady)
         assert(
           day(previousStatus),
           'Failed confirmation changed the saved status',
@@ -227,7 +237,7 @@ document.getElementById('run').onclick = async (event) => {
         await waitFor(() => action(saveLabel))
         await start(saveLabel)
         pending(true)
-        await waitFor(() => action('Try again'))
+        await waitFor(retryReady)
         await start('Try again')
       }
       pending()
@@ -244,7 +254,7 @@ document.getElementById('run').onclick = async (event) => {
     await waitFor(() => action('Clear day'))
     await start('Clear day')
     pending(true)
-    await waitFor(() => action('Try again'))
+    await waitFor(retryReady)
     assert(day('migraine_free'), 'Failed clear removed the saved marker')
     pass('Failed clear retains the saved marker and exposes retry')
     const beforeRetry = writes

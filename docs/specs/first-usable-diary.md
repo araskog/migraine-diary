@@ -24,6 +24,6 @@ Include sign-out and correcting entries. Each saved date has one required migrai
 
 ## Delivery and Verification
 
-Build in focused increments: runnable local foundation, accounts, then diary recording. Each PR links to the criteria it implements. Agree test boundaries before implementing each feature; check ownership, validation, and persistence through the backend, and verify the core user interactions in the browser. For D10, run the [homepage checks](../../frontend/tests/homepage-offline.browser.mjs) on the Vite dev server.
+Build in focused increments: runnable local foundation, accounts, then diary recording. Each PR links to the criteria it implements. Agree test boundaries before implementing each feature; check ownership, validation, and persistence through the backend, and verify the core user interactions in the browser. For D10, run the [homepage checks](../../frontend/tests/homepage-offline.browser.mjs) with `npm run test:browser`.
 
 References: [architecture](../architecture.md), [diary details](diary-details.md), [account and privacy](account-and-privacy.md), [glossary](../../GLOSSARY.md), [coding standards](../../CODING_STANDARDS.md), and [workflow](../agents/workflow.md).

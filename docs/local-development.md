@@ -30,6 +30,8 @@ Open [the app](http://127.0.0.1:5173/static/app/). Adjust `backend/.env` if Post
 
 ```sh
 npm run format:check && npm run lint && npm test && npm run typecheck && npm run build
+npx playwright install chromium # once
+npm run test:browser
 ```
 
 `backend/` (PostgreSQL running):
