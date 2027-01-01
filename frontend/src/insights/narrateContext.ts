@@ -26,7 +26,7 @@ function narrateDay(entry: DiaryEntry): NarrateDiaryDay {
   }
 }
 
-/** Only the fields the worker needs to compute its findings. */
+/** Only the fields the worker needs for its statistics. */
 export function buildNarrateDiaryContext(
   entries: DiaryEntry[],
   preventives: PreventiveMedication[],

@@ -23,7 +23,7 @@ Separate from the **Pattern insights** statistics tab ([pattern-insights-mvp.md]
 
 ## Data and thresholds
 
-- Analyze **migraine days** only for pattern facts. Summary findings may compare them with recorded migraine-free days.
+- Analyze **migraine days** only for pattern facts. The summary may compare them with recorded migraine-free days.
 - Minimum migraine days before any pattern facts (and narrate): **1** (`N_min`).
 - Compound sleep-duration × weekday facts still require at least **5** migraine days (`N_compound`) for a stable weekday baseline.
 - At most **3** insight lines (`K`), including a reserved slot for common symptoms when symptom data exists. Lines are the highest-scoring ranked facts.
@@ -33,40 +33,23 @@ Fields used: calendar date (weekday), `sleep_duration`, `sleep_quality`, `medica
 
 Narrate payload **`diaryContext`**: date, status, sleep, period, pain, and symptoms per recorded day in the window, plus recorded and migraine days per earlier month (**`earlierMonths`**) and the name and start date of preventive medications started in the window (**`preventives`**).
 
-## Summary findings
+## Summary statistics
 
-The worker computes these and sends the AI up to three, in this order. With fewer than two, it adds hints, then plain facts. Unanswered fields are ignored. Gaps must also exceed random variation (SE = standard errors).
+The worker calculates these from the payload and sends them to the AI as JSON, with shares such as "5 of 11 days (45%)". Unanswered fields are left out.
 
-| Finding | Shown when |
-|---|---|
-| A stretch without migraine days | 28 days after a migraine day, half of them recorded; 3 migraine days outside it, and 2 expected in it at that rate |
-| Otherwise, more or fewer migraine days within the window | 10 recorded days per half; gap of 4 days, 1.5 times, and 2 SE |
-| Otherwise, more or fewer per month than in the 3 months before | 15 recorded days a month, in at least 2 of the 3; gap of 2 days a month, 1.5 times, and 2 SE |
-| Migraine days before and since a preventive medication was started | 14 days per side, half of them recorded; called a hint below 2 SE, and unchanged below 5 points |
-| Sleep or period differs between that stretch or the later half and the rest | 5 answered days per side; gap of 30 points and 2.5 SE |
-| Sleep or period differs between migraine and migraine-free days | 5 answered days per side; gap of 30 points and 2.5 SE |
-| Pain differs with sleep, period, or a symptom | 4 rated days per side; gap of 1.5 and 3.5 SE |
-| A symptom goes with another symptom, sleep, or period | 4 migraine days per side; gap of 50 points and 3 SE; both ways for two symptoms |
-| Migraine days come in runs | 30 recorded and 6 migraine days; 60% adjacent, and 25 points above chance |
-
-**Hints** are sleep, period, pain, and symptom comparisons below these limits. The text must call them uncertain.
-
-| Hint | Shown when |
-|---|---|
-| Migraine and migraine-free days, or the periods compared above, differ | 3 answered days per side; gap of 15 points and 1 SE |
-| Pain differs | 2 rated days per side; gap of 1 and 1 SE |
-| A symptom goes with something | 3 migraine days per side; gap of 40 points and 1.5 SE |
-
-**Facts:** number of migraine days, pain range and average, and days between migraine days.
+- **Migraine days:** count, pain, pain by sleep and period, symptoms, weekdays, sleep, and period.
+- **Migraine-free days:** count, sleep, and period.
+- **Over time:** the same per 30 days, migraine days in earlier months, and the longest stretch without a logged migraine day.
+- **Preventive medication started in the window:** share of migraine days before and since.
 
 ## LLM narration
 
 | Item | Rule |
 |---|---|
 | Provider | Cloudflare Workers AI on [Pages `_worker.js`](../../frontend/public/_worker.js) (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, or `@cf/meta/llama-3.1-8b-instruct-fast` when that is unavailable) |
-| Input | Only the findings, with numbers calculated by the worker; never diary rows. |
-| Voice | Natural analysis in the AI's own words, with a number or two where useful. No causes, advice, claims that a medication works, filler, or claims about what the user noticed. Below 8 migraine days, called an early impression. |
-| Validation | Code checks the voice and that every number is in the findings. AI checks then test meaning, that numbers belong to the right thing, and additions. Three attempts, then dropped. |
+| Input | Only the statistics above; never diary rows. |
+| Voice | Warm, clear, and specific, like a thoughtful friend. The most telling things, not a list. No causes, advice, claims that a medication works, filler, or claims about what the user noticed. Uncertain when few days are behind a number; below 8 migraine days, called an early impression. |
+| Validation | Code checks the voice and that every number is in the statistics, not that it is used for the right thing. Three attempts, then dropped. |
 | Auth | Valid session cookie; CSRF header on POST |
 | Budget | Free tier only; per-session daily cap in the worker; client fingerprint cache |
 | Fallback | Template cards alone |
@@ -88,7 +71,7 @@ The worker computes these and sends the AI up to three, in this order. With fewe
 ## Delivery and Verification
 
 - Frontend unit tests for fact extraction, ranking, templates, and fingerprinting.
-- Worker unit tests for narrate routing, session gate, fallback when AI is missing, findings, and validation.
+- Worker unit tests for narrate routing, session gate, fallback when AI is missing, statistics, and validation.
 - Backend pattern-insights tests remain for the statistics tab.
 
 References: [architecture](../architecture.md), [pattern-insights-mvp](pattern-insights-mvp.md), [glossary](../../GLOSSARY.md), [account and privacy](account-and-privacy.md), [workflow](../agents/workflow.md).
