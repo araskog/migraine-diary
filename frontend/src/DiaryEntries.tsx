@@ -24,7 +24,7 @@ import {
 import { dateLabel, loadEntries, localDate } from './diary'
 import InsightsPanel from './InsightsPanel'
 import type { DiaryEntry } from './diary'
-import type { Session } from './session'
+import type { PreventiveMedication, Session } from './session'
 import './DiaryEntries.css'
 
 type DiaryEntriesProps = {
@@ -33,6 +33,7 @@ type DiaryEntriesProps = {
   saving: boolean
   dirty: boolean
   menstruationTracking: boolean
+  preventives: PreventiveMedication[]
   initialEntries?: DiaryEntry[]
   onDirtyChange: (dirty: boolean) => void
   onSavingChange: (saving: boolean) => void
@@ -47,6 +48,7 @@ export default function DiaryEntries({
   saving,
   dirty,
   menstruationTracking,
+  preventives,
   initialEntries,
   onDirtyChange,
   onSavingChange,
@@ -116,6 +118,7 @@ export default function DiaryEntries({
     <Stack gap="lg" className="diary-entries">
       <InsightsPanel
         entries={entries}
+        preventives={preventives}
         loading={loading}
         csrfToken={csrfToken}
       />

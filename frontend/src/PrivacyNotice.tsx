@@ -1,7 +1,7 @@
 import { Anchor, Modal, ScrollArea, Stack, Text } from '@mantine/core'
 import { useState, type ReactNode } from 'react'
 
-export const privacyVersion = '2026-11-26'
+export const privacyVersion = '2026-12-30'
 
 export function PrivacyPolicyContent() {
   return (
@@ -24,8 +24,9 @@ export function PrivacyPolicyContent() {
         Migraine Diary is operated by Amanda Araskog. Contact:
         amanda.araskog@gmail.com. Hosting providers are Neon (database), Vercel
         (API) and Cloudflare (website). Optional Insights wording may use
-        Cloudflare Workers AI on aggregated diary statistics only, not your
-        personal notes or medication names.
+        Cloudflare Workers AI on aggregated diary statistics and the names and
+        start dates of preventive medications you add, not your personal notes
+        or other medication.
       </Text>
       <Text>
         We retain your account and diary until you delete your account or

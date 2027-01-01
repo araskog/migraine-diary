@@ -217,6 +217,7 @@ export default function DiaryPage({
                 disabled={busy || statusSaving}
                 saving={saving || statusSaving}
                 menstruationTracking={trackingPreferences.menstruationTracking}
+                preventives={trackingPreferences.preventiveMedications}
                 initialEntries={initialDiaryEntries}
                 onStatusSavingChange={setStatusSaving}
                 dirty={dirty}

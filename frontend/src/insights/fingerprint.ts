@@ -1,6 +1,10 @@
 import type { DiaryEntry } from '../diary.ts'
+import type { PreventiveMedication } from '../session.ts'
 
-export function buildInsightsFingerprint(entries: DiaryEntry[]): string {
+export function buildInsightsFingerprint(
+  entries: DiaryEntry[],
+  preventives: PreventiveMedication[] = [],
+): string {
   const snapshot = entries
     .map((entry) => ({
       date: entry.date,
@@ -13,7 +17,7 @@ export function buildInsightsFingerprint(entries: DiaryEntry[]): string {
       symptoms: [...entry.symptoms].sort(),
     }))
     .sort((a, b) => a.date.localeCompare(b.date))
-  return JSON.stringify(snapshot)
+  return JSON.stringify([snapshot, preventives])
 }
 
 export async function hashInsightsFingerprint(

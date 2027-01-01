@@ -22,11 +22,13 @@ import {
   writeNarrateCache,
 } from './insights/index.ts'
 import { localDate, type DiaryEntry } from './diary'
+import type { PreventiveMedication } from './session'
 import LoadingIndicator from './LoadingIndicator'
 import './InsightsPanel.css'
 
 type InsightsPanelProps = {
   entries: DiaryEntry[]
+  preventives: PreventiveMedication[]
   loading: boolean
   csrfToken: string
 }
@@ -71,6 +73,7 @@ function InsightLineCards({ lines }: { lines: string[] }) {
 
 export default function InsightsPanel({
   entries,
+  preventives,
   loading,
   csrfToken,
 }: InsightsPanelProps) {
@@ -93,12 +96,12 @@ export default function InsightsPanel({
     [analysis],
   )
   const fingerprint = useMemo(
-    () => buildInsightsFingerprint(entries),
-    [entries],
+    () => buildInsightsFingerprint(entries, preventives),
+    [entries, preventives],
   )
   const diaryContext = useMemo(
-    () => buildNarrateDiaryContext(entries, today),
-    [entries, today],
+    () => buildNarrateDiaryContext(entries, preventives, today),
+    [entries, preventives, today],
   )
   const hasFactInsights = analysis.facts.length > 0
 

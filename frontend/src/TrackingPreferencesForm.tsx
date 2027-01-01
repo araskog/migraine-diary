@@ -127,6 +127,9 @@ export default function TrackingPreferencesForm({
         <Text size="sm" fw={500}>
           Preventive medications (optional)
         </Text>
+        <Text size="xs" c="dimmed">
+          The AI summary in Insights uses names and start dates.
+        </Text>
         {form.preventiveMedications.map((medication, index) => {
           const nameEnabled = medication.name.trim().length > 0
           return (
